@@ -1,0 +1,471 @@
+class_name SurvivorSurvivalState
+extends RefCounted
+
+## Pure-data 4-axis survival state for a single survivor:
+## - Hunger (0 = Well Fed .. 100 = Starving)
+## - Fatigue (0 = Rested .. 100 = Exhausted)
+## - Health (Injury 0..100, Illness 0..100)
+## - Mood (0 = Depressed .. 100 = Content)
+## Plus last known world position for seamless save/load restoration.
+
+var survivor_id: String = ""
+var hunger: float = 35.0
+var fatigue: float = 30.0
+var injury: float = 0.0
+var illness: float = 0.0
+var mood: float = 60.0
+var is_alive: bool = true
+var death_note: String = ""
+
+## Spatial persistence (so save/load puts survivors back right where they stood)
+var saved_floor: int = 0
+var saved_x: float = 0.0
+var saved_facing: float = 1.0
+
+## Phase 4: Per-survivor biography & deed statistics for the Postwar Epilogue Polaroid wall
+var history: Dictionary = {}
+
+
+static func _default_history(join_day: int = 1) -> Dictionary:
+	return {
+		"joined_day": join_day,
+		"died_day": 0,
+		"rubble_cleared": 0,
+		"night_scavenges": 0,
+		"items_looted": 0,
+		"hostiles_downed": 0,
+		"innocents_harmed": 0,
+		"innocents_killed": 0,
+		"neighbors_helped": 0,
+		"neighbors_refused": 0,
+		"trades_done": 0,
+		"breaches_patched": 0,
+		"facilities_built": 0,
+		"radio_listens": 0,
+	}
+
+
+func init_from_config(cfg: Dictionary, join_day: int = 1) -> void:
+	survivor_id = String(cfg["id"])
+	saved_floor = int(cfg.get("floor", 0))
+	saved_x = float(cfg.get("x", 0.0))
+	saved_facing = float(cfg.get("facing", 1.0))
+	var stats: Dictionary = cfg.get("initial_stats", {})
+	hunger = float(stats.get("hunger", 35.0))
+	fatigue = float(stats.get("fatigue", 30.0))
+	injury = float(stats.get("injury", 0.0))
+	illness = float(stats.get("illness", 0.0))
+	mood = float(stats.get("mood", 60.0))
+	is_alive = true
+	death_note = ""
+	history = _default_history(join_day)
+	_clamp_all()
+
+
+func record_stat(stat_key: String, delta: int = 1) -> void:
+	if history.is_empty():
+		history = _default_history(1)
+	history[stat_key] = int(history.get(stat_key, 0)) + delta
+
+
+func get_stat(stat_key: String) -> int:
+	return int(history.get(stat_key, 0))
+
+
+## Generates a dynamic postwar fate epitaph reflecting this survivor's choices & deeds.
+func build_epilogue_fate_text(display_name: String, final_day: int, is_victory: bool) -> String:
+	var joined: int = maxi(int(history.get("joined_day", 1)), 1)
+	var died_day: int = int(history.get("died_day", 0))
+	var scavs: int = get_stat("night_scavenges")
+	var helped: int = get_stat("neighbors_helped")
+	var killed_inn: int = get_stat("innocents_killed")
+	var harmed_inn: int = get_stat("innocents_harmed")
+	var killed_host: int = get_stat("hostiles_downed")
+	var built: int = get_stat("facilities_built")
+	var rubble: int = get_stat("rubble_cleared")
+
+	if not is_alive:
+		var survived_d: int = maxi((died_day if died_day > 0 else final_day) - joined + 1, 1)
+		var cause: String = death_note if not death_note.is_empty() else "未能熬过漫长的围城。"
+		return "%s在围城中坚持了 %d 天（%s）。生前共外出拾荒 %d 次、清理废墟 %d 处，同伴们永远不会忘记他留下的足迹。" % [
+			display_name, survived_d, cause, scavs, rubble
+		]
+
+	if not is_victory:
+		return "%s与庇护所一起消失在了硝烟之中。" % display_name
+
+	var lived_days: int = maxi(final_day - joined + 1, 1)
+	if killed_inn > 0 or harmed_inn > 0:
+		return "熬过了 %d 天围城后，%s活着迎来了停火。但夜色中伤及无辜的记忆化作挥之不去的梦魇，战后很长一段日子里他都沉默寡言，试图用余生去偿还那份沉重的良心债。" % [
+			lived_days, display_name
+		]
+	if helped >= 2 or (helped >= 1 and mood >= 55.0):
+		return "在 %d 天的艰难岁月里，%s始终没有丢掉良知——向困境中的邻居伸出援手 %d 次，也用双手建造了 %d 处设施。停火之后，昔日受助的街坊们帮他迅速重建了家园，重拾久违的笑容。" % [
+			lived_days, display_name, helped, built
+		]
+	if killed_host > 0:
+		return "%s凭借过人的胆识度过了 %d 天围城，曾在黑夜中 %d 次外出拾荒并亲手击退了武装掠夺者。停火后的很长一段时间里他仍习惯在窗边守望，直到确认和平真的降临。" % [
+			display_name, lived_days, scavs
+		]
+	if mood < 32.0:
+		return "%s艰难挺过了 %d 天围城。饥寒与压抑耗尽了他的心力，停火钟声响起的那一刻，他只是靠在窗前静静落泪，庆幸噩梦终于画上了句号。" % [
+			display_name, lived_days
+		]
+	return "%s沉着稳重地熬过了 %d 天的围城考验，清废墟 %d 处、拾荒 %d 次、参与建造 %d 项设施。停火后，他迅速投身城市重建，成为了街区最值得信赖的幸存者之一。" % [
+		display_name, lived_days, rubble, scavs, built
+	]
+
+
+func _clamp_all() -> void:
+	hunger = clampf(hunger, 0.0, 100.0)
+	fatigue = clampf(fatigue, 0.0, 100.0)
+	injury = clampf(injury, 0.0, 100.0)
+	illness = clampf(illness, 0.0, 100.0)
+	mood = clampf(mood, 0.0, 100.0)
+
+
+func get_combat_hp() -> float:
+	if not is_alive:
+		return 0.0
+	return clampf(100.0 - injury, 0.0, 100.0)
+
+
+## Applies real combat damage during Night Scavenging directly into `injury` (0..100).
+## Returns true if this blow is fatal (HP hits 0 / injury reaches 100).
+func apply_combat_damage(dmg: float) -> bool:
+	if not is_alive or dmg <= 0.0:
+		return not is_alive
+	injury = clampf(injury + dmg, 0.0, 100.0)
+	mood = clampf(mood - dmg * 0.18, 0.0, 100.0)
+	if injury >= 100.0:
+		is_alive = false
+		return true
+	return false
+
+
+## Applies moral guilt mood penalty when attacking/killing a non-hostile civilian/squatter.
+func apply_moral_guilt(killed: bool) -> void:
+	if not is_alive:
+		return
+	mood = clampf(mood - (24.0 if killed else 14.0), 0.0, 100.0)
+
+
+## Advances survival needs naturally during daytime in-game hours (also responds to indoor freezing cold).
+func advance_daytime(game_hours: float, is_sleeping: bool, is_working: bool, indoor_temp_c: float = 15.0) -> void:
+	if not is_alive or game_hours <= 0.0:
+		return
+
+	# Hunger climbs steadily across the day (slightly slower while resting)
+	hunger += (1.15 if is_sleeping else 1.75) * game_hours
+
+	if is_sleeping:
+		# Sleeping in a bed during daytime noticeably restores fatigue and eases strain
+		fatigue -= 24.0 * game_hours
+		mood += 1.8 * game_hours
+		if injury > 0.0:
+			injury -= 1.2 * game_hours
+		if illness > 0.0 and indoor_temp_c >= ShelterConstants.COLD_DANGER_TEMP_C:
+			illness -= 1.0 * game_hours
+	else:
+		fatigue += (2.8 if is_working else 1.85) * game_hours
+
+	# Freezing shelter interior (< 10°C) chills survivors and slowly aggravates illness
+	if indoor_temp_c < ShelterConstants.COLD_DANGER_TEMP_C:
+		var chill: float = (ShelterConstants.COLD_DANGER_TEMP_C - indoor_temp_c) / 8.0
+		mood -= (0.45 + chill * 0.55) * game_hours
+		if indoor_temp_c < 7.0:
+			illness += (0.40 + chill * 0.50) * game_hours
+
+	# Severe untreated needs gradually weigh down mood
+	var mood_drain: float = 0.0
+	if hunger >= 70.0:
+		mood_drain += 1.6
+	if fatigue >= 70.0:
+		mood_drain += 1.2
+	if injury >= 45.0 or illness >= 45.0:
+		mood_drain += 1.4
+	if mood_drain > 0.0:
+		mood -= mood_drain * game_hours
+	elif hunger < 25.0 and fatigue < 35.0 and injury < 15.0 and illness < 15.0 and indoor_temp_c >= ShelterConstants.COLD_DANGER_TEMP_C:
+		mood += 0.8 * game_hours
+
+	_clamp_all()
+
+
+## Applies a consumable item (food / bandage / meds) to this survivor.
+func apply_consumable(item_id: StringName) -> Dictionary:
+	var item: Dictionary = ItemDatabase.get_item(item_id)
+	if item.is_empty() or not item.get("consumable", false):
+		return {"ok": false, "summary": "该物品无法直接使用。"}
+
+	var effects: Dictionary = item.get("effects", {})
+	# Avoid wasting medical items when already healthy
+	if item_id == &"bandage" and injury <= 1.0:
+		return {"ok": false, "summary": "目前没有外伤，无需使用绷带。"}
+	if item_id == &"meds" and illness <= 1.0:
+		return {"ok": false, "summary": "目前并未生病，无需服用药片。"}
+
+	hunger += float(effects.get("hunger", 0.0))
+	fatigue += float(effects.get("fatigue", 0.0))
+	injury += float(effects.get("injury", 0.0))
+	illness += float(effects.get("illness", 0.0))
+	mood += float(effects.get("mood", 0.0))
+	_clamp_all()
+
+	var verb: String = item.get("use_verb", "使用了")
+	var item_name: String = item.get("name", String(item_id))
+	return {"ok": true, "summary": "%s了%s。" % [verb, item_name]}
+
+
+## Settles one night under assignment (&"sleep_bed", &"sleep_floor", &"guard")
+## and returns a concise morning diary sentence.
+func apply_overnight(assignment: StringName, display_name: String) -> String:
+	var note: String = ""
+	match assignment:
+		&"sleep_bed":
+			fatigue -= 58.0
+			hunger += 16.0
+			mood += 9.0
+			if injury > 0.0:
+				injury -= 10.0
+			if illness > 0.0:
+				illness -= 8.0
+			note = "%s在床上睡了个安稳觉，疲惫明显缓解。" % display_name
+		&"sleep_floor":
+			fatigue -= 24.0
+			hunger += 18.0
+			mood -= 5.0
+			if illness > 0.0:
+				illness += 5.0
+			note = "%s睡在冰冷地板上，勉强休息了一阵，仍有些乏力。" % display_name
+		&"guard":
+			fatigue += 18.0
+			hunger += 20.0
+			mood -= 3.0
+			note = "%s彻夜留守庇护所，天亮时显得十分疲惫。" % display_name
+		_:
+			fatigue -= 20.0
+			hunger += 18.0
+			note = "%s度过了漫长的一夜。" % display_name
+
+	# Severe starvation overnight worsens health slightly
+	if hunger >= 85.0:
+		mood -= 8.0
+		illness += 6.0
+		note += " 饥饿感已十分严重。"
+
+	_clamp_all()
+	return note
+
+
+## Settles survival needs after returning from a Night Scavenging run.
+## Late return (missed 05:00 am curfew) incurs heavy extra fatigue and mood penalty.
+func apply_night_scavenge(display_name: String, location_name: String, forced_late_return: bool, gained_total_items: int) -> String:
+	fatigue += 24.0
+	hunger += 18.0
+	var note: String = ""
+	if forced_late_return:
+		fatigue += 24.0
+		mood -= 14.0
+		note = "天亮前未能及时撤离，%s在黎明前一路狂奔才勉强逃回庇护所（%s），筋疲力尽且心神不宁。" % [display_name, location_name]
+	else:
+		if gained_total_items > 0:
+			mood += 4.0
+			note = "%s趁夜前往「%s」拾荒并安全撤离，带回了 %d 件新物资。" % [display_name, location_name, gained_total_items]
+		else:
+			mood -= 2.0
+			note = "%s前往「%s」侦察后安全撤回庇护所，未额外带回新物资。" % [display_name, location_name]
+
+	if hunger >= 85.0:
+		mood -= 6.0
+		note += " 饥饿感已十分严重。"
+
+	_clamp_all()
+	return note
+
+
+## Gameplay link: fatigue, severe hunger, and moderate/severe injury or illness slow movement speed.
+func get_move_speed_multiplier() -> float:
+	var mult: float = 1.0
+	if fatigue >= 85.0:
+		mult *= 0.56
+	elif fatigue >= 70.0:
+		mult *= 0.70
+	elif fatigue >= 45.0:
+		mult *= 0.84
+
+	if hunger >= 85.0:
+		mult *= 0.72
+	elif hunger >= 70.0:
+		mult *= 0.84
+
+	if injury >= 55.0:
+		mult *= 0.78
+	if illness >= 55.0:
+		mult *= 0.82
+
+	return clampf(mult, 0.42, 1.05)
+
+
+## Gameplay link: fatigue, hunger, health, and mood directly affect crafting/clearing speed.
+func get_work_speed_multiplier() -> float:
+	var mult: float = 1.0
+	if fatigue >= 85.0:
+		mult *= 0.55
+	elif fatigue >= 70.0:
+		mult *= 0.70
+	elif fatigue >= 45.0:
+		mult *= 0.84
+
+	if hunger >= 85.0:
+		mult *= 0.65
+	elif hunger >= 70.0:
+		mult *= 0.78
+	elif hunger >= 50.0:
+		mult *= 0.90
+
+	if injury >= 55.0 or illness >= 55.0:
+		mult *= 0.75
+	elif injury >= 25.0 or illness >= 25.0:
+		mult *= 0.92
+
+	if mood >= 75.0:
+		mult *= 1.08
+	elif mood < 25.0:
+		mult *= 0.78
+	elif mood < 45.0:
+		mult *= 0.90
+
+	return clampf(mult, 0.40, 1.12)
+
+
+func get_hunger_tier() -> String:
+	if hunger >= 85.0:
+		return "极度饥饿"
+	if hunger >= 70.0:
+		return "非常饥饿"
+	if hunger >= 50.0:
+		return "饥饿"
+	if hunger < 25.0:
+		return "饱足"
+	return "正常"
+
+
+func get_fatigue_tier() -> String:
+	if fatigue >= 85.0:
+		return "精疲力竭"
+	if fatigue >= 70.0:
+		return "非常疲惫"
+	if fatigue >= 45.0:
+		return "疲惫"
+	return "精神良好"
+
+
+func get_health_tier() -> String:
+	if not is_alive:
+		return "已阵亡"
+	var parts: Array[String] = []
+	if injury >= 80.0:
+		parts.append("重伤")
+	elif injury >= 55.0:
+		parts.append("受伤")
+	elif injury >= 25.0:
+		parts.append("轻伤")
+
+	if illness >= 80.0:
+		parts.append("重病")
+	elif illness >= 55.0:
+		parts.append("生病")
+	elif illness >= 25.0:
+		parts.append("轻微生病")
+
+	if parts.is_empty():
+		return "健康"
+	return " / ".join(parts)
+
+
+func get_mood_tier() -> String:
+	if mood >= 75.0:
+		return "安心"
+	if mood >= 45.0:
+		return "平静"
+	if mood >= 25.0:
+		return "低落"
+	return "沮丧"
+
+
+## Returns concise warning tags for the bottom-right survivor card (ref_02 orange tags!).
+func get_warning_tags() -> Array[Dictionary]:
+	var tags: Array[Dictionary] = []
+	if hunger >= 50.0:
+		tags.append({"text": get_hunger_tier(), "severe": hunger >= 75.0})
+	if fatigue >= 45.0:
+		tags.append({"text": get_fatigue_tier(), "severe": fatigue >= 75.0})
+	if injury >= 25.0:
+		var lbl: String = "重伤" if injury >= 80.0 else ("受伤" if injury >= 55.0 else "轻伤")
+		tags.append({"text": lbl, "severe": injury >= 55.0})
+	if illness >= 25.0:
+		var lbl: String = "重病" if illness >= 80.0 else ("生病" if illness >= 55.0 else "轻微生病")
+		tags.append({"text": lbl, "severe": illness >= 55.0})
+	if mood < 45.0:
+		tags.append({"text": get_mood_tier(), "severe": mood < 25.0})
+	return tags
+
+
+## Returns structured 4-axis breakdown for the Bio / Detail popover.
+func get_detailed_rows() -> Array[Dictionary]:
+	var health_bad: float = maxf(injury, illness)
+	return [
+		{"axis": "饥饿", "tier": get_hunger_tier(), "ratio": 1.0 - hunger / 100.0, "warn": hunger >= 50.0},
+		{"axis": "疲劳", "tier": get_fatigue_tier(), "ratio": 1.0 - fatigue / 100.0, "warn": fatigue >= 45.0},
+		{"axis": "健康", "tier": get_health_tier(), "ratio": 1.0 - health_bad / 100.0, "warn": health_bad >= 25.0},
+		{"axis": "心情", "tier": get_mood_tier(), "ratio": mood / 100.0, "warn": mood < 45.0},
+	]
+
+
+## Applies overnight cold sickness impact when indoor shelter temperature drops below 10°C.
+func apply_overnight_cold(indoor_temp_c: float) -> bool:
+	if not is_alive or indoor_temp_c >= ShelterConstants.COLD_DANGER_TEMP_C:
+		return false
+	var severity: float = clampf((ShelterConstants.COLD_DANGER_TEMP_C - indoor_temp_c) / 6.0, 0.25, 1.5)
+	illness += 12.0 + severity * 10.0
+	mood -= 4.0 + severity * 4.0
+	_clamp_all()
+	return true
+
+
+func to_dict() -> Dictionary:
+	return {
+		"survivor_id": survivor_id,
+		"hunger": snappedf(hunger, 0.01),
+		"fatigue": snappedf(fatigue, 0.01),
+		"injury": snappedf(injury, 0.01),
+		"illness": snappedf(illness, 0.01),
+		"mood": snappedf(mood, 0.01),
+		"is_alive": is_alive,
+		"death_note": death_note,
+		"saved_floor": saved_floor,
+		"saved_x": snappedf(saved_x, 0.01),
+		"saved_facing": saved_facing,
+		"history": history.duplicate(true),
+	}
+
+
+func from_dict(d: Dictionary) -> void:
+	survivor_id = String(d.get("survivor_id", survivor_id))
+	hunger = float(d.get("hunger", 35.0))
+	fatigue = float(d.get("fatigue", 30.0))
+	injury = float(d.get("injury", 0.0))
+	illness = float(d.get("illness", 0.0))
+	mood = float(d.get("mood", 60.0))
+	is_alive = bool(d.get("is_alive", true))
+	death_note = String(d.get("death_note", ""))
+	saved_floor = int(d.get("saved_floor", 0))
+	saved_x = float(d.get("saved_x", 0.0))
+	saved_facing = float(d.get("saved_facing", 1.0))
+	history = _default_history(1)
+	var h_raw: Variant = d.get("history", {})
+	if h_raw is Dictionary:
+		for hk in (h_raw as Dictionary).keys():
+			history[String(hk)] = int(h_raw[hk])
+	_clamp_all()

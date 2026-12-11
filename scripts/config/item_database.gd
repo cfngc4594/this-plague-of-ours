@@ -1,0 +1,295 @@
+class_name ItemDatabase
+extends RefCounted
+
+## Static data-driven item catalog (14 core shelter, climate & night-scavenging items).
+## Pure configuration — zero runtime state or scene dependencies.
+## Every item defines `max_stack` for finite-slot night backpack packing and `trade_value`
+## for currency-free bartering with Wandering Trader Franko.
+
+const CATEGORY_ORDER: Array[StringName] = [
+	&"material",
+	&"fuel",
+	&"food",
+	&"medical",
+	&"tool",
+]
+
+const CATEGORY_LABELS: Dictionary = {
+	&"material": "建筑材料",
+	&"fuel": "燃料耗材",
+	&"food": "食物与净水",
+	&"medical": "医疗物资",
+	&"tool": "实用工具",
+}
+
+const ITEM_ORDER: Array[StringName] = [
+	&"wood",
+	&"parts",
+	&"fuel",
+	&"filter",
+	&"raw_food",
+	&"vegetables",
+	&"water",
+	&"cooked_food",
+	&"bandage",
+	&"meds",
+	&"shovel",
+	&"lockpick",
+	&"crowbar",
+	&"knife",
+]
+
+const ITEMS: Dictionary = {
+	&"wood": {
+		"id": &"wood",
+		"name": "木头",
+		"category": &"material",
+		"stackable": true,
+		"max_stack": 2,
+		"trade_value": 2.0,
+		"consumable": false,
+		"description": "常见的废木料与木板，建造设施、封堵破损墙洞或劈成燃料的基础材料。（背包堆叠：2/格）",
+		"use_verb": "",
+	},
+	&"parts": {
+		"id": &"parts",
+		"name": "零件",
+		"category": &"material",
+		"stackable": true,
+		"max_stack": 4,
+		"trade_value": 3.0,
+		"consumable": false,
+		"description": "钉子、铁片、齿轮与管件，制作炉灶、暖炉、收音机、滤网与工具的必需组件。（背包堆叠：4/格）",
+		"use_verb": "",
+	},
+	&"fuel": {
+		"id": &"fuel",
+		"name": "木材燃料",
+		"category": &"fuel",
+		"stackable": true,
+		"max_stack": 4,
+		"trade_value": 2.5,
+		"consumable": false,
+		"description": "干燥的碎木柴，可用于简易炉灶烹制熟食，或在寒潮天为简易暖炉加柴取暖。（背包堆叠：4/格）",
+		"use_verb": "",
+	},
+	&"filter": {
+		"id": &"filter",
+		"name": "滤网",
+		"category": &"fuel",
+		"stackable": true,
+		"max_stack": 4,
+		"trade_value": 4.5,
+		"consumable": false,
+		"description": "装入雨水收集器的简易净水滤芯。装上后随白昼游戏时间缓慢蓄水，完成后可收取 4 份净水。（背包堆叠：4/格）",
+		"use_verb": "",
+	},
+	&"raw_food": {
+		"id": &"raw_food",
+		"name": "生肉",
+		"category": &"food",
+		"stackable": true,
+		"max_stack": 2,
+		"trade_value": 7.0,
+		"consumable": true,
+		"description": "未经烹制的生肉。可直接充饥（恢复少量饥饿，略降心情），建议在炉灶烹成热食。（背包堆叠：2/格）",
+		"use_verb": "生吃",
+		"effects": {"hunger": -18.0, "mood": -6.0},
+	},
+	&"vegetables": {
+		"id": &"vegetables",
+		"name": "蔬菜",
+		"category": &"food",
+		"stackable": true,
+		"max_stack": 2,
+		"trade_value": 6.0,
+		"consumable": true,
+		"description": "耐储存的块茎与蔬菜。可直接食用，或与生肉、净水同煮出双份熟食。（背包堆叠：2/格）",
+		"use_verb": "食用",
+		"effects": {"hunger": -16.0, "mood": 0.0},
+	},
+	&"water": {
+		"id": &"water",
+		"name": "净水",
+		"category": &"food",
+		"stackable": true,
+		"max_stack": 4,
+		"trade_value": 3.5,
+		"consumable": false,
+		"description": "宝贵的洁净饮用水，可通过雨水收集器配合滤网持续产出，是烹饪熟食不可或缺的耗材。（背包堆叠：4/格）",
+		"use_verb": "",
+	},
+	&"cooked_food": {
+		"id": &"cooked_food",
+		"name": "熟食",
+		"category": &"food",
+		"stackable": true,
+		"max_stack": 2,
+		"trade_value": 10.0,
+		"consumable": true,
+		"description": "热腾腾的熟食。大幅缓解饥饿并显著提振幸存者的心情。（背包堆叠：2/格）",
+		"use_verb": "进食",
+		"effects": {"hunger": -46.0, "mood": 14.0, "fatigue": -4.0},
+	},
+	&"bandage": {
+		"id": &"bandage",
+		"name": "绷带",
+		"category": &"medical",
+		"stackable": true,
+		"max_stack": 4,
+		"trade_value": 14.0,
+		"consumable": true,
+		"description": "洁净纱布绷带。为受伤的幸存者包扎伤口，大幅缓解伤势。（背包堆叠：4/格）",
+		"use_verb": "包扎",
+		"effects": {"injury": -42.0, "mood": 4.0},
+	},
+	&"meds": {
+		"id": &"meds",
+		"name": "药片",
+		"category": &"medical",
+		"stackable": true,
+		"max_stack": 4,
+		"trade_value": 16.0,
+		"consumable": true,
+		"description": "基础抗生素与退烧药片。有效缓解幸存者的疾病状态。（背包堆叠：4/格）",
+		"use_verb": "服药",
+		"effects": {"illness": -42.0, "mood": 4.0},
+	},
+	&"shovel": {
+		"id": &"shovel",
+		"name": "铁铲",
+		"category": &"tool",
+		"stackable": true,
+		"max_stack": 1,
+		"trade_value": 14.0,
+		"consumable": false,
+		"is_tool": true,
+		"is_weapon": true,
+		"damage": 24.0,
+		"backstab_mult": 2.4,
+		"attack_cooldown": 1.25,
+		"attack_range": 1.25,
+		"description": "结实的挖掘工具。白天存放在仓库可加速清理废墟；夜晚随身携带既能快速清废墟，也能在战斗模式下作为重型近战武器防身。（背包堆叠：1/格）",
+		"use_verb": "",
+	},
+	&"lockpick": {
+		"id": &"lockpick",
+		"name": "撬锁器",
+		"category": &"tool",
+		"stackable": true,
+		"max_stack": 1,
+		"trade_value": 6.5,
+		"consumable": false,
+		"is_tool": true,
+		"description": "一次性夜行开锁工具。夜晚拾荒携带时，可极小动静地撬开上锁的门与柜子（每次使用消耗 1 个）。（背包堆叠：1/格）",
+		"use_verb": "",
+	},
+	&"crowbar": {
+		"id": &"crowbar",
+		"name": "撬棍",
+		"category": &"tool",
+		"stackable": true,
+		"max_stack": 1,
+		"trade_value": 16.0,
+		"consumable": false,
+		"is_tool": true,
+		"is_weapon": true,
+		"damage": 28.0,
+		"backstab_mult": 2.5,
+		"attack_cooldown": 1.15,
+		"attack_range": 1.22,
+		"description": "结实耐用的重型撬棍。可反复撬开上锁的门与柜子（噪音较大），在战斗模式下也是可靠的近战武器。（背包堆叠：1/格）",
+		"use_verb": "",
+	},
+	&"knife": {
+		"id": &"knife",
+		"name": "匕首",
+		"category": &"tool",
+		"stackable": true,
+		"max_stack": 1,
+		"trade_value": 20.0,
+		"consumable": false,
+		"is_tool": true,
+		"is_weapon": true,
+		"damage": 40.0,
+		"backstab_mult": 3.0,
+		"attack_cooldown": 0.90,
+		"attack_range": 1.18,
+		"description": "锋利的近战匕首。在工作台制作或夜晚拾荒获取，战斗模式下伤害高、出手快，从阴影或背后伏击可一击放倒绝大多数敌人。（背包堆叠：1/格）",
+		"use_verb": "",
+	},
+}
+
+const WEAPON_PRIORITY: Array[StringName] = [
+	&"knife",
+	&"crowbar",
+	&"shovel",
+	&"fists",
+]
+
+const FISTS_WEAPON: Dictionary = {
+	"id": &"fists",
+	"name": "拳头",
+	"damage": 14.0,
+	"backstab_mult": 2.2,
+	"attack_cooldown": 1.05,
+	"attack_range": 1.08,
+}
+
+
+static func get_item(item_id: StringName) -> Dictionary:
+	return ITEMS.get(item_id, {})
+
+
+static func has_item(item_id: StringName) -> bool:
+	return ITEMS.has(item_id)
+
+
+static func get_item_name(item_id: StringName) -> String:
+	var data: Dictionary = ITEMS.get(item_id, {})
+	return data.get("name", String(item_id))
+
+
+static func get_max_stack(item_id: StringName) -> int:
+	var data: Dictionary = ITEMS.get(item_id, {})
+	return maxi(int(data.get("max_stack", 1)), 1)
+
+
+static func get_trade_value(item_id: StringName) -> float:
+	var data: Dictionary = ITEMS.get(item_id, {})
+	return maxf(float(data.get("trade_value", 2.0)), 0.5)
+
+
+static func is_consumable(item_id: StringName) -> bool:
+	var data: Dictionary = ITEMS.get(item_id, {})
+	return data.get("consumable", false)
+
+
+static func is_tool_item(item_id: StringName) -> bool:
+	var data: Dictionary = ITEMS.get(item_id, {})
+	return data.get("is_tool", false)
+
+
+static func is_weapon_item(item_id: StringName) -> bool:
+	if item_id == &"fists":
+		return true
+	var data: Dictionary = ITEMS.get(item_id, {})
+	return data.get("is_weapon", false)
+
+
+static func get_weapon_stats(weapon_id: StringName) -> Dictionary:
+	if weapon_id == &"fists" or not ITEMS.has(weapon_id) or not is_weapon_item(weapon_id):
+		return FISTS_WEAPON.duplicate(true)
+	var data: Dictionary = ITEMS[weapon_id]
+	return {
+		"id": weapon_id,
+		"name": String(data.get("name", String(weapon_id))),
+		"damage": float(data.get("damage", 14.0)),
+		"backstab_mult": float(data.get("backstab_mult", 2.2)),
+		"attack_cooldown": float(data.get("attack_cooldown", 1.05)),
+		"attack_range": float(data.get("attack_range", 1.15)),
+	}
+
+
+static func get_category_label(cat: StringName) -> String:
+	return CATEGORY_LABELS.get(cat, String(cat))

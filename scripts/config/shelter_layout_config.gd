@@ -1,0 +1,406 @@
+class_name ShelterLayoutConfig
+extends RefCounted
+
+## Static layout specification for the 2-story, 5-room greybox shelter.
+## Total interior span: X in [-8.6, +8.6] (17.2m wide), 2 floors (Y = 0.0 and Y = 3.2).
+
+const HOUSE_X_MIN: float = -8.6
+const HOUSE_X_MAX: float = 8.6
+const WALKABLE_X_MIN: float = -8.15
+const WALKABLE_X_MAX: float = 8.15
+
+const FLOOR_LEVELS: Array[float] = [0.0, 3.2]
+
+## Staircase connects Floor 0 G_Center to Floor 1 U_Hall
+const STAIR_BOTTOM_X: float = -1.6
+const STAIR_TOP_X: float = 1.6
+const STAIR_BOTTOM_Y: float = 0.0
+const STAIR_TOP_Y: float = 3.2
+
+## Vertical ladder connects Floor 0 G_Right to Floor 1 U_Hall
+const LADDER_X: float = 5.4
+const LADDER_BOTTOM_Y: float = 0.0
+const LADDER_TOP_Y: float = 3.2
+
+## Room bay chunks (each chunk builds separate MeshInstance3D nodes so GL Compatibility
+## never exceeds per-mesh dynamic light limits).
+static func get_room_bays() -> Array[Dictionary]:
+	return [
+		{
+			"id": "g_left",
+			"name": "一楼储藏室",
+			"floor": 0,
+			"x_min": -8.6,
+			"x_max": -3.0,
+			"wall_color": Color(0.34, 0.32, 0.29),
+			"floor_color": Color(0.26, 0.23, 0.20),
+			"light_pos": Vector3(-5.8, 2.75, -0.35),
+			"light_color": Color(1.0, 0.84, 0.64),
+			"light_energy": 2.35,
+			"light_range": 6.2,
+			"has_window": true,
+			"window_x": -6.3,
+		},
+		{
+			"id": "g_center",
+			"name": "一楼楼梯厅",
+			"floor": 0,
+			"x_min": -3.0,
+			"x_max": 3.0,
+			"wall_color": Color(0.38, 0.36, 0.33),
+			"floor_color": Color(0.28, 0.25, 0.22),
+			"light_pos": Vector3(-0.3, 2.78, -0.35),
+			"light_color": Color(1.0, 0.88, 0.68),
+			"light_energy": 2.85,
+			"light_range": 6.8,
+			"has_window": false,
+			"window_x": 0.0,
+		},
+		{
+			"id": "g_right",
+			"name": "一楼工坊",
+			"floor": 0,
+			"x_min": 3.0,
+			"x_max": 8.6,
+			"wall_color": Color(0.31, 0.31, 0.30),
+			"floor_color": Color(0.23, 0.22, 0.20),
+			"light_pos": Vector3(6.0, 2.75, -0.35),
+			"light_color": Color(1.0, 0.82, 0.60),
+			"light_energy": 2.30,
+			"light_range": 6.0,
+			"has_window": true,
+			"window_x": 7.0,
+		},
+		{
+			"id": "u_left",
+			"name": "二楼西室",
+			"floor": 1,
+			"x_min": -8.6,
+			"x_max": -3.0,
+			"wall_color": Color(0.36, 0.34, 0.32),
+			"floor_color": Color(0.27, 0.24, 0.20),
+			"light_pos": Vector3(-5.8, 5.95, -0.35),
+			"light_color": Color(1.0, 0.88, 0.72),
+			"light_energy": 2.40,
+			"light_range": 6.2,
+			"has_window": true,
+			"window_x": -5.6,
+		},
+		{
+			"id": "u_hall_west",
+			"name": "二楼长廊",
+			"floor": 1,
+			"x_min": -3.0,
+			"x_max": 3.0,
+			"wall_color": Color(0.40, 0.38, 0.35),
+			"floor_color": Color(0.29, 0.26, 0.22),
+			"light_pos": Vector3(0.0, 5.98, -0.35),
+			"light_color": Color(1.0, 0.90, 0.74),
+			"light_energy": 2.95,
+			"light_range": 7.0,
+			"has_window": true,
+			"window_x": -0.4,
+			"stair_cutout": Vector2(STAIR_BOTTOM_X, STAIR_TOP_X),
+		},
+		{
+			"id": "u_hall_east",
+			"name": "二楼长廊东侧",
+			"floor": 1,
+			"x_min": 3.0,
+			"x_max": 8.6,
+			"wall_color": Color(0.32, 0.31, 0.30),
+			"floor_color": Color(0.25, 0.23, 0.20),
+			"light_pos": Vector3(5.8, 5.95, -0.35),
+			"light_color": Color(0.98, 0.84, 0.64),
+			"light_energy": 2.20,
+			"light_range": 6.0,
+			"has_window": false,
+			"window_x": 0.0,
+			"ladder_cutout": Vector2(LADDER_X - 0.52, LADDER_X + 0.52),
+		},
+	]
+
+## Interior partition walls with doorways (3 enclosed partitions -> 5 rooms total:
+## Floor 0 has 3 rooms; Floor 1 has 2 rooms, with an open structural arch at X = +3.0).
+static func get_partition_walls() -> Array[Dictionary]:
+	return [
+		{
+			"id": "wall_g_west",
+			"floor": 0,
+			"x": -3.0,
+			"has_door": true,
+			"door_id": "door_g_west",
+			"door_label": "一楼西侧门",
+			"starts_open": false,
+		},
+		{
+			"id": "wall_g_east",
+			"floor": 0,
+			"x": 3.0,
+			"has_door": true,
+			"door_id": "door_g_east",
+			"door_label": "一楼东侧门",
+			"starts_open": true,
+		},
+		{
+			"id": "wall_u_west",
+			"floor": 1,
+			"x": -3.0,
+			"has_door": true,
+			"door_id": "door_u_west",
+			"door_label": "二楼西室门",
+			"starts_open": false,
+		},
+	]
+
+## Open structural archways (visual room-bay framing without blocking doorway)
+static func get_open_archways() -> Array[Dictionary]:
+	return [
+		{
+			"id": "arch_u_east",
+			"floor": 1,
+			"x": 3.0,
+		},
+	]
+
+## Built-in Simple Workshop location
+const WORKSHOP_ID: StringName = &"workshop_main"
+const WORKSHOP_FLOOR: int = 0
+const WORKSHOP_X: float = 1.85
+const WORKSHOP_Z: float = -1.30
+
+## Front door & exterior visitor waiting point (Floor 0 outer-left entrance)
+const FRONT_DOOR_ID: StringName = &"front_door"
+const FRONT_DOOR_FLOOR: int = 0
+const FRONT_DOOR_X: float = -8.35
+const FRONT_DOOR_Z: float = 0.0
+const FRONT_VISITOR_X: float = -9.45
+
+## Exterior wall breaches that can be boarded up to strengthen home defense & insulation
+static func get_wall_breaches() -> Array[Dictionary]:
+	return [
+		{
+			"id": "breach_g_east",
+			"label": "一楼东墙破洞",
+			"floor": 0,
+			"x": 8.48,
+			"z": -0.42,
+			"side": 1.0,
+			"cost": {&"wood": 4, &"parts": 2},
+		},
+		{
+			"id": "breach_u_west",
+			"label": "二楼西墙破洞",
+			"floor": 1,
+			"x": -8.48,
+			"z": -0.42,
+			"side": -1.0,
+			"cost": {&"wood": 4, &"parts": 2},
+		},
+	]
+
+## Valid floor build slots for placeable large facilities (Bed / Stove / Heater / Rainwater Collector / Radio)
+static func get_build_slots() -> Array[Dictionary]:
+	return [
+		{
+			"id": "slot_g_left",
+			"label": "一楼储藏室空位",
+			"floor": 0,
+			"x": -6.0,
+			"z": -1.25,
+		},
+		{
+			"id": "slot_g_right",
+			"label": "一楼工坊空位",
+			"floor": 0,
+			"x": 4.2,
+			"z": -1.25,
+		},
+		{
+			"id": "slot_u_left",
+			"label": "二楼西室空位",
+			"floor": 1,
+			"x": -6.0,
+			"z": -1.25,
+		},
+		{
+			"id": "slot_u_center",
+			"label": "二楼长廊空位",
+			"floor": 1,
+			"x": 3.95,
+			"z": -1.25,
+		},
+		{
+			"id": "slot_g_east",
+			"label": "一楼工坊东空位",
+			"floor": 0,
+			"x": 6.45,
+			"z": -1.25,
+		},
+		{
+			"id": "slot_u_hall_west",
+			"label": "二楼楼梯口空位",
+			"floor": 1,
+			"x": 2.25,
+			"z": -1.25,
+		},
+		{
+			"id": "slot_u_east",
+			"label": "二楼东侧空位",
+			"floor": 1,
+			"x": 6.55,
+			"z": -1.25,
+		},
+	]
+
+## Non-door interactables (rubble piles & scavengeable cabinets with deterministic Day 1 loot)
+static func get_prop_interactables() -> Array[Dictionary]:
+	return [
+		{
+			"id": "rubble_g_left",
+			"type": "rubble",
+			"label": "废墟堆",
+			"floor": 0,
+			"x": -4.3,
+			"z": -0.55,
+			"loot": {"wood": 5, "parts": 4, "fuel": 2},
+		},
+		{
+			"id": "cabinet_g_left",
+			"type": "cabinet",
+			"label": "旧储物柜",
+			"floor": 0,
+			"x": -7.65,
+			"z": -1.45,
+			"loot": {"wood": 4, "parts": 4, "raw_food": 2, "water": 3},
+		},
+		{
+			"id": "cabinet_g_right",
+			"type": "cabinet",
+			"label": "工具柜",
+			"floor": 0,
+			"x": 7.55,
+			"z": -1.45,
+			"loot": {"wood": 4, "parts": 6, "fuel": 2, "bandage": 1},
+		},
+		{
+			"id": "rubble_u_left",
+			"type": "rubble",
+			"label": "坍塌砖堆",
+			"floor": 1,
+			"x": -4.3,
+			"z": -0.55,
+			"loot": {"wood": 4, "parts": 3, "fuel": 1},
+		},
+		{
+			"id": "cabinet_u_left",
+			"type": "cabinet",
+			"label": "衣柜",
+			"floor": 1,
+			"x": -7.65,
+			"z": -1.45,
+			"loot": {"vegetables": 2, "water": 3, "meds": 1, "bandage": 1},
+		},
+		{
+			"id": "rubble_u_east",
+			"type": "rubble",
+			"label": "木料碎堆",
+			"floor": 1,
+			"x": 7.45,
+			"z": -0.55,
+			"loot": {"wood": 6, "parts": 3, "raw_food": 1},
+		},
+	]
+
+## Starter supplies already in OUR THINGS on Day 1 morning
+static func get_initial_inventory() -> Dictionary:
+	return {
+		"wood": 4,
+		"parts": 4,
+		"fuel": 1,
+		"water": 2,
+		"cooked_food": 1,
+		"lockpick": 1,
+	}
+
+## Initial 2 survivors (with Day 1 starting 4-axis survival stats so ref_02 tags show immediately)
+static func get_survivor_configs() -> Array[Dictionary]:
+	return [
+		{
+			"id": "pavle",
+			"display_name": "帕夫洛",
+			"subtitle": "跑得快",
+			"backpack_slots": 12,
+			"floor": 0,
+			"x": -2.1,
+			"facing": 1.0,
+			"coat_color": Color(0.24, 0.26, 0.29),
+			"accent_color": Color(0.68, 0.64, 0.56),
+			"portrait_style": 0,
+			"initial_stats": {
+				"hunger": 54.0,
+				"fatigue": 30.0,
+				"injury": 34.0,
+				"illness": 0.0,
+				"mood": 58.0,
+			},
+		},
+		{
+			"id": "katia",
+			"display_name": "卡蒂娅",
+			"subtitle": "善于交涉",
+			"backpack_slots": 10,
+			"floor": 1,
+			"x": -5.8,
+			"facing": 1.0,
+			"coat_color": Color(0.32, 0.28, 0.27),
+			"accent_color": Color(0.76, 0.44, 0.24),
+			"portrait_style": 1,
+			"initial_stats": {
+				"hunger": 36.0,
+				"fatigue": 52.0,
+				"injury": 0.0,
+				"illness": 38.0,
+				"mood": 54.0,
+			},
+		},
+	]
+
+
+## Dynamically recruitable survivors who may knock on the shelter front door during the run.
+static func get_recruitable_survivor_configs() -> Array[Dictionary]:
+	return [
+		{
+			"id": "bruno",
+			"display_name": "布鲁诺",
+			"subtitle": "前厨师 · 勤恳稳重",
+			"backpack_slots": 10,
+			"floor": 0,
+			"x": -7.4,
+			"facing": 1.0,
+			"coat_color": Color(0.27, 0.30, 0.25),
+			"accent_color": Color(0.76, 0.68, 0.42),
+			"portrait_style": 2,
+			"initial_stats": {
+				"hunger": 58.0,
+				"fatigue": 48.0,
+				"injury": 0.0,
+				"illness": 12.0,
+				"mood": 52.0,
+			},
+		},
+	]
+
+
+static func get_all_survivor_configs() -> Array[Dictionary]:
+	var all_cfgs: Array[Dictionary] = []
+	all_cfgs.append_array(get_survivor_configs())
+	all_cfgs.append_array(get_recruitable_survivor_configs())
+	return all_cfgs
+
+
+static func get_survivor_config(survivor_id: StringName) -> Dictionary:
+	for cfg in get_all_survivor_configs():
+		if StringName(cfg["id"]) == survivor_id:
+			return cfg
+	return {}

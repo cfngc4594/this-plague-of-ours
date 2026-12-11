@@ -1,0 +1,46 @@
+class_name SaveManager
+extends RefCounted
+
+## Handles JSON persistence of RunState to user:// (native & Web IndexedDB compatible).
+## Supports custom file paths so automated tests never touch the player's real save file.
+
+const DEFAULT_SAVE_PATH: String = "user://this_plague_of_ours_save.json"
+
+
+static func save_run(run_state: RunState, path: String = DEFAULT_SAVE_PATH) -> bool:
+	if run_state == null:
+		return false
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		push_error("SaveManager: failed to open '%s' for writing (err=%d)" % [path, FileAccess.get_open_error()])
+		return false
+	file.store_string(run_state.to_json())
+	file.flush()
+	file.close()
+	return true
+
+
+static func load_run(path: String = DEFAULT_SAVE_PATH) -> RunState:
+	if not FileAccess.file_exists(path):
+		return null
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+	var content: String = file.get_as_text()
+	file.close()
+	var rs := RunState.new()
+	if not rs.from_json(content):
+		push_error("SaveManager: corrupt or invalid JSON in '%s'" % path)
+		return null
+	return rs
+
+
+static func has_save(path: String = DEFAULT_SAVE_PATH) -> bool:
+	return FileAccess.file_exists(path)
+
+
+static func delete_save(path: String = DEFAULT_SAVE_PATH) -> void:
+	if FileAccess.file_exists(path):
+		var err: Error = DirAccess.remove_absolute(path)
+		if err != OK:
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
