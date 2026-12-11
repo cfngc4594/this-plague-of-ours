@@ -1,0 +1,112 @@
+# 3D 美术资产与骨骼动画替换管线指南 (`ART_PIPELINE.md`)
+
+本项目采用 **Visual 子树解耦 + 语义材质自动炭笔化 + Mixamo 零代码热替换** 架构。
+所有运行期 `.glb` 模型位于 `assets/models/`，Blender 无头批量生成脚本位于 `tools/blender/`（已在 `export_presets.cfg` 中自动排除，不打入 Web 包）。
+
+---
+
+## 一、全局物理尺度与坐标系规范（1:1 写实比例）
+
+导出 `.glb`（glTF 2.0 Binary，勾选 **+Y Up**）时请严格遵守以下规范：
+
+| 项目 | 规范值 | 说明 |
+|---|---|---|
+| **角色身高** | `1.75 m` | 脚底严格归零于 `Y = 0`，头顶位于 `Y = 1.75 m` |
+| **层高 / 房间进深** | `3.2 m` / `4.0 m` | 室内地板 `Y = 0.0 / 3.2 / 6.4`，后墙 `Z = -2.0`，剖面前缘 `Z = +2.0` |
+| **模型原点（Anchor）** | 底部居中 `(0, 0, 0)` | 例外：门叶 `interior_door.glb` 原点在后侧铰链轴底端；武器原点在右手握柄中心；挂灯在灯泡中心 |
+| **正面朝向** | Godot `+Z`（Blender `-Y`） | 设施正面、角色面部朝向 Godot `+Z`（面朝镜头/向右走旋转 `+90°`） |
+| **变换与法线** | Apply Scale + 法线朝外 | 所有网格需应用缩放、法线统一朝外并包含有效 UV |
+| **WebGL2 面数预算** | 道具/建筑 `< 800` 三角面；角色 `< 2,500` 三角面 | 保证 `GL Compatibility` 渲染器在浏览器中 60fps 流畅运行 |
+
+---
+
+## 二、标准 `.glb` 资产目录清单
+
+### 1. 核心可建/内置设施 (`assets/models/facilities/`)
+- `simple_workshop.glb` — 简易工作台（台面、台钳、工具背板、抽屉）
+- `bed_facility.glb` — 简易木床（木架、床垫、枕头、褶皱被褥）
+- `crude_stove.glb` — 简易炉灶（炉体、铁锅、烟囱管；炉膛使用 `Ember_Glow` 材质槽支持动态发光）
+- `simple_heater.glb` — 铸铁暖炉（散热肋片、炉门、排烟管；炉膛使用 `Ember_Glow` 材质槽）
+- `rainwater_collector.glb` — 雨水收集器（木支架、集水漏斗、箍桶）
+- `radio_facility.glb` — 老式收音机与边桌（木壳、网罩、旋钮、拉杆天线；表盘使用 `Dial_Glow` 槽）
+
+### 2. 交互物、武器与室内装饰 (`assets/models/props/`)
+- `scavenge_cabinet.glb` / `medicine_cabinet.glb` — 破旧木柜与诊所药柜（含可动子节点 `DoorL`、`DoorR` 及锁具 `LockVisual`）
+- `rubble_pile.glb` — 碎砖断木废墟堆
+- `interior_door.glb` / `padlock_bar.glb` — 内室木门叶与铁锁扣
+- `wall_breach_hole.glb` / `wall_breach_boards.glb` — 外墙破损砖洞与钉板封堵木板
+- `hiding_alcove.glb` — 暗影潜行壁龛框
+- `loot_bundle.glb` — 地面拾荒补给包
+- `exit_signpost.glb` — 夜间撤离路标与沙袋
+- `weapon_shovel.glb` / `weapon_crowbar.glb` / `weapon_knife.glb` — 近战武器（自动挂载至右手 `BoneAttachment3D`）
+- `prop_radiator.glb` / `prop_broken_sofa.glb` / `prop_wood_table_chair.glb` / `prop_empty_crates.glb` / `prop_tilted_frame.glb` / `prop_floor_clutter.glb` — 室内纯装饰低模摆设
+
+### 3. 建筑结构与室外剪影 (`assets/models/architecture/`)
+- `staircase_wood.glb` — `3.2m × 3.2m` 斜向木楼梯与扶手护栏
+- `ladder_wood_metal.glb` — `3.2m` 层高金属竖梯与井口框
+- `window_frame.glb` — 带窗棂与斜钉木板的旧窗户（玻璃槽 `Window_Glass`）
+- `door_frame.glb` — 隔断木门框与门套
+- `hanging_lamp.glb` — 垂吊电线与铁罩吊灯（灯泡槽 `Bulb_Glow`）
+- `shelter_attic_roof.glb` — 战火做旧双坡木构阁楼屋顶（含菱形格窗、外露桁架、残缺檐口、雪灰脊与烟囱）
+- `exterior_ruin_building.glb` / `exterior_ruin_tall.glb` — 远景战火废墟楼体剪影
+- `exterior_utility_pole.glb` / `exterior_dead_tree.glb` / `exterior_pine_tree.glb` / `exterior_yard_fence.glb` / `exterior_streetlamp.glb` — 歪斜电线杆、枯树、冬日松柏、残破院墙栅栏、夜街路灯
+
+### 4. 骨骼角色模型 (`assets/models/characters/`)
+- `survivor_pavle.glb` — 帕夫洛（可操控幸存者）
+- `survivor_katia.glb` — 卡蒂娅（可操控幸存者）
+- `survivor_bruno.glb` — 布鲁诺（可招募第 3 名幸存者）
+- `npc_squatter.glb` — 夜晚警惕占屋者
+- `npc_raider.glb` — 夜晚武装掠夺者
+- `visitor_trader.glb` — 庇护所前门流浪商人/访客
+
+---
+
+## 三、语义材质槽约定（自动接入 3D 世界空间炭笔排线）
+
+`ModelLibrary` 在实例化任何 `.glb` 时会自动按材质名前缀升级为 `shaders/charcoal_surface.gdshader`：
+
+- `Wood_*` → 木纹做旧 + 三阶炭笔排线
+- `Metal_*` / `Brick_*` / `Concrete_*` / `Ruin_*` → 砖石金属斑驳 + 三阶炭笔排线
+- `Plaster_*` / `Fabric_*` / `Char_*` → 墙皮织物纹理 + 三阶炭笔排线（角色自动启用对象空间排线防滑移）
+- `Char_Coat` / `Char_Accent` / `Char_Pants` / `Char_Skin` → 支持代码动态配色与夜战受击闪红
+- `Ember_Glow` / `Dial_Glow` / `Bulb_Glow` / `Sign_Accent` → 保持 Unshaded 自发光槽
+- `Window_Glass` → 半透明冷色窗玻璃槽
+- `Shadow_Black` / `Cut_Black` → 保持纯炭黑 Unshaded
+
+---
+
+## 四、Mixamo / Blender 零代码角色热替换步骤
+
+无需修改任何 GDScript 代码，按以下 4 步即可用 Mixamo 写实低模角色一键替换：
+
+1. **下载角色与动画**：在 Mixamo 选择人形角色（T-Pose / Skin）导出 FBX，并下载所需动画（不带 Skin 即可）。
+2. **Blender 合并 NLA 轨道**：
+   - 将角色缩放到 **身高 `1.75 m`，脚底贴合 `Z = 0`，面朝 `-Y`**，执行 `Apply All Transforms`。
+   - 将各动画 Action 推入独立 NLA Track，并命名为标准轨道名（不区分大小写，适配器亦兼容 `Walking / Running / Climbing / Crouching / Sleeping / Dying` 等常见别名）：
+     - `Idle`、`Walk`、`Run`、`Climb`、`Work`、`Hide`、`Sleep`、`Attack`、`Downed`
+   - 右手骨骼名支持 `RightHand`、`mixamorig:RightHand`、`mixamorig_RightHand`、`Hand.R`、`Hand_R`（`CharacterRigAdapter` 自动绑定 `BoneAttachment3D` 并挂载武器）。
+3. **导出 `.glb`**：选择 `File -> Export -> glTF 2.0 (.glb)`，勾选 `+Y Up`、开启 `Animation -> Group by NLA Track`，覆盖写入 `assets/models/characters/` 对应同名文件（如 `survivor_pavle.glb`）。
+4. **重新导入与验证**：运行无头导入与测试脚本即可生效；若某角色 `.glb` 缺失，游戏会自动安全回退至内置骨架不崩溃。
+
+---
+
+## 五、炭笔肖像纹理 (`assets/textures/portraits/`)
+
+- 规格：`256 × 256` 黑白灰度 PNG（高对比度炭笔素描质感，单张约 `45 KB`）。
+- 对应关系：`portrait_pavle.png`、`portrait_katia.png`、`portrait_bruno.png`、`portrait_franko.png`、`portrait_neighbor_mother.png`、`portrait_neighbor_elder.png`、`portrait_neighbor_craftsman.png`、`portrait_neighbor_father.png`。
+
+## 六、重新批量生成默认资产命令
+
+```bash
+# 1. 重新生成设施、道具与武器 .glb
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/blender/generate_facilities_and_props.py
+
+# 2. 重新生成建筑与外景剪影 .glb
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/blender/generate_architecture.py
+
+# 3. 重新生成骨骼动画角色 .glb
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/blender/generate_characters.py
+
+# 4. 重新生成无缝三阶炭笔排线与做旧表面贴图
+python3 tools/generate_textures.py
+```
