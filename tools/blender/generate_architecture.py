@@ -1,0 +1,501 @@
+"""
+Headless Blender 5.1 generator for architectural elements (staircase, ladder,
+window frame, hanging lamp) and exterior war-torn skyline silhouettes (.glb, < 800 tris each).
+
+Run:
+  /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/blender/generate_architecture.py
+"""
+
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from common_utils import MeshBuilder, export_glb, palette, reset_scene
+
+
+def build_staircase_wood():
+    """
+    Standard 3.2m run (X in [-1.6..+1.6]) x 3.2m rise (Blender Z in [0..3.2], Godot Y in [0..3.2]),
+    depth 1.12m centered at Y=0. Origin at (0, 0, 0) bottom-center of the run.
+    """
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("StaircaseWood")
+
+    x0, x1 = -1.6, 1.6
+    y0, y1 = 0.0, 3.2
+    dx = x1 - x0
+    dy = y1 - y0
+    slope_len = math.hypot(dx, dy)
+    slope_ang = math.atan2(dy, dx)  # rotation around Blender Y -> tilts +X up! Wait: check rotation sign!
+    # In Blender right-handed coords, rotating around +Y by -slope_ang moves (+1, 0, 0) to (cos, 0, +sin)!
+    rot_y = -slope_ang
+    depth = 1.12
+
+    # 14 wooden treads with slight overhang nosing
+    steps = 14
+    tread_w = dx / steps
+    step_h = dy / steps
+    for i in range(steps):
+        sx = x0 + (i + 0.5) * tread_w
+        sz = y0 + (i + 1.0) * step_h
+        mb.add_box((tread_w + 0.055, depth, 0.068), pos=(sx, 0.0, sz - 0.034), mat=p["wood_plank"])
+
+    # Twin sloped heavy timber stringers (front -Y and back +Y)
+    for side_y in (-depth * 0.48, depth * 0.48):
+        mb.add_box((slope_len + 0.14, 0.085, 0.25), pos=(0.0, side_y, dy * 0.5 - 0.09), rot=(0.0, rot_y, 0.0), mat=p["wood_dark"])
+
+    # Front sloped handrail & balusters (front of staircase is Blender -Y -> Godot +Z)
+    rail_y = -depth * 0.48
+    mb.add_box((slope_len + 0.16, 0.085, 0.075), pos=(0.0, rail_y, dy * 0.5 + 0.90), rot=(0.0, rot_y, 0.0), mat=p["wood_warm"])
+    # Mid parallel safety bar
+    mb.add_box((slope_len + 0.06, 0.045, 0.045), pos=(0.0, rail_y, dy * 0.5 + 0.48), rot=(0.0, rot_y, 0.0), mat=p["wood_dark"])
+
+    # Bottom & top heavy newel posts with caps
+    mb.add_box((0.095, 0.095, 1.02), pos=(x0 + 0.05, rail_y, 0.51), mat=p["wood_dark"])
+    mb.add_box((0.12, 0.12, 0.05), pos=(x0 + 0.05, rail_y, 1.04), mat=p["wood_warm"])
+    mb.add_box((0.095, 0.095, 1.02), pos=(x1 - 0.05, rail_y, dy + 0.51), mat=p["wood_dark"])
+    mb.add_box((0.12, 0.12, 0.05), pos=(x1 - 0.05, rail_y, dy + 1.04), mat=p["wood_warm"])
+
+    # 6 intermediate vertical balusters along slope
+    for b in range(1, 7):
+        t = b / 7.0
+        bx = x0 + t * dx
+        bz = y0 + t * dy
+        mb.add_box((0.048, 0.048, 0.92), pos=(bx, rail_y, bz + 0.46), mat=p["wood_dark"])
+
+    # Upper landing safety guardrail spanning the open stairwell along front edge (Blender Y = -0.62 -> Godot Z = -0.24 relative to -0.86)
+    guard_x0 = x0 - 0.08
+    guard_x1 = x1 - 0.36
+    guard_len = guard_x1 - guard_x0
+    guard_cx = (guard_x0 + guard_x1) * 0.5
+    guard_y = -0.62
+    mb.add_box((guard_len, 0.085, 0.075), pos=(guard_cx, guard_y, dy + 0.93), mat=p["wood_warm"])
+    mb.add_box((guard_len, 0.05, 0.05), pos=(guard_cx, guard_y, dy + 0.48), mat=p["wood_dark"])
+    for g in range(6):
+        gx = guard_x0 + (guard_len - 0.08) * (g / 5.0) + 0.04
+        mb.add_box((0.06, 0.06, 0.94), pos=(gx, guard_y, dy + 0.47), mat=p["wood_dark"])
+
+    mb.finalize_object(uv_scale=0.9)
+    export_glb("architecture/staircase_wood.glb", max_tris=800)
+
+
+def build_ladder_wood_metal():
+    """Vertical 3.2m floor-to-floor steel/iron ladder extending 0.48m above upper hatch, origin at bottom-center."""
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("LadderWoodMetal")
+
+    total_h = 3.68
+    half_w = 0.25
+
+    # Twin steel side rails + floor anchor feet
+    for sx in (-half_w, half_w):
+        mb.add_box((0.052, 0.062, total_h), pos=(sx, 0.0, total_h * 0.5), mat=p["metal_iron"])
+        mb.add_box((0.09, 0.11, 0.04), pos=(sx, 0.0, 0.02), mat=p["metal_dark"])
+        # Curved safety top loop cap
+        mb.add_box((0.05, 0.14, 0.05), pos=(sx, 0.05, total_h - 0.02), mat=p["metal_dark"])
+
+    # 12 cylindrical metal rungs
+    for i in range(12):
+        rz = 0.26 + i * 0.29
+        mb.add_cylinder(0.020, 0.020, half_w * 2.0, segments=6, pos=(0.0, 0.0, rz), rot=(0.0, math.pi * 0.5, 0.0), mat=p["metal_steel"])
+
+    # Upper hatch timber trim collar (relative to ladder z = -0.34, hatch spans [-1.02..-0.18] -> local Blender Y +0.26)
+    mb.add_box((0.08, 0.88, 0.11), pos=(-0.52, 0.26, 3.22), mat=p["wood_dark"])
+    mb.add_box((0.08, 0.88, 0.11), pos=(0.52, 0.26, 3.22), mat=p["wood_dark"])
+    mb.add_box((1.12, 0.08, 0.11), pos=(0.0, 0.68, 3.22), mat=p["wood_dark"])
+
+    mb.finalize_object(uv_scale=1.2)
+    export_glb("architecture/ladder_wood_metal.glb", max_tris=800)
+
+
+def build_window_frame():
+    """War-torn recessed timber window (1.45m x 1.55m, origin at window center) with mullions, sill & broken corner plank."""
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("WindowFrame")
+
+    ww = 1.45
+    wh = 1.55
+    bt = 0.36
+
+    # Outer casing frame + deep protruding interior wooden sill
+    mb.add_box((ww + 0.18, bt + 0.14, 0.095), pos=(0.0, -0.02, -wh * 0.5), mat=p["wood_dark"])  # Sill
+    mb.add_box((ww + 0.16, bt + 0.09, 0.095), pos=(0.0, -0.01, wh * 0.5), mat=p["wood_dark"])  # Header
+    mb.add_box((0.09, bt + 0.08, wh), pos=(-ww * 0.5, -0.01, 0.0), mat=p["wood_dark"])  # Left jamb
+    mb.add_box((0.09, bt + 0.08, wh), pos=(ww * 0.5, -0.01, 0.0), mat=p["wood_dark"])  # Right jamb
+
+    # Inner sash frame & cross mullions
+    mb.add_box((0.05, 0.055, wh - 0.08), pos=(0.0, 0.02, 0.0), mat=p["wood_worn"])
+    mb.add_box((ww - 0.08, 0.055, 0.05), pos=(0.0, 0.02, 0.10), mat=p["wood_worn"])
+    mb.add_box((ww - 0.08, 0.04, 0.035), pos=(0.0, 0.02, -0.32), mat=p["wood_worn"])
+
+    # Classic war-torn slanted wooden boarding planks nailed across window (weathered dark timber, ref_02)
+    mb.add_box((1.38, 0.032, 0.12), pos=(0.04, -0.17, -0.44), rot=(0.0, -0.13, 0.0), mat=p["wood_worn"])
+    mb.add_box((1.24, 0.028, 0.10), pos=(-0.06, -0.16, -0.22), rot=(0.0, 0.09, 0.0), mat=p["wood_dark"])
+
+    # Translucent cold overcast window glass pane (`Window_Glass`)
+    mb.add_box((ww - 0.08, 0.018, wh - 0.08), pos=(0.0, 0.05, 0.0), mat=p["window_glass"])
+
+    mb.finalize_object(uv_scale=1.1)
+    export_glb("architecture/window_frame.glb", max_tris=600)
+
+
+def build_hanging_lamp():
+    """Industrial enamelled iron hanging lamp (origin at bulb center `(0,0,0)` with cord rising `+Z` 0.45m)."""
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("HangingLamp")
+
+    # Ceiling rosette cap & slender hanging cord
+    mb.add_cylinder(0.055, 0.04, 0.035, segments=8, pos=(0.0, 0.0, 0.44), mat=p["metal_dark"])
+    mb.add_cylinder(0.009, 0.009, 0.34, segments=6, pos=(0.0, 0.0, 0.27), mat=p["shadow_black"])
+    # Flared vintage iron lampshade & socket neck
+    mb.add_cylinder(0.036, 0.028, 0.06, segments=8, pos=(0.0, 0.0, 0.105), mat=p["metal_iron"])
+    mb.add_cylinder(0.18, 0.045, 0.075, segments=10, pos=(0.0, 0.0, 0.055), mat=p["metal_dark"])
+    # Bare glowing tungsten bulb (`Bulb_Glow`)
+    mb.add_ico(0.048, subdivisions=1, pos=(0.0, 0.0, -0.005), scale=(0.95, 0.95, 1.15), mat=p["bulb_glow"])
+
+    mb.finalize_object(uv_scale=2.0)
+    export_glb("architecture/hanging_lamp.glb", max_tris=400)
+
+
+def build_exterior_ruin_building(rel_path: str, width: float, height: float, depth: float, seed_val: int):
+    """War-torn bombed apartment building silhouette with jagged collapsed roofline & hollow window bays."""
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("ExteriorRuinBuilding")
+
+    # Main stepped masonry massing (bottom flush at Z = 0)
+    # Left wing (taller, partially bombed roof)
+    lh = height * 0.94
+    mb.add_box((width * 0.56, depth, lh), pos=(-width * 0.22, 0.0, lh * 0.5), mat=p["ruin_dark"])
+    # Right wing (lower collapsed upper story)
+    rh = height * 0.68
+    mb.add_box((width * 0.48, depth * 0.92, rh), pos=(width * 0.26, 0.08, rh * 0.5), mat=p["ruin_dark"])
+
+    # Jagged broken parapet teeth along bombed top edges
+    teeth = [
+        (-width * 0.42, lh + 0.55, 0.85, 1.15),
+        (-width * 0.18, lh + 0.32, 1.10, 0.72),
+        (width * 0.04, rh + 0.95, 0.75, 1.95),
+        (width * 0.36, rh + 0.42, 0.90, 0.90),
+    ]
+    for tx, tz, tw, th in teeth:
+        mb.add_box((tw, depth * 0.72, th), pos=(tx, 0.0, tz), mat=p["ruin_dark"])
+
+    # Side broken chimney / elevator shaft silhouette
+    mb.add_box((width * 0.16, depth * 0.42, height * 0.24), pos=(-width * 0.36, 0.15, lh + height * 0.12), mat=p["metal_dark"])
+
+    # Dark hollow window cutouts pressed slightly proud of front facade (-Y) for unmistakable urban skyline
+    rows = 3 if height < 10.0 else 4
+    cols = 3
+    for r in range(rows):
+        wz = 1.6 + r * 2.15
+        for c in range(cols):
+            wx = -width * 0.34 + c * (width * 0.34)
+            max_z = lh - 0.8 if wx < 0.1 else rh - 0.8
+            if wz + 0.65 > max_z:
+                continue
+            mb.add_box((0.76, 0.12, 1.18), pos=(wx, -depth * 0.5 - 0.02, wz), mat=p["shadow_black"])
+
+    mb.finalize_object(uv_scale=0.35)
+    export_glb(rel_path, max_tris=600)
+
+
+def build_exterior_utility_pole():
+    """Iconic ref_01 crooked Eastern European timber utility pole with twin crossarms, insulators & snapped wires."""
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("ExteriorUtilityPole")
+
+    lean = 0.045
+    # Tapered wooden pole (7.6m tall)
+    mb.add_cylinder(0.13, 0.085, 7.6, segments=8, pos=(0.0, 0.0, 3.8), rot=(0.0, lean, 0.0), mat=p["bark_dark"])
+    # Twin crossarms + diagonal angle braces + ceramic insulators
+    for cz, cw in ((6.85, 1.65), (6.15, 1.32)):
+        cx = math.sin(lean) * cz
+        mb.add_box((cw, 0.095, 0.095), pos=(cx, 0.0, cz), rot=(0.0, lean, 0.0), mat=p["wood_dark"])
+        mb.add_box((0.52, 0.04, 0.04), pos=(cx - 0.24, 0.0, cz - 0.22), rot=(0.0, 0.72, 0.0), mat=p["metal_dark"])
+        mb.add_box((0.52, 0.04, 0.04), pos=(cx + 0.24, 0.0, cz - 0.22), rot=(0.0, -0.72, 0.0), mat=p["metal_dark"])
+        for ix in (-cw * 0.42, -cw * 0.18, cw * 0.18, cw * 0.42):
+            mb.add_cylinder(0.032, 0.026, 0.10, segments=6, pos=(cx + ix, 0.0, cz + 0.08), mat=p["plaster_worn"])
+
+    # Two draped broken cable stubs hanging from upper crossarm
+    mb.add_tube_path(
+        [(0.68, 0.0, 6.90), (1.35, -0.05, 6.25), (1.95, -0.08, 5.10)],
+        radius=0.015,
+        segments=5,
+        mat=p["shadow_black"],
+    )
+    mb.add_tube_path(
+        [(-0.68, 0.0, 6.90), (-1.45, 0.04, 6.45), (-2.15, 0.06, 5.75)],
+        radius=0.015,
+        segments=5,
+        mat=p["shadow_black"],
+    )
+
+    mb.finalize_object(uv_scale=0.6)
+    export_glb("architecture/exterior_utility_pole.glb", max_tris=600)
+
+
+def build_exterior_dead_tree():
+    """Bleak gnarled winter dead tree silhouette (8.8m tall, bottom at Z=0) with skeletal forked branches."""
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("ExteriorDeadTree")
+
+    # Main twisted tapering trunk
+    mb.add_tube_path(
+        [(0.0, 0.0, 0.0), (0.08, -0.04, 1.8), (-0.06, 0.05, 3.8), (0.12, -0.06, 5.8), (0.04, 0.0, 7.6), (-0.12, 0.04, 8.8)],
+        radius=[0.24, 0.19, 0.15, 0.11, 0.065, 0.025],
+        segments=6,
+        mat=p["bark_dark"],
+    )
+    # Major forked winter limbs & secondary twigs
+    branches = [
+        ([(0.02, 0.0, 3.4), (-0.85, -0.12, 4.5), (-1.75, -0.20, 5.5), (-2.35, -0.15, 6.2)], [0.11, 0.075, 0.045, 0.018]),
+        ([(-0.85, -0.12, 4.5), (-1.15, 0.25, 5.8), (-1.45, 0.35, 6.8)], [0.06, 0.038, 0.015]),
+        ([(0.06, 0.02, 4.3), (1.05, 0.14, 5.4), (1.95, 0.22, 6.5), (2.45, 0.18, 7.2)], [0.10, 0.068, 0.04, 0.016]),
+        ([(1.05, 0.14, 5.4), (1.42, -0.24, 6.7), (1.72, -0.32, 7.7)], [0.055, 0.032, 0.014]),
+        ([(0.10, -0.05, 5.7), (-0.65, 0.18, 6.9), (-1.22, 0.26, 7.9)], [0.075, 0.045, 0.016]),
+        ([(0.08, -0.02, 6.4), (0.78, -0.18, 7.5), (1.28, -0.22, 8.4)], [0.065, 0.038, 0.015]),
+    ]
+    for pts, rads in branches:
+        mb.add_tube_path(pts, radius=rads, segments=5, mat=p["bark_dark"])
+
+    mb.finalize_object(uv_scale=0.5)
+    export_glb("architecture/exterior_dead_tree.glb", max_tris=700)
+
+
+def build_exterior_streetlamp():
+    """Classic cast-iron night streetlamp (4.7m tall, bottom at Z=0) for ref_04 eerie moonlit exits."""
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("ExteriorStreetlamp")
+
+    # Fluted cast-iron base pedestal & slender pole
+    mb.add_cylinder(0.18, 0.12, 0.65, segments=8, pos=(0.0, 0.0, 0.325), mat=p["metal_dark"])
+    mb.add_cylinder(0.085, 0.058, 3.85, segments=8, pos=(0.0, 0.0, 2.55), mat=p["metal_dark"])
+    # Decorative collar ring & top lantern bracket
+    mb.add_cylinder(0.11, 0.11, 0.08, segments=8, pos=(0.0, 0.0, 4.35), mat=p["metal_iron"])
+    # Hexagonal iron lantern hood & glowing bulb glass (`Bulb_Glow`)
+    mb.add_cylinder(0.14, 0.22, 0.32, segments=6, pos=(0.0, 0.0, 4.56), mat=p["bulb_glow"])
+    mb.add_cylinder(0.28, 0.04, 0.18, segments=6, pos=(0.0, 0.0, 4.80), mat=p["metal_dark"])  # Roof cap
+    mb.add_cylinder(0.16, 0.16, 0.05, segments=6, pos=(0.0, 0.0, 4.38), mat=p["metal_dark"])  # Bottom ring
+
+    mb.finalize_object(uv_scale=1.0)
+    export_glb("architecture/exterior_streetlamp.glb", max_tris=500)
+
+
+def build_door_frame():
+    """Moulded timber interior doorway jambs, architrave trim & threshold (fits 0.24m wall, 1.36m wide x 2.30m high)."""
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("DoorFrame")
+
+    t_part = 0.24
+    door_h = 2.30
+    door_z_half = 0.68
+
+    # Back (+Y) and front (-Y) jamb posts + top header + stepped architrave casing trim on both faces
+    mb.add_box((t_part + 0.05, 0.085, door_h), pos=(0.0, door_z_half - 0.042, door_h * 0.5), mat=p["wood_dark"])
+    mb.add_box((t_part + 0.05, 0.085, door_h), pos=(0.0, -door_z_half + 0.042, door_h * 0.5), mat=p["wood_dark"])
+    mb.add_box((t_part + 0.06, door_z_half * 2.0 + 0.08, 0.095), pos=(0.0, 0.0, door_h - 0.045), mat=p["wood_dark"])
+    # Subtle protruding moulded trim collars on both wall faces
+    for sx in (-t_part * 0.5 - 0.025, t_part * 0.5 + 0.025):
+        mb.add_box((0.025, 0.11, door_h + 0.04), pos=(sx, door_z_half, door_h * 0.5 + 0.02), mat=p["wood_worn"])
+        mb.add_box((0.025, 0.11, door_h + 0.04), pos=(sx, -door_z_half, door_h * 0.5 + 0.02), mat=p["wood_worn"])
+        mb.add_box((0.028, door_z_half * 2.0 + 0.22, 0.11), pos=(sx, 0.0, door_h + 0.02), mat=p["wood_worn"])
+    # Low worn timber threshold strip
+    mb.add_box((t_part + 0.04, door_z_half * 2.0 - 0.06, 0.025), pos=(0.0, 0.0, 0.012), mat=p["wood_warm"])
+
+    mb.finalize_object(uv_scale=1.1)
+    export_glb("architecture/door_frame.glb", max_tris=400)
+
+
+def build_shelter_attic_roof():
+    """
+    Iconic ref_01 war-torn mansard/gable timber attic roof (`19.6m` span, origin bottom-center at Z=0).
+    Replaces flat solid-black triangle with layered weathered gable boarding, recessed diamond-lattice
+    attic vent window, exposed attic trusses/rafters, jagged overhanging eaves, snow/ash ridge cap,
+    and crumbling chimney — strictly < 800 tris!
+    """
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("ShelterAtticRoof")
+
+    # Overall dimensions matching 2-story shelter span (X in [-9.04, +9.04], depth Y in [-2.05, +2.45])
+    # Two-tier mansard/gambrel silhouette inspired directly by ref_01:
+    # Lower mansard attic band (Z: 0.0 .. 1.18, tapering from half_w=9.85 to 6.85)
+    # Upper pitched gable peak (Z: 1.18 .. 2.76, tapering from half_w=6.85 to 0.15)
+    z_mid = 1.18
+    z_top = 2.76
+    d_back = 2.38   # Blender +Y = Godot -Z (back wall)
+    d_front = -2.02 # Blender -Y = Godot +Z (cutaway front plane)
+    y_center = (d_back + d_front) * 0.5
+    depth = d_back - d_front
+
+    # 1. Recessed weathered timber attic backdrop wall (visible behind thin cutaway rafters, like ref_01!)
+    mb.add_tapered_box((18.0, 0.24), (13.4, 0.24), z_mid, pos=(0.0, 1.85, z_mid * 0.5), mat=p["wood_dark"])
+    mb.add_tapered_box((13.2, 0.24), (0.30, 0.24), z_top - z_mid, pos=(0.0, 1.85, z_mid + (z_top - z_mid) * 0.5), mat=p["wood_dark"])
+
+    # Horizontal weathered timber boarding slats across gable face (gives gritty texture instead of flat slab)
+    for idx, rz in enumerate((0.24, 0.56, 0.88, 1.16, 1.46, 1.76, 2.06, 2.36)):
+        if rz < z_mid:
+            t = rz / z_mid
+            w = 17.8 * (1.0 - t) + 13.2 * t
+        else:
+            t = (rz - z_mid) / (z_top - z_mid)
+            w = 12.8 * (1.0 - t) + 0.6 * t
+        if w < 1.2:
+            continue
+        mat_slat = p["wood_worn"] if (idx % 2 == 0) else p["wood_dark"]
+        mb.add_box((w, 0.08, 0.22), pos=(0.0, 1.66, rz), mat=mat_slat)
+
+    # 2. Outer mansard & upper pitched roof slopes (true A-frame pitched slopes!)
+    # Note: In Blender right-handed coordinates, rotating around +Y by +ang tilts +X DOWN (right slope),
+    # and by -ang tilts +X UP (left slope rising toward ridge)!
+    # Lower mansard slopes: (-9.85, 0.0) -> (-6.85, z_mid) and (+6.85, z_mid) -> (+9.85, 0.0)
+    low_dx = 9.85 - 6.85
+    low_len = math.hypot(low_dx, z_mid) + 0.60
+    low_ang = math.atan2(z_mid, low_dx)
+    for sgn in (-1.0, 1.0):
+        cx = sgn * (9.85 + 6.85) * 0.5
+        rot_y = sgn * low_ang  # sgn=-1 -> -low_ang (rises left-to-right); sgn=+1 -> +low_ang (falls left-to-right)
+        # Main roof slope deck
+        mb.add_box((low_len, depth + 0.36, 0.24), pos=(cx, y_center, z_mid * 0.5), rot=(0.0, rot_y, 0.0), mat=p["wood_dark"])
+        # Crisp thin pitch-black cutaway lip right at front cutaway plane (Godot +Z = Blender -Y)
+        mb.add_box((low_len + 0.14, 0.14, 0.30), pos=(cx, d_front - 0.02, z_mid * 0.5), rot=(0.0, rot_y, 0.0), mat=p["shadow_black"])
+        # Overhanging broken eave strut bracket
+        mb.add_box((0.20, 0.20, 0.78), pos=(sgn * 9.50, -0.2, -0.32), rot=(0.0, -sgn * 0.42, 0.0), mat=p["wood_dark"])
+
+    # Upper pitched gable slopes: (-6.95, z_mid) -> (0.0, z_top) and (0.0, z_top) -> (+6.95, z_mid)
+    up_dx = 6.95
+    up_dz = z_top - z_mid
+    up_len = math.hypot(up_dx, up_dz) + 0.42
+    up_ang = math.atan2(up_dz, up_dx)
+    for sgn in (-1.0, 1.0):
+        cx = sgn * up_dx * 0.5
+        cz = z_mid + up_dz * 0.5
+        rot_y = sgn * up_ang
+        mb.add_box((up_len, depth + 0.28, 0.22), pos=(cx, y_center, cz), rot=(0.0, rot_y, 0.0), mat=p["wood_dark"])
+        mb.add_box((up_len + 0.14, 0.14, 0.26), pos=(cx, d_front - 0.02, cz), rot=(0.0, rot_y, 0.0), mat=p["shadow_black"])
+        # Dusted winter snow/ash ledge along mansard shoulder break (ref_01 iconic snow ridge!)
+        mb.add_box((3.8, 0.42, 0.13), pos=(sgn * 4.8, -1.65, z_mid + 0.08), rot=(0.0, sgn * 0.04, 0.0), mat=p["snow_dust"])
+
+    # Center ridge cap & horizontal mansard cutaway tie-beam separating lower attic & upper gable
+    mb.add_box((1.1, depth + 0.36, 0.20), pos=(0.0, y_center, z_top + 0.04), mat=p["wood_dark"])
+    mb.add_box((13.9, 0.18, 0.22), pos=(0.0, d_front - 0.02, z_mid), mat=p["shadow_black"])
+    # Snow/ash ridge patches along the mansard shoulder
+    mb.add_box((4.4, 0.46, 0.12), pos=(-0.4, -1.70, z_mid + 0.10), rot=(0.0, -0.02, 0.0), mat=p["snow_dust"])
+
+    # 3. Exposed wooden attic trusses & vertical posts inside the shallow attic cavity (ref_01!)
+    for px in (-6.4, -3.2, 0.0, 3.2, 6.4):
+        mb.add_box((0.20, 0.22, z_mid - 0.04), pos=(px, 0.25, z_mid * 0.5), mat=p["wood_worn"])
+    # Diagonal attic truss braces
+    for bx, sgn in ((-4.8, 1.0), (-1.6, -1.0), (1.6, 1.0), (4.8, -1.0)):
+        mb.add_box((0.13, 0.13, 1.18), pos=(bx, 0.45, z_mid * 0.54), rot=(0.0, sgn * 0.62, 0.0), mat=p["wood_dark"])
+    # Jagged weathered shingles / broken ridge boards peeking over upper slopes for ragged silhouette
+    for sx, sz, srot in ((-4.6, 1.85, -up_ang - 0.08), (-2.1, 2.40, -up_ang + 0.06), (2.2, 2.38, up_ang - 0.06), (4.8, 1.80, up_ang + 0.08)):
+        mb.add_box((0.72, 0.16, 0.14), pos=(sx, -1.45, sz), rot=(0.0, srot, 0.0), mat=p["wood_worn"])
+
+    # 4. Iconic ref_01 Center Diamond-Lattice Gable Attic Window (Z: 1.42 .. 2.24, X: -1.48 .. +1.48)
+    gw, gh, gz = 2.96, 0.80, 1.82
+    # Dark interior recess behind lattice
+    mb.add_box((gw, 0.12, gh), pos=(0.0, -1.72, gz), mat=p["shadow_black"])
+    # Pale misty attic backlight glaze
+    mb.add_box((gw - 0.16, 0.04, gh - 0.14), pos=(0.0, -1.78, gz), mat=p["window_glass"])
+    # Outer window casing frame
+    mb.add_box((gw + 0.16, 0.14, 0.10), pos=(0.0, -1.84, gz + gh * 0.5), mat=p["wood_dark"])
+    mb.add_box((gw + 0.16, 0.14, 0.10), pos=(0.0, -1.84, gz - gh * 0.5), mat=p["wood_dark"])
+    mb.add_box((0.10, 0.14, gh), pos=(-gw * 0.5, -1.84, gz), mat=p["wood_dark"])
+    mb.add_box((0.10, 0.14, gh), pos=(gw * 0.5, -1.84, gz), mat=p["wood_dark"])
+    # Criss-cross diamond lattice mullions (ref_01 signature focal motif!)
+    for lx in (-1.05, -0.52, 0.0, 0.52, 1.05):
+        mb.add_box((0.052, 0.07, 1.00), pos=(lx, -1.86, gz), rot=(0.0, 0.68, 0.0), mat=p["wood_dark"])
+        mb.add_box((0.052, 0.07, 1.00), pos=(lx, -1.86, gz), rot=(0.0, -0.68, 0.0), mat=p["wood_dark"])
+
+    # 5. Crumbling dark brick chimney rising off left slope
+    mb.add_box((0.96, 0.92, 1.65), pos=(-4.9, 0.65, 1.98), mat=p["brick_rubble"])
+    mb.add_box((1.10, 1.06, 0.15), pos=(-4.9, 0.65, 2.78), mat=p["concrete_grey"])
+    mb.add_box((0.72, 0.68, 0.12), pos=(-4.9, 0.65, 2.86), mat=p["shadow_black"])
+
+    mb.finalize_object(uv_scale=0.45)
+    export_glb("architecture/shelter_attic_roof.glb", max_tris=800)
+
+
+def build_exterior_pine_tree():
+    """Tall ghostly winter spruce/pine silhouette (`ref_01` right flank, 11.5m tall, bottom at Z=0)."""
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("ExteriorPineTree")
+
+    # Tapered vertical dark trunk
+    mb.add_cylinder(0.24, 0.05, 11.2, segments=6, pos=(0.0, 0.0, 5.6), rot=(0.0, 0.015, 0.0), mat=p["bark_dark"])
+
+    # 7 staggered drooping conifer bough tiers (irregular ragged silhouette, not clean Christmas cone!)
+    tiers = [
+        (3.1, 2.35, 1.15, 0.12),
+        (4.3, 2.08, 1.10, -0.18),
+        (5.5, 1.82, 1.05, 0.24),
+        (6.7, 1.54, 1.00, -0.12),
+        (7.9, 1.24, 0.95, 0.30),
+        (9.1, 0.92, 0.92, -0.22),
+        (10.3, 0.56, 1.05, 0.15),
+    ]
+    for tz, rad, h, rot_z in tiers:
+        mb.add_cylinder(rad, rad * 0.14, h, segments=6, pos=(0.0, 0.0, tz), rot=(0.0, 0.0, rot_z), mat=p["pine_foliage"])
+        # Thin frosty snow accent cap on upper branches
+        mb.add_cylinder(rad * 0.72, rad * 0.12, h * 0.34, segments=6, pos=(0.0, -0.04, tz + h * 0.24), rot=(0.0, 0.0, rot_z + 0.35), mat=p["snow_dust"])
+
+    mb.finalize_object(uv_scale=0.35)
+    export_glb("architecture/exterior_pine_tree.glb", max_tris=600)
+
+
+def build_exterior_yard_fence():
+    """Crooked war-torn wooden yard fence & broken gate section (4.6m wide, bottom at Z=0, ref_01 left yard)."""
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("ExteriorYardFence")
+
+    # Twin horizontal fence stringers
+    mb.add_box((4.6, 0.06, 0.08), pos=(0.0, 0.0, 0.45), mat=p["wood_dark"])
+    mb.add_box((4.6, 0.06, 0.08), pos=(0.0, 0.0, 1.12), rot=(0.0, 0.02, 0.0), mat=p["wood_dark"])
+    # 13 uneven broken vertical fence slats with missing teeth & wartime slant
+    slats = [
+        (-2.15, 1.48, 0.04), (-1.80, 1.38, -0.06), (-1.45, 1.52, 0.02),
+        (-1.08, 0.92, 0.12), (-0.72, 1.44, -0.04), (-0.36, 1.50, 0.05),
+        (0.02, 1.25, -0.09), (0.42, 1.48, 0.03), (0.78, 0.78, 0.14),
+        (1.16, 1.42, -0.05), (1.52, 1.46, 0.02), (1.88, 1.18, -0.08),
+        (2.18, 1.52, 0.04),
+    ]
+    for sx, sh, tilt in slats:
+        mb.add_box((0.20, 0.045, sh), pos=(sx, -0.04, sh * 0.5), rot=(0.0, tilt, 0.0), mat=p["wood_worn"])
+
+    mb.finalize_object(uv_scale=0.8)
+    export_glb("architecture/exterior_yard_fence.glb", max_tris=400)
+
+
+def main():
+    print("=== Generating Stage 6 Architecture & Exterior Silhouettes (.glb) ===")
+    build_staircase_wood()
+    build_ladder_wood_metal()
+    build_window_frame()
+    build_hanging_lamp()
+    build_door_frame()
+    build_shelter_attic_roof()
+    build_exterior_ruin_building("architecture/exterior_ruin_building.glb", 6.2, 9.4, 3.4, 1)
+    build_exterior_ruin_building("architecture/exterior_ruin_tall.glb", 7.0, 11.8, 3.8, 2)
+    build_exterior_utility_pole()
+    build_exterior_dead_tree()
+    build_exterior_pine_tree()
+    build_exterior_yard_fence()
+    build_exterior_streetlamp()
+    print("=== Architecture & Exterior Silhouettes complete! ===")
+
+
+if __name__ == "__main__":
+    main()
