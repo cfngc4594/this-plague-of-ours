@@ -46,7 +46,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=664146646]
+[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=664146646 node_paths=PackedStringArray("portrait_columns")]
 custom_minimum_size = Vector2(980, 580)
 layout_mode = 2
 mouse_filter = 2
@@ -55,6 +55,8 @@ script = ExtResource("shell")
 margins = Vector2(72, 56)
 min_extent = Vector2(680, 460)
 max_extent = Vector2(1020, 620)
+portrait_columns = [NodePath("Card/Content/ContentRoot/CityMap"), NodePath("Card/Content/ContentRoot/Packing")]
+portrait_height = 1000.0
 
 [node name="Card" type="PanelContainer" parent="Center/ModalShell" unique_id=1048618215]
 clip_contents = true

@@ -9,6 +9,7 @@ signal run_to_exit_pressed()
 
 
 func setup() -> void:
+	$Mode/Shortcut.visible = not DisplayServer.is_touchscreen_available()
 	$TimeStrip.speed_requested.connect(GameState.set_time_scale)
 	$Backpack.clicked.connect(backpack_pressed.emit)
 	$Exit.clicked.connect(run_to_exit_pressed.emit)
@@ -18,6 +19,15 @@ func setup() -> void:
 	GameState.backpack_changed.connect(_on_backpack_or_weapon_changed)
 	GameState.night_action_mode_changed.connect(_on_night_action_mode_changed)
 	GameState.equipped_weapon_changed.connect(_on_equipped_weapon_changed)
+
+
+func fit_layout(narrow: bool, compact: bool) -> void:
+	$TimeStrip.fit_layout(compact)
+	$Backpack.fit_layout(narrow, Rect2(-4, 62, 193, 46))
+	$Exit.fit_layout(narrow, Rect2(201, 62, 154, 46))
+	$Mode.fit_layout(narrow, Rect2(-4, 116, 193, 46))
+	$Equipment.fit_layout(narrow, Rect2(201, 116, 252, 46))
+	$Location.position.y = 169 if narrow else 212
 
 
 func show_location(location_id: StringName) -> void:

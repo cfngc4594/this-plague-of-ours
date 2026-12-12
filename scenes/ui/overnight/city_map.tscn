@@ -4,7 +4,7 @@
 [ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="theme"]
 [ext_resource type="Script" path="res://scripts/ui/overnight/map_canvas.gd" id="canvas"]
 
-[node name="CityMap" type="HBoxContainer"]
+[node name="CityMap" type="BoxContainer"]
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme = ExtResource("theme")

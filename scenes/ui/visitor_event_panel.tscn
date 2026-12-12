@@ -50,7 +50,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=735382914]
+[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=735382914 node_paths=PackedStringArray("portrait_columns")]
 custom_minimum_size = Vector2(720, 440)
 layout_mode = 2
 mouse_filter = 2
@@ -59,6 +59,8 @@ script = ExtResource("shell")
 margins = Vector2(120, 120)
 min_extent = Vector2(580, 380)
 max_extent = Vector2(792, 502)
+portrait_columns = [NodePath("Actions")]
+portrait_height = 650.0
 
 [node name="Card" type="PanelContainer" parent="Center/ModalShell" unique_id=968486857]
 clip_contents = true
@@ -138,7 +140,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="Actions" type="HBoxContainer" parent="Center/ModalShell" unique_id=363018385]
+[node name="Actions" type="BoxContainer" parent="Center/ModalShell" unique_id=363018385]
 layout_mode = 2
 theme_override_constants/separation = 18
 alignment = 1

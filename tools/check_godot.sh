@@ -48,3 +48,7 @@ check_godot "个人手记与访客回访" "Personal stories: [1-9][0-9]* passed,
   --quit-after 300 res://tests/personal_story_test.tscn
 check_godot "窗口快速缩放" "^Viewport resize: deferred layout matches the last size" \
   --script res://tests/viewport_resize_test.gd
+check_godot "手机竖屏布局" "Visual check: [1-9][0-9]* layouts, 0 failures" \
+  --fixed-fps 30 --quit-after 900 res://tests/visual_check.tscn -- 390 844
+check_godot "手机横屏布局" "Visual check: [1-9][0-9]* layouts, 0 failures" \
+  --fixed-fps 30 --quit-after 900 res://tests/visual_check.tscn -- 667 375

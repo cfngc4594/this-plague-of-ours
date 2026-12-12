@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/overnight/packing.gd" id="view"]
 [ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="theme"]
 
-[node name="Packing" type="HBoxContainer"]
+[node name="Packing" type="BoxContainer"]
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme = ExtResource("theme")

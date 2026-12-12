@@ -55,6 +55,7 @@ script = ExtResource("shell")
 margins = Vector2(100, 96)
 min_extent = Vector2(620, 410)
 max_extent = Vector2(800, 540)
+portrait_height = 680.0
 
 [node name="Card" type="PanelContainer" parent="Center/ModalShell" unique_id=760069661]
 clip_contents = true

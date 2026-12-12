@@ -58,12 +58,62 @@ func _run() -> void:
 	await _check_pan("Return")
 	await _check_zoom("Return")
 	await _check_scroll_boundaries()
+	await _check_phone_layout(main.shelter_hud)
 	main.queue_free()
 	await get_tree().process_frame
 	SaveManager.delete_save(slot)
 	AudioManager.delete_settings(audio)
 	print("=== Camera input: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
+
+
+func _check_phone_layout(hud: ShelterHud) -> void:
+	var window := get_window()
+	var bar := hud._day_top_bar
+	var menu: Button = hud.controls.get_node("%Menu")
+	var fast: Button = bar.get_node("TimeStrip/SpeedRow/Fast")
+	var inventory := hud.inventory_panel
+	var shell: Control = inventory.get_node("Center/ModalShell")
+	var split: BoxContainer = shell.get_node("Split")
+	_camera.frame_shelter()
+	window.size = Vector2i(390, 844)
+	for frame in 3:
+		await get_tree().process_frame
+	var bounds := window.get_visible_rect()
+	var scale_factor := window.size.x / bounds.size.x
+	_check(fast.size.y * scale_factor >= 34 and menu.size.y * scale_factor >= 34,
+		"Phone speed and menu buttons retain usable touch areas")
+	_check(not menu.get_global_rect().intersects(bar.get_node("TimeStrip").get_global_rect()),
+		"Portrait menu clears the clock")
+	_tap(fast)
+	_check(GameState.time_scale == 2.0, "Phone tap reaches the fast button")
+	_tap(menu)
+	await get_tree().process_frame
+	var actions: Control = hud.controls.get_node("%Actions")
+	_check(actions.visible and bounds.encloses(actions.get_global_rect()), "Phone menu stays on screen")
+	_tap(menu)
+	_tap(bar.get_node("Inventory"))
+	await get_tree().process_frame
+	_check(inventory.visible and split.vertical and bounds.encloses(shell.get_global_rect()),
+		"Portrait inventory stacks its panels")
+	for extent in [Vector2i(844, 390), Vector2i(360, 640), Vector2i(1280, 720)]:
+		window.size = extent
+		for frame in 3:
+			await get_tree().process_frame
+		_check(split.vertical == (extent.x < extent.y) and window.get_visible_rect().encloses(shell.get_global_rect()),
+			"Open inventory adapts to " + str(extent))
+	_tap(inventory.get_node("%ExitButton"))
+	_check(not inventory.visible and window.content_scale_size == Vector2i(1280, 720),
+		"Desktop layout and input recover after phone rotation")
+
+
+func _tap(control: Control) -> void:
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = control.get_global_transform_with_canvas() * (control.size * 0.5)
+		get_viewport().push_input(event, true)
 
 
 func _check_keyboard_zoom() -> void:

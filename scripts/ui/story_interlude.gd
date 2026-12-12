@@ -190,11 +190,15 @@ func _refresh() -> void:
 func _draw() -> void:
 	if not is_panel_open():
 		return
-	_scale = minf(size.x / 1200.0, size.y / 640.0)
+	# Stack the prints and text on narrow screens, leaving the bottom
+	# corners clear for the sound and skip buttons.
+	var stacked := size.x < size.y
+	var layout := Vector2(540, 960) if stacked else Vector2(1200, 640)
+	_scale = minf(size.x / layout.x, size.y / layout.y)
 	if moment == Moment.OPENING:
-		_draw_opening()
+		_draw_opening(stacked)
 	else:
-		_draw_dawn()
+		_draw_dawn(stacked)
 
 
 func _at(offset: Vector2, angle := 0.0) -> void:
@@ -205,12 +209,12 @@ func _line(pos: Vector2, width: float, tint: Color) -> void:
 	draw_texture_rect(_tape, Rect2(pos, Vector2(width, 3.5)), false, tint)
 
 
-func _draw_opening() -> void:
+func _draw_opening(stacked: bool) -> void:
 	var out := 1.0 - smoothstep(13.45, 15.2, _seconds)
 	if out <= 0.0:
 		return
 	var title := out * smoothstep(0.52, 1.55, _seconds)
-	_at(Vector2(-516, -180))
+	_at(Vector2(-212, -382) if stacked else Vector2(-516, -180))
 	draw_string(_headline, Vector2.ZERO, "第 1 天    ·    卡蒂娅的手记", HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "SectionTitle"), Color(AMBER, title))
 	draw_string(_headline, Vector2(0, 74), "一扇能锁上的门", HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "StoryTitle"), Color(PAPER, title))
 	_line(Vector2(0, 97), 108 * title, Color(AMBER, title))
@@ -219,8 +223,10 @@ func _draw_opening() -> void:
 		var a := smoothstep(beat, beat + 0.85, _seconds)
 		var y := 149.0 + i * 38 + (16 if i > 0 else 0) + (16 if i > 2 else 0)
 		draw_string(_font, Vector2(0, y + (1.0 - a) * 6), OPENING_LINES[i], HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "CompactTitle"), Color(PAPER, a * out))
-	_photo(&"katia", Vector2(158, -68), -8, smoothstep(1.25, 2.6, _seconds), out)
-	_photo(&"pavle", Vector2(355, 64), 6, smoothstep(3.5, 4.85, _seconds), out)
+	var katia := Vector2(-100, 142) if stacked else Vector2(158, -68)
+	var pavle := Vector2(100, 176) if stacked else Vector2(355, 64)
+	_photo(&"katia", katia, -8, smoothstep(1.25, 2.6, _seconds), out)
+	_photo(&"pavle", pavle, 6, smoothstep(3.5, 4.85, _seconds), out)
 
 
 func _photo(id: StringName, center: Vector2, angle: float, reveal: float, alpha: float) -> void:
@@ -256,7 +262,7 @@ func _draw_flurry(alpha: float) -> void:
 		draw_line(p, p + Vector2(-1.6, 2.4) * layer, Color(ICE, edge * alpha * 0.19), layer, true)
 
 
-func _draw_dawn() -> void:
+func _draw_dawn(stacked: bool) -> void:
 	var run := GameState.run_state
 	var caption := "第 %d 天   ·   清晨" % run.day
 	var title := "第 %d 天" % run.day
@@ -265,11 +271,13 @@ func _draw_dawn() -> void:
 	var quick := moment == Moment.MORNING
 	var fade := 0.4 if quick else 0.75
 	var alpha := smoothstep(0.0, fade, _seconds) * smoothstep(0.0, fade, DURATIONS[moment] - _seconds)
+	var origin := Vector2.ZERO
 	match moment:
 		Moment.LOSS:
 			title = ShelterLayoutConfig.get_survivor_display_name(_remembered) + "没有回来"
 			text = MEMORIES.get(_remembered, "今早，餐桌旁多了一把空椅子。")
-			_photo(_remembered, Vector2(-316, 0), -5, 1.0, alpha)
+			_photo(_remembered, Vector2(0, -134) if stacked else Vector2(-316, 0), -5, 1.0, alpha)
+			origin = Vector2(0, 174) if stacked else Vector2(135, 0)
 		Moment.COLD:
 			_draw_flurry(alpha)
 			title = "寒潮来了"
@@ -288,7 +296,7 @@ func _draw_dawn() -> void:
 			title = "最后一页"
 			text = "风翻过了手记，今天这一页没有人写。"
 			accent = Color("c7bdb0")
-	_at(Vector2(135 if moment == Moment.LOSS else 0, 4 * (1.0 - alpha)))
+	_at(origin + Vector2(0, 4 * (1.0 - alpha)))
 	if not quick:
 		draw_string(_headline, Vector2(-320, -75), caption, HORIZONTAL_ALIGNMENT_CENTER, 640, get_theme_font_size("font_size", "SectionTitle"), Color(accent, alpha))
 	draw_string(_headline, Vector2(-320, 5), title, HORIZONTAL_ALIGNMENT_CENTER, 640, get_theme_font_size("font_size", "StoryTitle"), Color(PAPER, alpha))

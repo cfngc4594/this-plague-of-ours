@@ -113,7 +113,7 @@ func _rebuild_left_column() -> void:
 
 	if not has_any:
 		var empty := Label.new()
-		empty.text = "容器目前为空（可点击右侧背包格将物品暂存于此）。"
+		empty.text = "容器目前为空（可点击背包格将物品暂存于此）。"
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		empty.theme_type_variation = &"Body"
 		_left_content_vbox.add_child(empty)

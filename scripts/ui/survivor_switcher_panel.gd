@@ -8,6 +8,7 @@ var _card_order: Array[StringName] = []
 
 
 func setup() -> void:
+	get_viewport().size_changed.connect(_layout_cards, CONNECT_DEFERRED)
 	GameState.survivor_registered.connect(_on_survivor_registered)
 	GameState.selected_survivor_changed.connect(_on_selected_changed)
 	GameState.survivor_state_changed.connect(_on_survivor_state_changed)
@@ -54,6 +55,7 @@ func _on_survivor_registered(survivor: Node) -> void:
 func _layout_cards() -> void:
 	# Anchor the stack to the lower right and keep a generous click target on
 	# every photograph. Only the unprinted margins overlap.
+	var viewport_size := get_viewport_rect().size
 	var right := size.x - 5.0
 	for i in range(_card_order.size() - 1, -1, -1):
 		var sid: StringName = _card_order[i]
@@ -61,10 +63,17 @@ func _layout_cards() -> void:
 		var active := sid == GameState.selected_survivor_id or _card_order.size() == 1
 		var away := GameState.run_state != null and GameState.run_state.is_survivor_away_helping(sid)
 		card.set_selected_state(active)
+		card.fit_journal(viewport_size)
 		card.position = Vector2(right - card.size.x, -1.0 if active else 11.0)
 		card.rotation_degrees = -1.25 if active else (1.4 if i % 2 else -1.75)
 		card.modulate = Color(0.65, 0.72, 0.68, 0.85) if away else Color.WHITE
 		right -= card.size.x - 6.0
+
+	# Scale the entire row only when the actual roster needs it. Individual
+	# cards keep their own hover animation and the same inset on either side.
+	var row_width := size.x - right + 6.0
+	pivot_offset = size
+	scale = Vector2.ONE * clampf((viewport_size.x + 2.0 * offset_right) / row_width, 0.1, 1.0)
 
 
 func _on_away_helper_changed(_ah: Dictionary) -> void:

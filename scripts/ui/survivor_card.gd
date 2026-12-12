@@ -68,8 +68,29 @@ func _ready() -> void:
 		return
 	_bio_btn.pressed.connect(toggle_bio_popover)
 	%Close.pressed.connect(close_bio_popover)
+	_bio_popover.gui_input.connect(_on_journal_input)
 	mouse_entered.connect(_hover.bind(true))
 	mouse_exited.connect(_hover.bind(false))
+
+
+func fit_journal(viewport_size: Vector2) -> void:
+	# The journal above the leftmost card can run off either edge on phones.
+	# Detach its transform so it stays readable even in a three-person row.
+	var compact := viewport_size.x < 880.0 or viewport_size.y < 620.0
+	_sub_label.text = subtitle.get_slice(" · ", 0) if compact and not is_selected else subtitle
+	_bio_btn.offset_bottom = 42.0 if compact else 24.0
+	%Close.custom_minimum_size = Vector2(76, 44) if compact else Vector2.ZERO
+	if compact:
+		_bio_popover.top_level = true
+		_bio_popover.position = ((viewport_size - _bio_popover.size) * 0.5).round()
+	elif _bio_popover.top_level:
+		_bio_popover.top_level = false
+		_bio_popover.position = Vector2(size.x - 8.0, -15.0) - _bio_popover.size
+
+
+func _on_journal_input(event: InputEvent) -> void:
+	if event is InputEventGesture:
+		_bio_popover.accept_event()
 
 
 func _hover(active: bool) -> void:

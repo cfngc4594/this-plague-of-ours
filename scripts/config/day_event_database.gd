@@ -48,7 +48,7 @@ static func evaluate_barter_offer(
 			"ratio": 0.0,
 			"acceptable": false,
 			"tier": "empty",
-			"verdict": "请从左右两栏挑选物资放入天平",
+			"verdict": "请从双方的物资中挑选交易品",
 			"tilt": 0.0,
 		}
 

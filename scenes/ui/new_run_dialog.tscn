@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://scripts/ui/components/modal_shell.gd" id="shell"]
 [ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="1_hhyxa"]
 [ext_resource type="Script" path="res://scripts/ui/new_run_dialog.gd" id="2_omtei"]
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="3_awrq8"]
@@ -41,11 +42,16 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=553311452]
+[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=553311452 node_paths=PackedStringArray("portrait_columns")]
 custom_minimum_size = Vector2(716, 360)
+script = ExtResource("shell")
+min_extent = Vector2(716, 360)
+max_extent = Vector2(716, 360)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
+portrait_columns = [NodePath("Card/Content/Standard"), NodePath("Card/Content/Quick")]
+portrait_height = 550.0
 
 [node name="Card" type="PanelContainer" parent="Center/ModalShell" unique_id=1155626161]
 clip_contents = true
@@ -76,7 +82,7 @@ custom_minimum_size = Vector2(0, 5)
 layout_mode = 2
 script = ExtResource("divider")
 
-[node name="Standard" type="HBoxContainer" parent="Center/ModalShell/Card/Content" unique_id=202722527]
+[node name="Standard" type="BoxContainer" parent="Center/ModalShell/Card/Content" unique_id=202722527]
 layout_mode = 2
 theme_override_constants/separation = 12
 
@@ -113,7 +119,7 @@ custom_minimum_size = Vector2(0, 5)
 layout_mode = 2
 script = ExtResource("divider")
 
-[node name="Quick" type="HBoxContainer" parent="Center/ModalShell/Card/Content" unique_id=1255588327]
+[node name="Quick" type="BoxContainer" parent="Center/ModalShell/Card/Content" unique_id=1255588327]
 layout_mode = 2
 theme_override_constants/separation = 12
 

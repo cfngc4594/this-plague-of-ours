@@ -32,6 +32,8 @@ func _ready() -> void:
 	%SkipReveal.pressed.connect(skip_reveal)
 	# Containers reset child rotation each time the window is resized.
 	_polaroid_row.sort_children.connect(_tilt_prints)
+	get_viewport().size_changed.connect(_fit_prints, CONNECT_DEFERRED)
+	_fit_prints()
 	_endless_btn.pressed.connect(func() -> void:
 		close_panel()
 		endless_mode_requested.emit()
@@ -131,6 +133,12 @@ func _add_story(st: SurvivorSurvivalState, dname: String, days_survived: int) ->
 	label.visible = not deeds.is_empty()
 	label.text = dname + "     " + "   ·   ".join(deeds)
 	_story_box.add_child(entry)
+
+
+func _fit_prints() -> void:
+	# Let the edges overlap a little so all three photographs fit a phone.
+	var gap := -18 if get_viewport_rect().size.x < 540 else 14
+	_polaroid_row.add_theme_constant_override("separation", gap)
 
 
 func _tilt_prints() -> void:

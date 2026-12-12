@@ -82,6 +82,7 @@ script = ExtResource("shell")
 margins = Vector2(64, 42)
 min_extent = Vector2(740, 520)
 max_extent = Vector2(980, 760)
+portrait_height = 830.0
 
 [node name="PolaroidRow" type="HBoxContainer" parent="Center/ModalShell" unique_id=127970015]
 unique_name_in_owner = true
@@ -143,9 +144,10 @@ theme_type_variation = &"Caption"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="Actions" type="HBoxContainer" parent="Center/ModalShell" unique_id=151386930]
+[node name="Actions" type="HFlowContainer" parent="Center/ModalShell" unique_id=151386930]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 8
 alignment = 1
 
 [node name="EndlessButton" type="Button" parent="Center/ModalShell/Actions" unique_id=1139176017]

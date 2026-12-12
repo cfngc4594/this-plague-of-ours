@@ -22,6 +22,6 @@ func configure(agent: SurvivorAgent, state: SurvivorSurvivalState, choice: Strin
 func _draw() -> void:
 	# Keep each photo on a small torn-paper mat without framing the whole row.
 	var face: TextureRect = %Portrait
-	var mat := Rect2($Row.position + face.position, face.size).grow(5.0)
+	var mat := Rect2($Row.position + $Row/Profile.position + face.position, face.size).grow(5.0)
 	draw_texture_rect(ChalkIcons.paper_texture(mat.size, ChalkIcons.Stock.HEADER), mat, false, ChalkIcons.PAPER)
 	draw_line(Vector2(mat.end.x + 10, size.y - 1), Vector2(size.x - 10, size.y - 1), Color(ChalkIcons.MUTED, 0.22))

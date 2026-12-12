@@ -11,13 +11,24 @@ enum Style { ACTION, MODE, EQUIPMENT }
 var _is_combat := false
 var _hovered := false
 var _motion: Tween
+var _original_rect: Rect2
 
 
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
+	_original_rect = get_rect()
 	mouse_entered.connect(_set_hovered.bind(true))
 	mouse_exited.connect(_set_hovered.bind(false))
+
+
+func fit_layout(narrow: bool, narrow_rect: Rect2) -> void:
+	var bounds := narrow_rect if narrow else _original_rect
+	var shift := (bounds.size.y - size.y) * 0.5
+	position = bounds.position
+	size = bounds.size
+	for label: Label in get_children():
+		label.position.y += shift
 
 
 func _set_hovered(value: bool) -> void:

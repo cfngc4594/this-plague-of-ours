@@ -4,7 +4,7 @@ extends CanvasLayer
 const StoryInterlude := preload("res://scripts/ui/story_interlude.gd")
 
 ## Top-level crisp UI CanvasLayer (layer = 10, cleanly above the CharcoalOverlay at layer = 5).
-## Single landscape anchor-adaptive layout supporting BOTH Daytime Shelter & Night Scavenging:
+## Screen-space controls for the daytime shelter and night scavenging.
 ## - Top-left time ticket and day or night action ribbons
 ## - Top-right utility menu with visual settings, saves and controls
 ## - World-projected interaction bubbles, contextual multi-action popup, placement slot badges & toasts
@@ -89,6 +89,8 @@ func setup(camera: Camera3D, slot_manager: BuildSlotManager) -> void:
 	_night_top_bar.run_to_exit_pressed.connect(run_to_exit_pressed.emit)
 	_switcher_panel.setup()
 	controls.setup(camera)
+	get_viewport().size_changed.connect(_layout_hud, CONNECT_DEFERRED)
+	_layout_hud()
 	controls.audio_pressed.connect(audio_settings_panel.toggle_panel)
 	controls.load_pressed.connect(load_save_pressed.emit)
 	controls.new_run_pressed.connect(_open_new_run_dialog)
@@ -131,6 +133,15 @@ func setup(camera: Camera3D, slot_manager: BuildSlotManager) -> void:
 		_on_interactable_registered(item)
 	for npc in GameState.get_all_npcs():
 		_on_npc_registered(npc)
+
+
+func _layout_hud() -> void:
+	var extent := get_viewport().get_visible_rect().size
+	var narrow := extent.x < 800
+	var compact := narrow or extent.y < 620
+	_day_top_bar.fit_layout(narrow, compact)
+	_night_top_bar.fit_layout(narrow, compact)
+	controls.fit_layout(narrow, compact)
 
 
 # Audio and contextual menus keep the underlying room playable and sharp.

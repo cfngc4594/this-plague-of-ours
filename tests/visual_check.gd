@@ -1,16 +1,25 @@
 extends Node
 
-## Optional native renderer check. Pass a new, absolute output folder after --.
+## Pass an absolute screenshot folder after --, or --headless with -- WIDTH HEIGHT
+## to run the same layout assertions without a graphics driver.
 ## Use --fixed-fps 30 for comparable animation frames. No external dependencies.
 const MAIN := preload("res://scenes/main.tscn")
 var _folder: String
 var _errors := 0
-var _images := 0
+var _screens := 0
 
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	if DisplayServer.get_name() == "headless" or args.is_empty() or not args[0].is_absolute_path():
+	if DisplayServer.get_name() == "headless":
+		if args.size() != 2 or args[0].to_int() <= 0 or args[1].to_int() <= 0:
+			push_error("Pass the layout size after --, e.g. -- 390 844")
+			get_tree().quit(2)
+			return
+		get_window().size = Vector2i(args[0].to_int(), args[1].to_int())
+		_run.call_deferred()
+		return
+	if args.is_empty() or not args[0].is_absolute_path():
 		push_error("Run with a graphics driver and pass an absolute PNG output directory after --")
 		get_tree().quit(2)
 		return
@@ -31,7 +40,8 @@ func _check(ok: bool, message: String) -> void:
 func _snap(label: String, target: Control, frames := 5) -> void:
 	for i in frames:
 		await get_tree().process_frame
-	await RenderingServer.frame_post_draw
+	if not _folder.is_empty():
+		await RenderingServer.frame_post_draw
 	_check(target.is_visible_in_tree() and target.size.x > 0 and target.size.y > 0, label + " not visible")
 	var bounds := get_viewport().get_visible_rect().grow(1.0)
 	var shell := target.find_child("ModalShell", true, false) as Control
@@ -41,18 +51,31 @@ func _snap(label: String, target: Control, frames := 5) -> void:
 		if (widget is Label or widget is Button) and widget.is_visible_in_tree():
 			_check(widget.get_theme_font_size("font_size") >= 14,
 				"%s has small text at %s" % [label, target.get_path_to(widget)])
-	var image := get_viewport().get_texture().get_image()
-	_check(image.save_png(_folder.path_join(label + ".png")) == OK, label + " could not be saved")
-	print(label, " ", image.get_size())
-	_images += 1
+		if widget is ScrollContainer and widget.is_visible_in_tree() and widget.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED:
+			for content in widget.get_children():
+				if content is Control and content.visible:
+					_check(content.size.x <= widget.size.x + 1 and widget.size.y >= 28,
+						"%s clips %s (%s inside %s)" % [label, content.name, content.size, widget.size])
+	if not _folder.is_empty():
+		var image := get_viewport().get_texture().get_image()
+		_check(image.save_png(_folder.path_join(label + ".png")) == OK, label + " could not be saved")
+		print(label, " ", image.get_size())
+	_screens += 1
 
 
 func _check_bar(bar: Control, first: String, second: String) -> void:
 	var top: Control = bar.get_node("TimeStrip")
 	var a: Control = bar.get_node(first)
 	var b: Control = bar.get_node(second)
-	_check(a.position.y >= top.position.y + top.size.y and b.position.y >= a.position.y + a.size.y,
+	_check(a.position.y >= top.position.y + top.size.y and b.position.y >= top.position.y + top.size.y
+			and not a.get_rect().intersects(b.get_rect()),
 		String(bar.name) + " action ribbons overlap the clock or each other")
+	var controls := bar.get_node("../Controls")
+	for target: Control in [controls.get_node("%Menu"), controls.get_node("%FocusBadge")]:
+		if target.is_visible_in_tree():
+			for ribbon in [top, a, b]:
+				_check(not target.get_global_rect().intersects(ribbon.get_global_rect()),
+					String(target.name) + " overlaps " + String(ribbon.name))
 
 
 func _run() -> void:
@@ -179,7 +202,8 @@ func _run() -> void:
 	main.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	print("=== Visual check: %d PNG files, %d failures ===" % [_images, _errors])
+	var unit := "layouts" if _folder.is_empty() else "PNG files"
+	print("=== Visual check: %d %s, %d failures ===" % [_screens, unit, _errors])
 	get_tree().quit(1 if _errors else 0)
 
 
@@ -197,6 +221,15 @@ func _check_populated_shelter(main: ShelterMain) -> void:
 	GameState.select_survivor(&"bruno")
 	await _snap("built", hud._day_top_bar, 14)
 	_check(hud._switcher_panel.get_child_count() == 3, "Expected three survivor cards")
+	var bounds := get_viewport().get_visible_rect()
+	for card: SurvivorCard in hud._switcher_panel.get_children():
+		_check(bounds.encloses(card.get_global_transform() * Rect2(Vector2.ZERO, card.size)),
+			"Survivor card clipped: " + card.display_name)
+	var first: SurvivorCard = hud._switcher_panel.get_child(0)
+	first.toggle_bio_popover()
+	await _snap("journal_three", first.get_node("%BioPopover"))
+	_check(bounds.encloses(first.get_node("%BioPopover").get_global_rect()), "Journal clipped in a three-person roster")
+	first.close_bio_popover()
 	GameState.start_placement_mode(&"bed")
 	await _snap("placement", hud._slot_badges_root)
 	GameState.cancel_placement_mode()
@@ -207,6 +240,7 @@ func _check_populated_shelter(main: ShelterMain) -> void:
 	await _snap("inventory_three", hud.inventory_panel)
 	hud.close_non_overnight_modals()
 	var memorial := RunState.create_new_run()
+	memorial.add_survivor_to_roster(&"bruno")
 	for id in memorial.get_roster_ids():
 		var st := memorial.get_survivor_state(id)
 		st.is_alive = false

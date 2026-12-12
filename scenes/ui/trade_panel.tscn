@@ -58,7 +58,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=1292767521]
+[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=1292767521 node_paths=PackedStringArray("portrait_columns")]
 custom_minimum_size = Vector2(1060, 580)
 layout_mode = 2
 mouse_filter = 2
@@ -67,6 +67,8 @@ script = ExtResource("shell")
 margins = Vector2(56, 48)
 min_extent = Vector2(760, 470)
 max_extent = Vector2(1120, 630)
+portrait_columns = [NodePath("Columns")]
+portrait_height = 1070.0
 
 [node name="Header" type="HBoxContainer" parent="Center/ModalShell" unique_id=850989260]
 layout_mode = 2
@@ -99,7 +101,7 @@ horizontal_alignment = 2
 vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="Columns" type="HBoxContainer" parent="Center/ModalShell" unique_id=1536377052]
+[node name="Columns" type="BoxContainer" parent="Center/ModalShell" unique_id=1536377052]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -178,6 +180,7 @@ mouse_filter = 2
 script = ExtResource("divider")
 
 [node name="OfferSplit" type="HBoxContainer" parent="Center/ModalShell/Columns/BarterCard/Offers" unique_id=79229328]
+custom_minimum_size = Vector2(0, 86)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -284,9 +287,10 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 0
 
-[node name="Actions" type="HBoxContainer" parent="Center/ModalShell" unique_id=311779524]
+[node name="Actions" type="HFlowContainer" parent="Center/ModalShell" unique_id=311779524]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 8
 alignment = 1
 
 [node name="PauseButton" type="Button" parent="Center/ModalShell/Actions" unique_id=1492338789]

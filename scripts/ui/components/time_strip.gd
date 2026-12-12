@@ -19,6 +19,7 @@ var indoor_temp_c := 15.0
 @onready var _pause: Button = $SpeedRow/Pause
 @onready var _normal: Button = $SpeedRow/Normal
 @onready var _fast: Button = $SpeedRow/Fast
+@onready var _original_width := size.x
 
 
 func _ready() -> void:
@@ -28,6 +29,14 @@ func _ready() -> void:
 	_pause.pressed.connect(speed_requested.emit.bind(0.0))
 	_normal.pressed.connect(speed_requested.emit.bind(1.0))
 	_fast.pressed.connect(speed_requested.emit.bind(2.0))
+
+
+func fit_layout(compact: bool) -> void:
+	size.x = _original_width + (34.0 if compact else 0.0)
+	for button in [_pause, _normal, _fast]:
+		button.custom_minimum_size = Vector2(48, 44) if compact else Vector2(34, 30)
+	$SpeedRow.position.y = 4 if compact else 11
+	$SpeedRow.reset_size()
 
 
 func apply_time(day: int, minutes: float, speed: float, modal_paused: bool) -> void:

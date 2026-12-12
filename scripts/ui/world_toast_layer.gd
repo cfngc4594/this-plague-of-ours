@@ -99,7 +99,8 @@ func _draw() -> void:
 			draw_arc(sp, r2, 0.0, TAU, 28, col2, 1.6, true)
 
 	var caption_size := get_theme_font_size(&"font_size", &"Caption")
-	var bottom := size.y - 18.0
+	var above_cards := size.x < 1060
+	var bottom := size.y - (174.0 if above_cards else 18.0)
 	for idx in range(_toasts.size() - 1, -1, -1):
 		var toast: Dictionary = _toasts[idx]
 		var age: float = toast["age"]
@@ -111,7 +112,7 @@ func _draw() -> void:
 			alpha = clampf((life - age) / 0.55, 0.0, 1.0)
 
 		var body: String = toast.text
-		var width := minf(475, size.x * 0.41)
+		var width := minf(475, size.x - 68 if above_cards else size.x * 0.41)
 		var extent := font.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, width, caption_size) + Vector2(36, 12)
 		bottom -= extent.y
 		var rect := Rect2(Vector2(16 * alpha, bottom), extent)
@@ -128,7 +129,8 @@ func _draw() -> void:
 
 
 func _draw_dark_pill(font: Font, anchor_center: Vector2, text: String, alpha: float, accent: bool, font_size: int) -> void:
-	var text_size: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+	var width := size.x - 44
+	var text_size := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size)
 	var pad := Vector2(12.0, 6.0)
 	var box_size := Vector2(text_size.x + pad.x * 2.0, text_size.y + pad.y * 2.0)
 	var box_pos := Vector2(anchor_center.x - box_size.x * 0.5, anchor_center.y - box_size.y)
@@ -148,4 +150,4 @@ func _draw_dark_pill(font: Font, anchor_center: Vector2, text: String, alpha: fl
 
 	var text_col := Color(ChalkIcons.PAPER, alpha)
 	var baseline := Vector2(box_pos.x + pad.x, box_pos.y + pad.y + font.get_ascent(font_size) - 1.0)
-	draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, text_col)
+	draw_multiline_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, width, font_size, -1, text_col)

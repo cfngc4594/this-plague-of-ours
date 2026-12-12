@@ -362,14 +362,16 @@ func _draw_balloon(entry: Dictionary) -> void:
 
 func _draw_event(event: Dictionary) -> void:
 	var alpha := smoothstep(0.0, 0.3, event.age) * smoothstep(0.0, 0.6, 3.7 - event.age)
-	var rect := Rect2(Vector2(size.x / 2 - 162, 70 - (1.0 - alpha) * 8), Vector2(324, 76))
+	var top := 222 if size.x < 800 else 70
+	var rect := Rect2(Vector2(size.x / 2 - 162, top - (1.0 - alpha) * 8), Vector2(324, 76))
 	draw_texture_rect(_ink, rect, false, Color(CHARCOAL, alpha * 0.92))
 	var inset := 0
 	if event.portrait:
 		inset = 52
 		draw_texture_rect(event.portrait, Rect2(rect.position + Vector2(11, 9), Vector2(55, 58)), false, Color(PAPER, alpha))
 	var p := rect.position + Vector2(inset, 0)
-	var title_font := get_theme_font(&"font", &"SectionTitle")
+	# Custom drawing needs the actual bundled font, not the Label variation.
+	var title_font := get_theme_font(&"font", &"Headline")
 	var title_size := get_theme_font_size(&"font_size", &"SectionTitle")
 	draw_string(title_font, p + Vector2(0, 32), event.title, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - inset, title_size, Color(PAPER, alpha))
 	draw_string(_font, p + Vector2(0, 57), event.detail, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - inset, _caption_size, Color(RUST, alpha))

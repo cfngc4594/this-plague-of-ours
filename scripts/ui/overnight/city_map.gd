@@ -1,4 +1,4 @@
-extends HBoxContainer
+extends BoxContainer
 
 signal location_picked(location_id: StringName)
 

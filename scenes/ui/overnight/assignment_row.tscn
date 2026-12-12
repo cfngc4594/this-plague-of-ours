@@ -16,12 +16,19 @@ theme = ExtResource("theme")
 script = ExtResource("view")
 theme_override_styles/panel = SubResource("Card")
 
-[node name="Row" type="HBoxContainer" parent="."]
+[node name="Row" type="HFlowContainer" parent="."]
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 12
+
+[node name="Profile" type="HBoxContainer" parent="Row"]
+layout_mode = 2
+custom_minimum_size = Vector2(260, 0)
 size_flags_horizontal = 3
 theme_override_constants/separation = 16
 
-[node name="Portrait" type="TextureRect" parent="Row"]
+[node name="Portrait" type="TextureRect" parent="Row/Profile"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(82, 82)
@@ -31,30 +38,38 @@ stretch_mode = 6
 modulate = Color(1, 0.96, 0.89, 1)
 mouse_filter = 2
 
-[node name="Details" type="VBoxContainer" parent="Row"]
+[node name="Details" type="VBoxContainer" parent="Row/Profile"]
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
 theme_override_constants/separation = 6
 
-[node name="Survivor" type="Label" parent="Row/Details"]
+[node name="Survivor" type="Label" parent="Row/Profile/Details"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"SectionTitle"
 autowrap_mode = 3
 
-[node name="Status" type="Label" parent="Row/Details"]
+[node name="Status" type="Label" parent="Row/Profile/Details"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"Body"
 autowrap_mode = 3
 
-[node name="SleepBed" type="Button" parent="Row"]
+[node name="Roles" type="HBoxContainer" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+size_flags_stretch_ratio = 0.25
+theme_override_constants/separation = 10
+
+[node name="SleepBed" type="Button" parent="Row/Roles"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(84, 44)
+custom_minimum_size = Vector2(68, 44)
+size_flags_horizontal = 3
 size_flags_vertical = 4
 toggle_mode = true
 focus_mode = 0
@@ -63,10 +78,11 @@ theme_type_variation = &"DarkButton"
 text = "睡床"
 script = ExtResource("button")
 
-[node name="SleepFloor" type="Button" parent="Row"]
+[node name="SleepFloor" type="Button" parent="Row/Roles"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(84, 44)
+custom_minimum_size = Vector2(74, 44)
+size_flags_horizontal = 3
 size_flags_vertical = 4
 toggle_mode = true
 focus_mode = 0
@@ -75,10 +91,11 @@ theme_type_variation = &"DarkButton"
 text = "睡地板"
 script = ExtResource("button")
 
-[node name="Guard" type="Button" parent="Row"]
+[node name="Guard" type="Button" parent="Row/Roles"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(84, 44)
+custom_minimum_size = Vector2(68, 44)
+size_flags_horizontal = 3
 size_flags_vertical = 4
 toggle_mode = true
 focus_mode = 0
@@ -87,10 +104,11 @@ theme_type_variation = &"DarkButton"
 text = "守夜"
 script = ExtResource("button")
 
-[node name="Scavenge" type="Button" parent="Row"]
+[node name="Scavenge" type="Button" parent="Row/Roles"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(100, 44)
+custom_minimum_size = Vector2(94, 44)
+size_flags_horizontal = 3
 size_flags_vertical = 4
 toggle_mode = true
 focus_mode = 0

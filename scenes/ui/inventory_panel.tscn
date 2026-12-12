@@ -49,7 +49,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=694892314]
+[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=694892314 node_paths=PackedStringArray("portrait_columns")]
 custom_minimum_size = Vector2(920, 540)
 layout_mode = 2
 mouse_filter = 2
@@ -58,6 +58,8 @@ script = ExtResource("shell")
 margins = Vector2(72, 56)
 min_extent = Vector2(700, 450)
 max_extent = Vector2(1012, 638)
+portrait_columns = [NodePath("Split")]
+portrait_height = 1000.0
 
 [node name="Heading" type="HBoxContainer" parent="Center/ModalShell"]
 layout_mode = 2
@@ -77,7 +79,7 @@ size_flags_horizontal = 3
 theme_type_variation = &"PanelTitle"
 text = "公共仓库"
 
-[node name="Split" type="HBoxContainer" parent="Center/ModalShell" unique_id=1564780665]
+[node name="Split" type="BoxContainer" parent="Center/ModalShell" unique_id=1564780665]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3

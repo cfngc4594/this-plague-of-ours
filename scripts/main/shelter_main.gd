@@ -45,9 +45,31 @@ var weather_atmosphere: WeatherAtmosphere:
 
 
 func _ready() -> void:
+	get_window().size_changed.connect(_fit_window, CONNECT_DEFERRED)
+	_fit_window()
 	charcoal_overlay.setup(shelter_camera)
 	game_flow.active_save_path = active_save_path
 	game_flow.start(world_root, environment, shelter_camera, shelter_hud, skip_autoload_on_boot)
+
+
+func _fit_window() -> void:
+	var window := get_window()
+	var available := Vector2(window.size)
+	if OS.has_feature("web"):
+		# The WebGL backing buffer can be two or three times the CSS viewport.
+		var browser := JavaScriptBridge.get_interface("window")
+		available = Vector2(browser.innerWidth, browser.innerHeight)
+	if available.x <= 0 or available.y <= 0:
+		return
+	# Keep canvas_items + expand so the camera, world markers and pointer
+	# all share one coordinate system. Only the logical UI density changes.
+	var reference := Vector2i(1280, 720)
+	if available.x < 960 or available.y < 540:
+		var portrait := available.x < available.y
+		var minimum := Vector2(480, 800) if portrait else Vector2(860, 480)
+		reference = Vector2i((available * 1.2).round().max(minimum))
+	if window.content_scale_size != reference:
+		window.content_scale_size = reference
 
 
 func enter_night_scavenge(

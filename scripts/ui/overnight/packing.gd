@@ -1,4 +1,4 @@
-extends HBoxContainer
+extends BoxContainer
 
 signal pack_requested(item_id: StringName)
 signal unpack_requested(slot_index: int)

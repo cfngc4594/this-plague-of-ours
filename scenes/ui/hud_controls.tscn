@@ -24,6 +24,7 @@ theme = ExtResource("1_t1med")
 script = ExtResource("controls")
 
 [node name="TopRightBar" type="MarginContainer" parent="." unique_id=1305201715]
+z_index = 1
 layout_mode = 0
 anchor_left = 1.0
 anchor_right = 1.0
@@ -49,14 +50,15 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 text = "菜单"
 
-[node name="Actions" type="HBoxContainer" parent="TopRightBar/OuterList" unique_id=33290766]
+[node name="Actions" type="GridContainer" parent="TopRightBar/OuterList" unique_id=33290766]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 4
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 6
 size_flags_horizontal = 8
-alignment = 2
+columns = 6
 
 [node name="CharcoalButton" type="Button" parent="TopRightBar/OuterList/Actions" unique_id=383399034]
 unique_name_in_owner = true
