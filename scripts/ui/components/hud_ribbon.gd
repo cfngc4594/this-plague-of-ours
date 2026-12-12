@@ -70,8 +70,8 @@ func _draw_action() -> void:
 	var bg := Color(0.14, 0.145, 0.16, 0.94) if _hovered else Color(0.05, 0.055, 0.065, 0.88)
 	ChalkIcons.draw_ink_strip(self, Vector2(w, h), bg)
 	if _hovered:
-		draw_rect(Rect2(Vector2(0.0, 0.0), Vector2(4.0, h)), ShelterConstants.COLOR_ACCENT_ORANGE)
-	var ic_col := Color("ffbd84") if _hovered else Color("f0e9dc")
+		draw_rect(Rect2(Vector2(0.0, 0.0), Vector2(4.0, h)), ChalkIcons.ACCENT)
+	var ic_col := ChalkIcons.ACCENT if _hovered else ChalkIcons.PAPER
 	ChalkIcons.draw_icon(self, icon_id, Vector2(28.0, h * 0.5), 11.8, ic_col)
 	draw_line(Vector2(45.0, 7.0), Vector2(44.0, h - 7.0), Color(ic_col, 0.27), 1.0, true)
 
@@ -88,7 +88,7 @@ func _draw_mode() -> void:
 	if _is_combat or _hovered:
 		draw_rect(Rect2(Vector2(0.0, 0.0), Vector2(4.0, h)), Color(1.0, 0.84, 0.52, 0.95), true)
 	var ic_id: StringName = &"combat" if _is_combat else &"scavenge"
-	ChalkIcons.draw_icon(self, ic_id, Vector2(w - 22.0, h * 0.5), 9.5, Color(0.98, 0.96, 0.92))
+	ChalkIcons.draw_icon(self, ic_id, Vector2(w - 22.0, h * 0.5), 9.5, ChalkIcons.PAPER)
 
 
 func _draw_equipment() -> void:
@@ -99,12 +99,5 @@ func _draw_equipment() -> void:
 		bg = Color(0.28, 0.14, 0.10, 0.92) if _hovered else Color(0.20, 0.10, 0.08, 0.88)
 	else:
 		bg = Color(0.16, 0.14, 0.13, 0.88) if _hovered else Color(0.08, 0.075, 0.075, 0.82)
-	var poly := PackedVector2Array([
-		Vector2(0.0, 0.0),
-		Vector2(w, 1.0),
-		Vector2(w - 7.0, h * 0.55),
-		Vector2(w - 2.0, h),
-		Vector2(0.0, h - 1.0),
-	])
-	draw_colored_polygon(poly, bg)
-	ChalkIcons.draw_icon(self, icon_id, Vector2(w - 20.0, h * 0.5), 9.0, Color(0.95, 0.92, 0.88))
+	ChalkIcons.draw_ink_strip(self, size, bg)
+	ChalkIcons.draw_icon(self, icon_id, Vector2(w - 20.0, h * 0.5), 9.0, ChalkIcons.PAPER)

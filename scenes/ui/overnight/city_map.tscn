@@ -18,7 +18,6 @@ size_flags_vertical = 3
 custom_minimum_size = Vector2(320, 260)
 clip_contents = true
 size_flags_stretch_ratio = 0.92
-mouse_default_cursor_shape = 2
 script = ExtResource("canvas")
 
 [node name="Scroll" type="ScrollContainer" parent="."]

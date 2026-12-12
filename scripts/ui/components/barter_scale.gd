@@ -9,18 +9,23 @@ func set_state(p_tilt: float, p_tier: String) -> void:
 	_tier = p_tier
 	queue_redraw()
 
-func _draw() -> void:
-	var c := Vector2(size.x * 0.5, size.y * 0.56)
-	var col := Color(0.84, 0.83, 0.80)
+
+func get_ink() -> Color:
 	match _tier:
 		"great":
-			col = ShelterConstants.COLOR_GOOD_GREEN
+			return ChalkIcons.GOOD
 		"fair":
-			col = Color(0.95, 0.94, 0.86)
+			return ChalkIcons.PAPER
 		"close":
-			col = ShelterConstants.COLOR_ACCENT_ORANGE
+			return ChalkIcons.ACCENT
 		"far":
-			col = ShelterConstants.COLOR_DANGER_RED
+			return ChalkIcons.DANGER
+	return ChalkIcons.MUTED
+
+
+func _draw() -> void:
+	var c := Vector2(size.x * 0.5, size.y * 0.56)
+	var col := get_ink()
 
 	# Center pillar & base
 	draw_line(c + Vector2(0.0, -24.0), c + Vector2(0.0, 22.0), col, 2.4, true)

@@ -51,6 +51,7 @@ func _run() -> void:
 	_game = MAIN.instantiate()
 	_game.active_save_path = "user://field_check_%d.json" % OS.get_process_id()
 	add_child(_game)
+	_game.shelter_hud.story.skip()
 	_game.game_flow.set_process(false)
 	for actor in GameState.get_all_survivors():
 		actor.set_process(false)

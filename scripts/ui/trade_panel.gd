@@ -61,11 +61,11 @@ func _refresh_all() -> void:
 	var rs: RunState = GameState.run_state
 	var mev: Dictionary = WeatherSystem.get_market_event(rs.market_event_id)
 	var neg: float = GameState.get_active_trade_negotiation_bonus()
-	var neg_tag: String = "  |  卡蒂娅交涉加成 +12%" if neg > 1.01 else ""
+	var neg_tag: String = "  ·  卡蒂娅交涉加成 +12%" if neg > 1.01 else ""
 	_market_lbl.text = "今日行情：%s%s" % [String(mev["title"]), neg_tag]
 
-	_rebuild_stock(_trader_list, rs.visitor_state.get("trader_stock", {}), _trader_offer, "换 +1", "弗兰科今天已无剩余货物。")
-	_rebuild_stock(_warehouse_list, rs.inventory, _player_offer, "出 +1", "公共仓库暂时空空如也。")
+	_rebuild_stock(_trader_list, rs.visitor_state.get("trader_stock", {}), _trader_offer, "换取 +1", "弗兰科今天已无剩余货物。")
+	_rebuild_stock(_warehouse_list, rs.inventory, _player_offer, "给出 +1", "公共仓库暂时空空如也。")
 	_rebuild_offer_column(_trader_offer_list, _trader_offer, true)
 	_rebuild_offer_column(_player_offer_list, _player_offer, false)
 
@@ -74,17 +74,7 @@ func _refresh_all() -> void:
 	)
 	_scale_viz.set_state(float(eval["tilt"]), String(eval["tier"]))
 	_verdict_lbl.text = String(eval["verdict"])
-	match String(eval["tier"]):
-		"great":
-			_verdict_lbl.add_theme_color_override("font_color", ShelterConstants.COLOR_GOOD_GREEN)
-		"fair":
-			_verdict_lbl.add_theme_color_override("font_color", Color(0.92, 0.94, 0.84))
-		"close":
-			_verdict_lbl.add_theme_color_override("font_color", ShelterConstants.COLOR_ACCENT_ORANGE)
-		"far":
-			_verdict_lbl.add_theme_color_override("font_color", ShelterConstants.COLOR_DANGER_RED)
-		_:
-			_verdict_lbl.add_theme_color_override("font_color", Color(0.76, 0.75, 0.72))
+	_verdict_lbl.add_theme_color_override("font_color", _scale_viz.get_ink())
 
 	_trade_btn.disabled = not bool(eval["acceptable"])
 	_clear_btn.disabled = _player_offer.is_empty() and _trader_offer.is_empty()
@@ -102,17 +92,13 @@ func _rebuild_stock(list: VBoxContainer, stock: Dictionary, offer: Dictionary, a
 		var remaining := total - int(offer.get(key, 0))
 		var mult := WeatherSystem.get_market_price_multiplier(market, iid)
 		var tag := " ↑" if mult > 1.05 else (" ↓" if mult < 0.95 else "")
-		var caption := "%s%s  x%d" % [ItemDatabase.get_item_name(iid), tag, remaining]
 		var row := ROW.instantiate() as ItemRow
-		row.configure(iid, caption, _offer_one.bind(offer, key), action, remaining > 0)
-		if remaining <= 0:
-			row.get_node("%Count").add_theme_color_override("font_color", Color(0.50, 0.50, 0.48))
+		row.configure(iid, remaining, _offer_one.bind(offer, key), action, remaining > 0, tag)
 		list.add_child(row)
 	if list.get_child_count() == 0:
 		var empty := Label.new()
 		empty.text = empty_text
-		empty.add_theme_font_size_override("font_size", 12)
-		empty.add_theme_color_override("font_color", Color(0.62, 0.62, 0.60))
+		empty.theme_type_variation = &"Caption"
 		list.add_child(empty)
 
 
@@ -136,13 +122,13 @@ func _rebuild_offer_column(list_v: VBoxContainer, offer_dict: Dictionary, is_tra
 		list_v.add_child(hb)
 
 		var lbl := Label.new()
-		lbl.text = "%s x%d" % [ItemDatabase.get_item_name(iid), q]
+		lbl.text = "%s ×%d" % [ItemDatabase.get_item_name(iid), q]
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl.add_theme_font_size_override("font_size", 12)
-		lbl.add_theme_color_override("font_color", Color(0.95, 0.94, 0.90))
+		lbl.theme_type_variation = &"Caption"
+		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hb.add_child(lbl)
 
-		var rm_btn: Button = ChalkIcons.make_dark_button("-1", Vector2(32.0, 22.0))
+		var rm_btn: Button = ChalkIcons.make_dark_button("-1", Vector2(36.0, 30.0))
 		rm_btn.pressed.connect(func() -> void:
 			var next_q: int = int(offer_dict.get(k, 0)) - 1
 			if next_q <= 0:
@@ -157,13 +143,13 @@ func _rebuild_offer_column(list_v: VBoxContainer, offer_dict: Dictionary, is_tra
 	if not any_item:
 		var ph := Label.new()
 		ph.text = "（待选货物）" if is_trader_side else "（待添筹码）"
-		ph.add_theme_font_size_override("font_size", 11)
-		ph.add_theme_color_override("font_color", Color(0.52, 0.52, 0.50))
+		ph.theme_type_variation = &"Caption"
 		list_v.add_child(ph)
 
 
 func _on_confirm_trade_pressed() -> void:
 	var res: Dictionary = GameState.execute_barter_trade(_player_offer, _trader_offer)
+	_feedback_lbl.add_theme_color_override("font_color", ChalkIcons.GOOD if res.get("ok", false) else ChalkIcons.DANGER)
 	_feedback_text = String(res.get("summary", ""))
 	if bool(res.get("ok", false)):
 		_player_offer.clear()

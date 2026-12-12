@@ -17,6 +17,7 @@ var _title_text: String = ""
 
 func _ready() -> void:
 	hide()
+	%HeadingIcon.set_icon(&"cabinet")
 	%ExitButton.pressed.connect(close_panel)
 	_take_all_btn.pressed.connect(_on_take_all)
 
@@ -51,7 +52,7 @@ func _rebuild_rows() -> void:
 			continue
 		has_any = true
 		var row := ROW.instantiate() as ItemRow
-		row.configure(iid, "%s   x%d" % [ItemDatabase.get_item_name(iid), amt], _take_one.bind(iid))
+		row.configure(iid, amt, _take_one.bind(iid))
 		_rows_vbox.add_child(row)
 
 	_empty_lbl.visible = not has_any

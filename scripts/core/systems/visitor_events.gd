@@ -210,6 +210,8 @@ func resolve_visitor_event(
 	var eid: String = String(vs.get("event_id", ""))
 	if eid.is_empty() or eid == "trader_franko":
 		return {"ok": false, "summary": "当前事件不适用此操作。"}
+	if vs.get("status") not in ["waiting", "answered"]:
+		return {"ok": false, "summary": "这次来访已结束。"}
 
 	var actor: StringName = actor_id
 	if actor == &"":
@@ -218,7 +220,7 @@ func resolve_visitor_event(
 		actor = session.selected_survivor_id
 
 	if eid == "delayed_gift":
-		return _deliver_gift(vs)
+		return _deliver_gift(vs, actor)
 
 	var ev: Dictionary = DayEventDatabase.get_event(eid)
 	if ev.is_empty():
@@ -227,9 +229,6 @@ func resolve_visitor_event(
 		return {"ok": false, "summary": "未知事件。"}
 
 	var kind: String = String(ev.get("kind", ""))
-	if not run_state.completed_event_ids.has(eid):
-		run_state.completed_event_ids.append(eid)
-
 	match kind:
 		"recruit":
 			return _recruit(ev, vs, actor, accept)
@@ -242,8 +241,11 @@ func resolve_visitor_event(
 	return {"ok": true, "summary": "事件已处理。"}
 
 
-func _deliver_gift(vs: Dictionary) -> Dictionary:
+func _deliver_gift(vs: Dictionary, actor: StringName) -> Dictionary:
+	vs["status"] = "resolved"
 	var gp: Dictionary = vs.get("gift_payload", {})
+	var donor := StringName(gp.get("helped_by", ""))
+	var source := String(gp.get("source_event_id", ""))
 	var items: Dictionary = gp.get("items", {})
 	var gain_parts: Array[String] = []
 	for ik in items.keys():
@@ -260,9 +262,10 @@ func _deliver_gift(vs: Dictionary) -> Dictionary:
 	for sid in run_state.get_alive_survivor_ids():
 		var st: SurvivorSurvivalState = run_state.get_survivor_state(sid)
 		if st != null:
+			if not source.is_empty() and (sid == actor or sid == donor):
+				st.remember_visit(run_state.day, source, "returned")
 			st.mood = clampf(st.mood + 6.0, 0.0, 100.0)
 			session.survival_stats_changed.emit(sid)
-	vs["status"] = "resolved"
 	session.inventory_changed.emit()
 	session.visitor_state_changed.emit(vs)
 	var msg: String = "收下了邻居的回礼：%s（全队心情回升）。" % "、".join(gain_parts)
@@ -270,22 +273,32 @@ func _deliver_gift(vs: Dictionary) -> Dictionary:
 	return {"ok": true, "summary": msg}
 
 
+func _resolve_choice(ev: Dictionary, vs: Dictionary, actor: StringName, accepted: bool) -> void:
+	vs["status"] = "resolved"
+	var eid := String(ev["id"])
+	if not run_state.completed_event_ids.has(eid):
+		run_state.completed_event_ids.append(eid)
+	# The actual helper earns the entry and the credit on returning home.
+	if accepted and ev["kind"] == "away_help":
+		return
+	var st := run_state.get_survivor_state(actor)
+	if st != null:
+		st.record_visitor_choice(run_state.day, eid, accepted)
+	_apply_team_mood_delta(float(ev["accept_mood_delta" if accepted else "decline_mood_delta"]))
+
+
 func _recruit(ev: Dictionary, vs: Dictionary, actor: StringName, accept: bool) -> Dictionary:
 	var rec_id := StringName(String(ev.get("recruit_survivor_id", "bruno")))
 	if accept:
 		run_state.add_survivor_to_roster(rec_id)
-		_apply_team_mood_delta(float(ev.get("accept_mood_delta", 8.0)))
-		session.record_survivor_stat(actor, "neighbors_helped", 1)
-		vs["status"] = "resolved"
+		_resolve_choice(ev, vs, actor, true)
 		session.visitor_state_changed.emit(vs)
 		session.survivor_recruited.emit(rec_id)
 		var msg: String = String(ev.get("accept_result", "新成员已加入庇护所！"))
 		session.emit_toast(session.get_front_door_position() + Vector3(0.8, 1.95, 0.0), msg, true)
 		return {"ok": true, "summary": msg, "recruited_id": rec_id}
 	else:
-		_apply_team_mood_delta(float(ev.get("decline_mood_delta", -5.0)))
-		session.record_survivor_stat(actor, "neighbors_refused", 1)
-		vs["status"] = "resolved"
+		_resolve_choice(ev, vs, actor, false)
 		session.visitor_state_changed.emit(vs)
 		var msg: String = String(ev.get("decline_result", "你婉言拒绝了对方。"))
 		session.emit_toast(session.get_front_door_position() + Vector3(0.8, 1.95, 0.0), msg, false)
@@ -297,26 +310,24 @@ func _donate(ev: Dictionary, vs: Dictionary, actor: StringName, accept: bool) ->
 		var cost: Dictionary = DayEventDatabase.resolve_affordable_cost(ev, run_state)
 		if cost.is_empty() or not run_state.consume_items(cost):
 			return {"ok": false, "summary": "公共仓库所需物资不足，无法答应请求。"}
-		session.inventory_changed.emit()
-		_apply_team_mood_delta(float(ev.get("accept_mood_delta", 12.0)))
-		session.record_survivor_stat(actor, "neighbors_helped", 1)
 		if ev.has("delayed_gift"):
 			var dg: Dictionary = ev["delayed_gift"]
 			run_state.pending_gifts.append({
 				"deliver_day": run_state.day + int(dg.get("delay_days", 1)),
+				"source_event_id": String(ev["id"]),
+				"helped_by": String(actor),
 				"source_title": String(dg.get("source_title", "邻居谢礼")),
 				"message": String(dg.get("message", "邻居送来谢礼。")),
 				"items": (dg.get("items", {}) as Dictionary).duplicate(true),
 			})
-		vs["status"] = "resolved"
+		_resolve_choice(ev, vs, actor, true)
+		session.inventory_changed.emit()
 		session.visitor_state_changed.emit(vs)
 		var msg: String = String(ev.get("accept_result", "你帮助了邻居。"))
 		session.emit_toast(session.get_front_door_position() + Vector3(0.8, 1.95, 0.0), msg, true)
 		return {"ok": true, "summary": msg}
 	else:
-		_apply_team_mood_delta(float(ev.get("decline_mood_delta", -8.0)))
-		session.record_survivor_stat(actor, "neighbors_refused", 1)
-		vs["status"] = "resolved"
+		_resolve_choice(ev, vs, actor, false)
 		session.visitor_state_changed.emit(vs)
 		var msg: String = String(ev.get("decline_result", "你拒绝了请求。"))
 		session.emit_toast(session.get_front_door_position() + Vector3(0.8, 1.95, 0.0), msg, false)
@@ -342,7 +353,7 @@ func _send_helper(ev: Dictionary, vs: Dictionary, actor: StringName, accept: boo
 			"helper_mood_gain": float(ev.get("helper_mood_gain", 16.0)),
 			"team_mood_gain": float(ev.get("team_mood_gain", 6.0)),
 		}
-		vs["status"] = "resolved"
+		_resolve_choice(ev, vs, actor, true)
 		session.visitor_state_changed.emit(vs)
 		session.away_helper_changed.emit(run_state.away_helper)
 		if session.selected_survivor_id == helper_id:
@@ -351,9 +362,7 @@ func _send_helper(ev: Dictionary, vs: Dictionary, actor: StringName, accept: boo
 		session.emit_toast(session.get_front_door_position() + Vector3(0.8, 1.95, 0.0), msg, true)
 		return {"ok": true, "summary": msg}
 	else:
-		_apply_team_mood_delta(float(ev.get("decline_mood_delta", -4.0)))
-		session.record_survivor_stat(actor, "neighbors_refused", 1)
-		vs["status"] = "resolved"
+		_resolve_choice(ev, vs, actor, false)
 		session.visitor_state_changed.emit(vs)
 		var msg: String = String(ev.get("decline_result", "你推辞了帮忙请求。"))
 		session.emit_toast(session.get_front_door_position() + Vector3(0.8, 1.95, 0.0), msg, false)
@@ -382,7 +391,7 @@ func complete_away_helper_return(silent: bool = false) -> String:
 		hst.fatigue = clampf(hst.fatigue + float(ah.get("helper_fatigue_cost", 24.0)), 0.0, 100.0)
 		hst.hunger = clampf(hst.hunger + float(ah.get("helper_hunger_cost", 14.0)), 0.0, 100.0)
 		hst.mood = clampf(hst.mood + float(ah.get("helper_mood_gain", 16.0)), 0.0, 100.0)
-		hst.record_stat("neighbors_helped", 1)
+		hst.record_visitor_choice(run_state.day, "neighbor_haul_help", true)
 		session.survival_stats_changed.emit(hid)
 
 	var team_gain: float = float(ah.get("team_mood_gain", 6.0))

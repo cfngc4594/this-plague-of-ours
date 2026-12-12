@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="theme"]
+
+[node name="RadioChannel" type="HBoxContainer"]
+theme = ExtResource("theme")
+theme_override_constants/separation = 20
+
+[node name="Station" type="VBoxContainer" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(122, 0)
+
+[node name="Frequency" type="Label" parent="Station"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"DialNumerals"
+horizontal_alignment = 1
+
+[node name="Channel" type="Label" parent="Station"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"StationLabel"
+horizontal_alignment = 1
+
+[node name="News" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="Subject" type="Label" parent="News"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+autowrap_mode = 3
+
+[node name="Body" type="Label" parent="News"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Body"
+autowrap_mode = 3

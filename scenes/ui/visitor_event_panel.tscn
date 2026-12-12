@@ -6,6 +6,8 @@
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="3_i7vt8"]
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="4_yanam"]
 
+[ext_resource type="Script" path="res://scripts/ui/components/dotted_divider.gd" id="divider"]
+
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hqsxi"]
 content_margin_left = 24.0
 content_margin_top = 18.0
@@ -56,7 +58,7 @@ theme_override_constants/separation = 12
 script = ExtResource("shell")
 margins = Vector2(120, 120)
 min_extent = Vector2(580, 380)
-max_extent = Vector2(760, 490)
+max_extent = Vector2(792, 502)
 
 [node name="Card" type="PanelContainer" parent="Center/ModalShell" unique_id=968486857]
 clip_contents = true
@@ -68,6 +70,7 @@ script = ExtResource("3_i7vt8")
 border_width = 6.5
 
 [node name="Scroll" type="ScrollContainer" parent="Center/ModalShell/Card" unique_id=710672154]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -84,13 +87,13 @@ theme_override_constants/separation = 14
 
 [node name="PortraitFrame" type="PanelContainer" parent="Center/ModalShell/Card/Scroll/Content/Header" unique_id=517122816]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(78, 78)
+custom_minimum_size = Vector2(92, 92)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_18ri3")
 
 [node name="PortraitRect" type="TextureRect" parent="Center/ModalShell/Card/Scroll/Content/Header/PortraitFrame" unique_id=1831679653]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(70, 70)
+custom_minimum_size = Vector2(84, 84)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 6
@@ -104,27 +107,30 @@ alignment = 1
 [node name="Title" type="Label" parent="Center/ModalShell/Card/Scroll/Content/Header/Introduction" unique_id=1815634973]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"Headline"
-theme_override_font_sizes/font_size = 21
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+theme_type_variation = &"PanelTitle"
 autowrap_mode = 3
 
 [node name="VisitorLabel" type="Label" parent="Center/ModalShell/Card/Scroll/Content/Header/Introduction" unique_id=2092886672]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.76, 0.75, 0.72, 1)
+theme_type_variation = &"Caption"
 
-[node name="HSeparator" type="HSeparator" parent="Center/ModalShell/Card/Scroll/Content" unique_id=1644798951]
+[node name="Divider" type="Control" parent="Center/ModalShell/Card/Scroll/Content" unique_id=1644798951]
+custom_minimum_size = Vector2(0, 5)
 layout_mode = 2
+script = ExtResource("divider")
 
 [node name="BodyLabel" type="Label" parent="Center/ModalShell/Card/Scroll/Content" unique_id=1266328490]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"Body"
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 14
-theme_override_colors/font_color = Color(0.94, 0.93, 0.89, 1)
 autowrap_mode = 3
+
+[node name="Divider2" type="Control" parent="Center/ModalShell/Card/Scroll/Content"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+script = ExtResource("divider")
 
 [node name="DynamicBox" type="VBoxContainer" parent="Center/ModalShell/Card/Scroll/Content" unique_id=23559426]
 unique_name_in_owner = true

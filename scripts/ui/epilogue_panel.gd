@@ -1,21 +1,20 @@
 class_name EpiloguePanel
 extends Control
 
-## Postwar Epilogue & Polaroid Photo Wall Memoir modeled directly on ref_06_epilogue_cards.jpg.
-## - Displays 2 or 3 tilted high-contrast B&W Polaroid character cards across the upper stage
-## - Dark charcoal narrative plate with dynamically generated per-survivor postwar destinies
-##   & full-run summary metrics
-## - Victory offers BOTH "进入无尽生存模式" and "开启新的一局 (12天/6天)";
-##   Defeat offers "开启新的一局 (12天/6天)".
-
+## The overnight flow already owns the pause. The short reveal only changes
+## the print and its ink, so all of the actions remain live throughout.
 signal new_run_requested(target_days: int)
 signal endless_mode_requested()
 
 const PHOTO := preload("res://scenes/ui/components/epilogue_photo.tscn")
 const ENTRY := preload("res://scenes/ui/components/epilogue_entry.tscn")
+const PHOTO_STAGGER := 0.28
+const DEVELOP_SECONDS := 1.05
+const TILTS := [-4.2, 3.0, -2.8, 3.5]
 
-var _is_open: bool = false
-var _is_victory: bool = false
+var _is_open := false
+var _is_victory := false
+var _reveal: Tween
 
 @onready var _polaroid_row: HBoxContainer = %PolaroidRow
 @onready var _headline_lbl: Label = %HeadlineLabel
@@ -28,6 +27,11 @@ var _is_victory: bool = false
 
 func _ready() -> void:
 	hide()
+	if DisplayServer.is_touchscreen_available():
+		%SkipReveal.text = "跳过"
+	%SkipReveal.pressed.connect(skip_reveal)
+	# Containers reset child rotation each time the window is resized.
+	_polaroid_row.sort_children.connect(_tilt_prints)
 	_endless_btn.pressed.connect(func() -> void:
 		close_panel()
 		endless_mode_requested.emit()
@@ -43,110 +47,138 @@ func _ready() -> void:
 
 
 func show_epilogue(is_victory: bool, run_state: RunState, extra_report: Array[String] = []) -> void:
-	_is_victory = is_victory
-	_is_open = true
-	visible = true
-	AudioManager.set_epilogue_theme_active(true)
-
-	DynamicControls.clear(_polaroid_row)
-	DynamicControls.clear(_story_box)
-
 	if run_state == null:
 		return
+	_clear_pages()
+	_is_victory = is_victory
+	_is_open = true
+	show()
+	AudioManager.set_epilogue_theme_active(true)
 
-	var summary: Dictionary = run_state.get_run_summary_stats()
-	var days_survived: int = int(summary["days_survived"])
+	var summary := run_state.get_run_summary_stats()
+	var days_survived := int(summary["days_survived"])
+	_endless_btn.visible = is_victory
+	%District.self_modulate = Color("e0c7a9") if is_victory else Color("757989")
+	_headline_lbl.text = "停火以后" if is_victory else "留下的名字"
+	_headline_lbl.add_theme_color_override("font_color", Color("ffcb90") if is_victory else Color("eda599"))
 
-	if _is_victory:
-		_headline_lbl.text = "战争停火 · 活过围城（坚守 %d 天）" % days_survived
-		_headline_lbl.add_theme_color_override("font_color", Color(0.96, 0.88, 0.68))
-		_endless_btn.visible = true
-	else:
-		_headline_lbl.text = "庇护所覆灭 · 漫长黑夜的终结（坚守 %d 天）" % days_survived
-		_headline_lbl.add_theme_color_override("font_color", ShelterConstants.COLOR_DANGER_RED)
-		_endless_btn.visible = false
-
-	# 1. Build tilted B&W Polaroid character cards (ref_06 alternating tilt angles!)
-	var roster: Array[StringName] = run_state.get_roster_ids()
-	var tilts: Array[float] = [-5.0, 3.2, -3.6, 4.0]
-	for i in range(roster.size()):
-		var sid: StringName = roster[i]
-		var cfg: Dictionary = ShelterLayoutConfig.get_survivor_config(sid)
-		var st: SurvivorSurvivalState = run_state.get_survivor_state(sid)
-		var polaroid := PHOTO.instantiate()
-		var dname: String = String(cfg.get("display_name", String(sid)))
-		var pstyle: int = int(cfg.get("portrait_style", i % 3))
-		var alive: bool = st != null and st.is_alive
-		var status_tag: String = "幸存至停火" if (alive and _is_victory) else ("阵亡于第 %d 天" % int(st.history.get("died_day", days_survived)) if st != null else "已失联")
-		polaroid.configure(sid, dname, status_tag, pstyle, alive, tilts[i % tilts.size()])
-		_polaroid_row.add_child(polaroid)
-
-	# 2. Opening war epilogue prose
 	var intro := Label.new()
-	intro.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	intro.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	intro.add_theme_font_size_override("font_size", 14)
-	intro.add_theme_color_override("font_color", Color(0.95, 0.93, 0.88))
-	if _is_victory:
-		intro.text = "第 %d 天黎明，连绵不断的炮火终于停歇，广播里传来了正式停火的消息。在断水断粮、严寒袭城与夜间劫掠的夹缝中，你们用双手撑起了一座温暖的庇护所，活着见到了和平的晨光。" % run_state.day
+	intro.theme_type_variation = &"Body"
+	intro.add_theme_color_override("font_color", ChalkIcons.PAPER)
+	if is_victory:
+		intro.text = "第 %d 天黎明，炮声停了。隔着两条街，听得见有人在开窗。" % run_state.day
 	else:
-		intro.text = "第 %d 天黎明，庇护所里再也没有人醒来。风雪穿过寂静的房间，只剩下未燃尽的炭灰与残缺的日记，铭记着他们曾为活下去拼尽全力。" % run_state.day
+		intro.text = "第 %d 天黎明，屋里没有人醒来。墙上的粉笔印停在了昨天。" % run_state.day
 	_story_box.add_child(intro)
 
-	# 3. Dynamic per-survivor destiny paragraphs + personal deed counts
-	for sid in roster:
-		var cfg: Dictionary = ShelterLayoutConfig.get_survivor_config(sid)
-		var st: SurvivorSurvivalState = run_state.get_survivor_state(sid)
-		if st == null:
-			continue
-		var dname: String = String(cfg.get("display_name", String(sid)))
-
-		var entry := ENTRY.instantiate() as PanelContainer
-		if not st.is_alive:
-			var style := entry.get_theme_stylebox("panel") as StyleBoxFlat
-			style.bg_color = Color(0.15, 0.09, 0.09, 0.86)
-			style.border_color = ShelterConstants.COLOR_DANGER_RED
-		entry.get_node("%Fate").text = st.build_epilogue_fate_text(dname, days_survived, _is_victory)
-		var deed_lbl: Label = entry.get_node("%Deeds")
-		deed_lbl.text = "经历记录：拾荒 %d 次（带回 %d 件） · 清废墟 %d 处 · 建设施 %d 项 · 封墙洞 %d 处 · 助邻 %d 次 · 交易 %d 次" % [
-			st.get_stat("night_scavenges"),
-			st.get_stat("items_looted"),
-			st.get_stat("rubble_cleared"),
-			st.get_stat("facilities_built"),
-			st.get_stat("breaches_patched"),
-			st.get_stat("neighbors_helped"),
-			st.get_stat("trades_done"),
-		]
-		_story_box.add_child(entry)
+	for sid in run_state.get_roster_ids():
+		var cfg := ShelterLayoutConfig.get_survivor_config(sid)
+		var st := run_state.get_survivor_state(sid)
+		var dname := String(cfg.get("display_name", String(sid)))
+		var status := "已失联"
+		if st != null and not st.is_alive:
+			var day := st.get_stat("died_day")
+			status = "阵亡于第 %d 天" % (day if day > 0 else days_survived)
+		elif st != null and is_victory:
+			status = "幸存至停火"
+		var polaroid := PHOTO.instantiate()
+		polaroid.configure(sid, dname, status, int(cfg.get("portrait_style", 0)), st != null and st.is_alive)
+		_polaroid_row.add_child(polaroid)
+		if st != null:
+			_add_story(st, dname, days_survived)
 
 	if not extra_report.is_empty():
-		var last_l := Label.new()
-		last_l.text = "终夜摘要：" + "  |  ".join(extra_report)
-		last_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		last_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		last_l.add_theme_font_size_override("font_size", 11)
-		last_l.add_theme_color_override("font_color", Color(0.68, 0.67, 0.65))
-		_story_box.add_child(last_l)
+		var report := Label.new()
+		report.text = "最后一夜\n" + "\n".join(extra_report)
+		report.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		report.theme_type_variation = &"Caption"
+		_story_box.add_child(report)
 
-	# 4. Run Totals Bar
-	_stats_lbl.text = "全战局总览：坚守 %d 天  |  幸存 %d / %d 人  |  建成设施 %d 座  |  封堵墙洞 %d / %d  |  累计拾荒 %d 次  |  商贸成交 %d 次  |  助邻 %d 次" % [
-		days_survived,
-		int(summary["alive_count"]),
-		int(summary["total_roster"]),
-		int(summary["facilities_built"]),
-		int(summary["breaches_patched"]),
-		ShelterLayoutConfig.get_wall_breaches().size(),
-		int(summary["night_scavenges"]),
-		int(summary["trades_done"]),
-		int(summary["neighbors_helped"]),
+	_stats_lbl.text = "坚守 %d 天    ·    幸存 %d / %d 人    ·    设施 %d 座    ·    补墙 %d / %d 处    ·    拾荒 %d 次    ·    交易 %d 次    ·    助邻 %d 次" % [
+		days_survived, summary["alive_count"], summary["total_roster"], summary["facilities_built"],
+		summary["breaches_patched"], ShelterLayoutConfig.get_wall_breaches().size(),
+		summary["night_scavenges"], summary["trades_done"], summary["neighbors_helped"],
 	]
+	%Scroll.scroll_vertical = 0
+	%SkipReveal.show()
+	var duration := DEVELOP_SECONDS + PHOTO_STAGGER * maxi(_polaroid_row.get_child_count() - 1, 0)
+	_develop(0.0)
+	_reveal = create_tween()
+	_reveal.tween_method(_develop, 0.0, duration, duration)
+	_reveal.finished.connect(_finish_reveal)
+
+
+func _add_story(st: SurvivorSurvivalState, dname: String, days_survived: int) -> void:
+	var entry := ENTRY.instantiate() as PanelContainer
+	if not st.is_alive:
+		var style := entry.get_theme_stylebox("panel") as StyleBoxFlat
+		style.bg_color = Color(0.31, 0.12, 0.10, 0.2)
+		style.border_color = ShelterConstants.COLOR_DANGER_RED
+	entry.get_node("%Fate").text = st.build_epilogue_fate_text(dname, days_survived, _is_victory)
+	var deeds := PackedStringArray()
+	for pair in [
+		["night_scavenges", "拾荒 %d 次"], ["items_looted", "带回物资 %d 件"],
+		["rubble_cleared", "清理废墟 %d 处"], ["facilities_built", "建造设施 %d 座"],
+		["breaches_patched", "修补墙洞 %d 处"], ["neighbors_helped", "助邻 %d 次"],
+		["trades_done", "交易 %d 次"],
+	]:
+		var count := st.get_stat(pair[0])
+		if count > 0:
+			deeds.append(pair[1] % count)
+	var label: Label = entry.get_node("%Deeds")
+	label.visible = not deeds.is_empty()
+	label.text = dname + "     " + "   ·   ".join(deeds)
+	_story_box.add_child(entry)
+
+
+func _tilt_prints() -> void:
+	for printout in _polaroid_row.get_children():
+		printout.pivot_offset = printout.size * 0.5
+		printout.rotation_degrees = TILTS[printout.get_index() % TILTS.size()]
+
+
+func _develop(seconds: float) -> void:
+	for printout in _polaroid_row.get_children():
+		var local_time := seconds - printout.get_index() * PHOTO_STAGGER
+		printout.develop(clampf(local_time / DEVELOP_SECONDS, 0.0, 1.0))
+	_story_box.modulate.a = lerpf(0.15, 1.0, smoothstep(0.1, DEVELOP_SECONDS, seconds))
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if _reveal == null or not is_visible_in_tree():
+		return
+	if event is InputEventKey and event.pressed and not event.echo \
+			and event.keycode in [KEY_SPACE, KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER]:
+		skip_reveal()
+		get_viewport().set_input_as_handled()
+
+
+func skip_reveal() -> void:
+	if _reveal != null:
+		_reveal.kill()
+		_develop(DEVELOP_SECONDS + PHOTO_STAGGER * _polaroid_row.get_child_count())
+		_finish_reveal()
+
+
+func _finish_reveal() -> void:
+	_reveal = null
+	%SkipReveal.hide()
+
+
+func _clear_pages() -> void:
+	if _reveal != null:
+		_reveal.kill()
+		_finish_reveal()
+	DynamicControls.clear(_polaroid_row)
+	DynamicControls.clear(_story_box)
 
 
 func close_panel() -> void:
 	_is_open = false
-	visible = false
-	DynamicControls.clear(_polaroid_row)
-	DynamicControls.clear(_story_box)
+	hide()
+	_clear_pages()
 	if AudioManager != null:
 		AudioManager.set_epilogue_theme_active(false)
 

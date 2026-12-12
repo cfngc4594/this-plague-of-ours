@@ -1,6 +1,8 @@
 class_name ShelterHud
 extends CanvasLayer
 
+const StoryInterlude := preload("res://scripts/ui/story_interlude.gd")
+
 ## Top-level crisp UI CanvasLayer (layer = 10, cleanly above the CharcoalOverlay at layer = 5).
 ## Single landscape anchor-adaptive layout supporting BOTH Daytime Shelter & Night Scavenging:
 ## - Top-left time ticket and day or night action ribbons
@@ -59,12 +61,14 @@ var _build_slot_manager: BuildSlotManager
 @onready var epilogue_panel: EpiloguePanel = $HudRoot/ModalsRoot/EpiloguePanel
 @onready var new_run_dialog: NewRunDialog = $HudRoot/ModalsRoot/NewRunDialog
 @onready var audio_settings_panel: AudioSettingsPanel = $HudRoot/ModalsRoot/AudioSettingsPanel
+@onready var story: StoryInterlude = $StoryInterlude
 
 
 func setup(camera: Camera3D, slot_manager: BuildSlotManager) -> void:
 	_camera = camera
 	_build_slot_manager = slot_manager
 	$HudRoot.theme = ChalkIcons.get_ui_theme()
+	story.visibility_changed.connect(func() -> void: $HudRoot.visible = not story.visible)
 	for panel in _modals_root.get_children():
 		if panel.has_node("Backdrop"):
 			panel.visibility_changed.connect(_sync_focus)
@@ -303,8 +307,7 @@ func _rebuild_slot_badges() -> void:
 
 	for cfg in _build_slot_manager.get_available_slots():
 		var sid := StringName(cfg["id"])
-		var btn: Button = ChalkIcons.make_paper_button("在此建造", true, Vector2(90.0, 30.0))
-		btn.add_theme_font_size_override("font_size", 12)
+		var btn: Button = ChalkIcons.make_paper_button("在此建造", true, Vector2(102, 36))
 		btn.pressed.connect(func() -> void: build_slot_chosen.emit(sid))
 		_slot_badges_root.add_child(btn)
 		_slot_badges[sid] = btn

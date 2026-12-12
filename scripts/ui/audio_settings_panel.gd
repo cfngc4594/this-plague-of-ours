@@ -57,8 +57,8 @@ func _sync_from_audio_manager() -> void:
 		if _pct_labels.has(bname):
 			(_pct_labels[bname] as Label).text = "%d%%" % pct_i
 	if _mute_btn != null:
-		_mute_btn.text = "静音 [M]: 开" if AudioManager.is_muted else "静音 [M]: 关"
-		var col: Color = ShelterConstants.COLOR_DANGER_RED if AudioManager.is_muted else Color(0.92, 0.91, 0.88)
+		_mute_btn.text = "静音  [M]  开" if AudioManager.is_muted else "静音  [M]  关"
+		var col: Color = ChalkIcons.DANGER if AudioManager.is_muted else ChalkIcons.TEXT
 		_mute_btn.add_theme_color_override("font_color", col)
 	_syncing_ui = false
 

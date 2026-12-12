@@ -4,30 +4,14 @@
 [ext_resource type="Script" path="res://scripts/ui/audio_settings_panel.gd" id="2_lsg7y"]
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="3_lau3c"]
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="4_c3vh8"]
+[ext_resource type="Script" path="res://scripts/ui/components/volume_slider.gd" id="slider"]
+[ext_resource type="Script" path="res://scripts/ui/components/dotted_divider.gd" id="divider"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_qe40c"]
 content_margin_left = 16.0
 content_margin_top = 14.0
 content_margin_right = 16.0
 content_margin_bottom = 14.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7bvd1"]
-content_margin_top = 4.0
-content_margin_bottom = 4.0
-bg_color = Color(0.18, 0.185, 0.2, 0.95)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_s03qg"]
-content_margin_top = 4.0
-content_margin_bottom = 4.0
-bg_color = Color(0.91, 0.5, 0.15, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_right = 2
-corner_radius_bottom_left = 2
 
 [node name="AudioSettingsPanel" type="Control" unique_id=1177238277]
 layout_mode = 3
@@ -46,8 +30,8 @@ clip_contents = true
 layout_mode = 0
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -336.0
-offset_top = 48.0
+offset_left = -364.0
+offset_top = 54.0
 offset_right = -14.0
 offset_bottom = 304.0
 theme_override_styles/panel = SubResource("StyleBoxEmpty_qe40c")
@@ -56,7 +40,7 @@ border_width = 4.5
 
 [node name="Content" type="VBoxContainer" parent="PanelBox" unique_id=1774639274]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 7
 
 [node name="Header" type="HBoxContainer" parent="PanelBox/Content" unique_id=318454759]
 layout_mode = 2
@@ -65,8 +49,7 @@ theme_override_constants/separation = 8
 [node name="Title" type="Label" parent="PanelBox/Content/Header" unique_id=104490610]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+theme_type_variation = &"CompactTitle"
 text = "音频设置"
 
 [node name="MuteButton" type="Button" parent="PanelBox/Content/Header" unique_id=974808383]
@@ -76,15 +59,18 @@ layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"DarkButton"
-text = "静音 [M]: 关"
+text = "静音  [M]  关"
 script = ExtResource("4_c3vh8")
 
-[node name="HSeparator" type="HSeparator" parent="PanelBox/Content" unique_id=373819015]
+[node name="HeaderRule" type="Control" parent="PanelBox/Content"]
+custom_minimum_size = Vector2(0, 5)
 layout_mode = 2
+mouse_filter = 2
+script = ExtResource("divider")
 
 [node name="Master" type="VBoxContainer" parent="PanelBox/Content" unique_id=948125763]
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 0
 
 [node name="TopLine" type="HBoxContainer" parent="PanelBox/Content/Master" unique_id=83005572]
 layout_mode = 2
@@ -92,31 +78,27 @@ layout_mode = 2
 [node name="Label" type="Label" parent="PanelBox/Content/Master/TopLine" unique_id=876344982]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.92, 0.91, 0.88, 1)
-text = "主音量  Master"
+theme_type_variation = &"Body"
+text = "主音量"
 
 [node name="Percentage" type="Label" parent="PanelBox/Content/Master/TopLine" unique_id=481672867]
 custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+theme_type_variation = &"Numerals"
 text = "85%"
 horizontal_alignment = 2
 
 [node name="MasterSlider" type="HSlider" parent="PanelBox/Content/Master" unique_id=377328992]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 18)
+custom_minimum_size = Vector2(260, 22)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_styles/slider = SubResource("StyleBoxFlat_7bvd1")
-theme_override_styles/grabber_area = SubResource("StyleBoxFlat_s03qg")
-theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_s03qg")
+script = ExtResource("slider")
 
 [node name="SFX" type="VBoxContainer" parent="PanelBox/Content" unique_id=2038252948]
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 0
 
 [node name="TopLine" type="HBoxContainer" parent="PanelBox/Content/SFX" unique_id=1139724559]
 layout_mode = 2
@@ -124,31 +106,27 @@ layout_mode = 2
 [node name="Label" type="Label" parent="PanelBox/Content/SFX/TopLine" unique_id=1709656090]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.92, 0.91, 0.88, 1)
+theme_type_variation = &"Body"
 text = "动作音效"
 
 [node name="Percentage" type="Label" parent="PanelBox/Content/SFX/TopLine" unique_id=1175770263]
 custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+theme_type_variation = &"Numerals"
 text = "85%"
 horizontal_alignment = 2
 
 [node name="SFXSlider" type="HSlider" parent="PanelBox/Content/SFX" unique_id=43700064]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 18)
+custom_minimum_size = Vector2(260, 22)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_styles/slider = SubResource("StyleBoxFlat_7bvd1")
-theme_override_styles/grabber_area = SubResource("StyleBoxFlat_s03qg")
-theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_s03qg")
+script = ExtResource("slider")
 
 [node name="Ambience" type="VBoxContainer" parent="PanelBox/Content" unique_id=1782840443]
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 0
 
 [node name="TopLine" type="HBoxContainer" parent="PanelBox/Content/Ambience" unique_id=1596385689]
 layout_mode = 2
@@ -156,31 +134,27 @@ layout_mode = 2
 [node name="Label" type="Label" parent="PanelBox/Content/Ambience/TopLine" unique_id=461367229]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.92, 0.91, 0.88, 1)
-text = "环境氛围  Ambience"
+theme_type_variation = &"Body"
+text = "环境声"
 
 [node name="Percentage" type="Label" parent="PanelBox/Content/Ambience/TopLine" unique_id=1545076079]
 custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+theme_type_variation = &"Numerals"
 text = "85%"
 horizontal_alignment = 2
 
 [node name="AmbienceSlider" type="HSlider" parent="PanelBox/Content/Ambience" unique_id=999384840]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 18)
+custom_minimum_size = Vector2(260, 22)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_styles/slider = SubResource("StyleBoxFlat_7bvd1")
-theme_override_styles/grabber_area = SubResource("StyleBoxFlat_s03qg")
-theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_s03qg")
+script = ExtResource("slider")
 
 [node name="Music" type="VBoxContainer" parent="PanelBox/Content" unique_id=1698189990]
 layout_mode = 2
-theme_override_constants/separation = 2
+theme_override_constants/separation = 0
 
 [node name="TopLine" type="HBoxContainer" parent="PanelBox/Content/Music" unique_id=745404172]
 layout_mode = 2
@@ -188,36 +162,37 @@ layout_mode = 2
 [node name="Label" type="Label" parent="PanelBox/Content/Music/TopLine" unique_id=1605559645]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.92, 0.91, 0.88, 1)
-text = "背景音乐  Music"
+theme_type_variation = &"Body"
+text = "背景音乐"
 
 [node name="Percentage" type="Label" parent="PanelBox/Content/Music/TopLine" unique_id=800845975]
 custom_minimum_size = Vector2(40, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+theme_type_variation = &"Numerals"
 text = "85%"
 horizontal_alignment = 2
 
 [node name="MusicSlider" type="HSlider" parent="PanelBox/Content/Music" unique_id=1010921242]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 18)
+custom_minimum_size = Vector2(260, 22)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_styles/slider = SubResource("StyleBoxFlat_7bvd1")
-theme_override_styles/grabber_area = SubResource("StyleBoxFlat_s03qg")
-theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_s03qg")
+script = ExtResource("slider")
 
 [node name="WebHintLabel" type="Label" parent="PanelBox/Content" unique_id=214491894]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
-theme_override_colors/font_color = Color(0.76, 0.78, 0.8, 0.9)
-text = "浏览器提示：点击任意位置后自动淡入环境音"
+theme_type_variation = &"Caption"
+text = "网页版点击画面或按键后，环境音会逐渐响起。"
 autowrap_mode = 3
+
+[node name="FooterRule" type="Control" parent="PanelBox/Content"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("divider")
 
 [node name="Footer" type="HBoxContainer" parent="PanelBox/Content" unique_id=1374467824]
 layout_mode = 2
@@ -226,21 +201,25 @@ alignment = 2
 
 [node name="TestButton" type="Button" parent="PanelBox/Content/Footer" unique_id=1455988073]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 26)
+custom_minimum_size = Vector2(124, 36)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_type_variation = &"DarkButton"
+theme_type_variation = &"UtilityButton"
 text = "试听提示音"
 script = ExtResource("4_c3vh8")
 
+[node name="Gap" type="Control" parent="PanelBox/Content/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
 [node name="CloseButton" type="Button" parent="PanelBox/Content/Footer" unique_id=1774224036]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(72, 26)
+custom_minimum_size = Vector2(106, 36)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"PaperButton"
-theme_override_font_sizes/font_size = 12
 text = "关闭"
 script = ExtResource("4_c3vh8")

@@ -35,6 +35,8 @@ func _run() -> void:
 	_check_session_without_world()
 	_boot()
 	_check_structure()
+	_check_shared_theme()
+	_check_radio_and_visitors()
 	_check_controls()
 	_check_item_rows()
 	_check_departure()
@@ -86,6 +88,8 @@ func _boot(move_authored_nodes := false) -> void:
 		shelter.get_node("ArrivalPoints/ReturningHelper").position = Vector3(-6.8, 3.2, 0.2)
 	add_child(_main)
 	_hud = _main.shelter_hud
+	if not move_authored_nodes:
+		_hud.story.skip()
 	GameState.night_raid_roll_override = 1.0
 
 
@@ -181,6 +185,69 @@ func _check_registry() -> void:
 	_check(belongs, "Registered agents and objects all belong to the current area")
 
 
+func _check_shared_theme() -> void:
+	var strip := _hud._day_top_bar.get_node("TimeStrip")
+	var unit: Label = strip.get_node("Date/Unit")
+	var number: Label = strip.get_node("Date/DayNumber")
+	var full_size := number.get_theme_font_size("font_size")
+	strip.apply_time(132, 425, 1.0, false)
+	_check(number.text == "132" and unit.text == "天" and number.get_theme_font("font") != unit.get_theme_font("font"),
+		"Only the digits on the time ticket use compressed type")
+	_check(number.get_theme_font_size("font_size") < full_size and strip.get_node("Clock").text == "07:05",
+		"Three-digit dates free up space without changing the clock")
+	GameState.emit_time_update()
+	_check(number.get_theme_font_size("font_size") == full_size, "Short dates return to full size")
+	var theme := ChalkIcons.get_ui_theme()
+	var title: Label = _hud.radio_panel.get_node("%Title")
+	_check(title.get_theme_font("font") == theme.get_font("font", "Headline") and
+		title.get_theme_font_size("font_size") > theme.get_font_size("font_size", "Body"),
+		"Panel titles inherit the same typeface as other headings")
+	var readable := true
+	for widget in _hud.find_children("*", "Control", true, false):
+		if widget is Label or widget is Button:
+			readable = readable and widget.get_theme_font_size("font_size") >= 14
+	_check(readable, "Authored HUD labels and controls meet the caption size minimum")
+
+
+func _check_radio_and_visitors() -> void:
+	var panel := _hud.radio_panel
+	var data := WeatherSystem.generate_radio_broadcast(GameState.run_state)
+	panel.open_with_broadcast(data)
+	var weather := panel.get_node("%Weather")
+	var subject: Label = weather.get_node("%Subject")
+	_check(weather.get_node("%Frequency").text == "FM 88.4" and
+		weather.get_node("%Channel").text + " · " + subject.text == data.weather_title and
+		weather.get_node("%Body").text == data.weather_body, "Two-column radio keeps the complete bulletin")
+	var alert := data.duplicate()
+	alert.weather_alert = true
+	alert.day = 12
+	alert.war_title = "战后重建短波 · 测试"
+	panel.open_with_broadcast(alert)
+	_check(panel.get_node("%DateStamp").text == "第 12 天" and subject.get_theme_color("font_color") == ChalkIcons.COLD
+		and panel.get_node("%News").get_node("%Channel").text == "战后重建短波", "Date, weather alert and station update together")
+	panel.open_with_broadcast(data)
+	_check(not subject.has_theme_color_override("font_color"), "Cold ink clears on an ordinary broadcast")
+	panel.close_panel()
+
+	var visitor := _hud.visitor_event_panel
+	visitor.open_for_event("neighbor_haul_help")
+	var choices := visitor.get_node("%DynamicBox").get_child(-1)
+	var other: Button = choices.get_child(1)
+	other.button_pressed = true
+	other.pressed.emit()
+	_check(visitor._chosen_helper_id == GameState.run_state.get_alive_survivor_ids()[1]
+		and not choices.get_child(0).button_pressed, "Picking a helper updates the selection without replacing the row")
+	visitor.close_panel()
+	var previous := GameState.run_state.visitor_state
+	GameState.run_state.visitor_state = {"gift_payload": {"source_event_id": "neighbor_elder_food", "items": {"wood": 2}}}
+	visitor.open_for_event("delayed_gift")
+	_check(visitor.get_node("%PortraitRect").texture == ModelLibrary.get_portrait_texture(&"neighbor_elder_food"),
+		"A return visit shows the original neighbor's portrait")
+	visitor.close_panel()
+	GameState.run_state.visitor_state = previous
+	_check(GameState.is_clock_running(), "Closing repeated broadcasts and visits leaves no pause")
+
+
 func _check_controls() -> void:
 	var day := _hud._day_top_bar
 	day.get_node("TimeStrip/SpeedRow/Fast").pressed.emit()
@@ -234,6 +301,7 @@ func _check_controls() -> void:
 	_main.shelter_camera.focus_on_node(GameState.get_selected_survivor())
 	_remember()
 	_main.start_new_run()
+	_hud.story.skip()
 	_check(not _main.shelter_camera.is_focusing() and not GameState.is_placement_mode
 		and _hud._slot_badges_root.get_child_count() == 0, "Restart clears old focus and slot hit targets synchronously")
 	var slot := &"slot_g_left"
@@ -326,6 +394,8 @@ func _check_departure() -> void:
 	_check(GameState.run_state.day == 2 and panel._stage == OvernightPanel.Stage.MORNING
 		and SaveManager.has_save(_save), "Dawn signal settles once into the active slot")
 	panel.get_node("%ConfirmButton").pressed.emit()
+	_check(_hud.story.is_panel_open() and not GameState.is_clock_running(), "Dawn holds the clock until the transition ends")
+	_hud.story.skip()
 	_check(not GameState.is_modal_open() and GameState.is_clock_running(), "Morning resume unblocks input")
 	_check_registry()
 

@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/overnight/city_map.tscn" id="city_map"]
 [ext_resource type="PackedScene" path="res://scenes/ui/overnight/packing.tscn" id="packing"]
 [ext_resource type="PackedScene" path="res://scenes/ui/overnight/morning_report.tscn" id="morning_report"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/date_stamp.tscn" id="stamp"]
+[ext_resource type="Script" path="res://scripts/ui/components/dotted_divider.gd" id="divider"]
 [ext_resource type="Script" path="res://scripts/ui/components/modal_shell.gd" id="shell"]
 [ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="1_nmqi6"]
 [ext_resource type="Script" path="res://scripts/ui/overnight_panel.gd" id="2_74d3q"]
@@ -69,23 +71,34 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Center/ModalShell/Card/Content" unique_id=1989629928]
+[node name="Header" type="HBoxContainer" parent="Center/ModalShell/Card/Content"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/ModalShell/Card/Content/Header" unique_id=1989629928]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"Headline"
-theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+size_flags_horizontal = 3
+theme_type_variation = &"PanelTitle"
 autowrap_mode = 3
+text = "过夜安排"
+
+[node name="DateStamp" parent="Center/ModalShell/Card/Content/Header" instance=ExtResource("stamp")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
 
 [node name="SubtitleLabel" type="Label" parent="Center/ModalShell/Card/Content" unique_id=99885075]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.8, 0.79, 0.76, 1)
+theme_type_variation = &"Body"
 autowrap_mode = 3
 
-[node name="Divider" type="HSeparator" parent="Center/ModalShell/Card/Content" unique_id=492390607]
+[node name="Divider" type="Control" parent="Center/ModalShell/Card/Content" unique_id=492390607]
+custom_minimum_size = Vector2(0, 5)
 layout_mode = 2
+mouse_filter = 2
+script = ExtResource("divider")
 
 [node name="ContentRoot" type="VBoxContainer" parent="Center/ModalShell/Card/Content" unique_id=1823974870]
 unique_name_in_owner = true

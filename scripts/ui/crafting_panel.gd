@@ -107,18 +107,7 @@ func _rebuild_recipe_grid() -> void:
 		if cat_recipes.is_empty():
 			continue
 
-		var cat_lbl := Label.new()
-		cat_lbl.text = cat["label"]
-		cat_lbl.add_theme_font_size_override("font_size", 14)
-		cat_lbl.add_theme_color_override("font_color", Color(0.84, 0.83, 0.80))
-		_cat_vbox.add_child(cat_lbl)
-
-		var row := HFlowContainer.new()
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_theme_constant_override("h_separation", 8)
-		row.add_theme_constant_override("v_separation", 8)
-		_cat_vbox.add_child(row)
-
+		var row := ItemTile.add_group(_cat_vbox, cat["label"])
 		for r in cat_recipes:
 			var rid: StringName = r["id"]
 			var affordable: bool = GameState.run_state != null and GameState.run_state.has_items(r["ingredients"])
@@ -149,12 +138,12 @@ func _refresh_detail() -> void:
 	_recipe_title_lbl.text = r["name"]
 	if is_facility:
 		var built_n: int = GameState.run_state.count_facilities(r["facility_type"])
-		_owned_lbl.text = "庇护所已建: %d" % built_n
+		_owned_lbl.text = "庇护所  ·  已建 %d" % built_n
 	else:
 		var out: Dictionary = r.get("output", {})
 		var first_key: StringName = StringName(out.keys()[0]) if not out.is_empty() else &""
 		var owned_n: int = GameState.run_state.get_item_count(first_key) if first_key != &"" else 0
-		_owned_lbl.text = "当前库存: %d" % owned_n
+		_owned_lbl.text = "公共仓库  ·  库存 %d" % owned_n
 
 	_large_icon.set_icon(r["icon"])
 	_desc_lbl.text = r["description"]
@@ -162,10 +151,10 @@ func _refresh_detail() -> void:
 	# Toggle & update batch selector strictly for non-facility recipes
 	_batch_row.visible = not is_facility
 	if not is_facility:
-		_qty_value_lbl.text = "x%d" % _selected_quantity
+		_qty_value_lbl.text = "×%d" % _selected_quantity
 		_qty_minus_btn.disabled = (_selected_quantity <= 1)
 		_qty_plus_btn.disabled = (_selected_quantity >= maxi(_max_craftable, 1))
-		_qty_max_lbl.text = "（当前材料最多可做 %d 份）" % _max_craftable
+		_qty_max_lbl.text = "最多可做 %d 份" % _max_craftable
 
 	# Result note & duration dynamically scaled by batch quantity
 	if is_facility or _selected_quantity <= 1:
@@ -175,7 +164,7 @@ func _refresh_detail() -> void:
 		var out: Dictionary = r.get("output", {})
 		var out_parts: Array[String] = []
 		for ok in out.keys():
-			out_parts.append("%s x%d" % [ItemDatabase.get_item_name(StringName(ok)), int(out[ok]) * _selected_quantity])
+			out_parts.append("%s ×%d" % [ItemDatabase.get_item_name(StringName(ok)), int(out[ok]) * _selected_quantity])
 		_result_note_lbl.text = "连续制作 %d 份，完成后一次性入库：%s" % [_selected_quantity, "、".join(out_parts)]
 		var base_h_str: String = String(r.get("display_hours", "0.5 h")).replace(" h", "")
 		var total_h: float = float(base_h_str) * float(_selected_quantity)
@@ -198,7 +187,7 @@ func _refresh_detail() -> void:
 		quantity.text = "%d/%d" % [have, need]
 		if have < need:
 			can_afford = false
-			quantity.add_theme_color_override("font_color", Color("ff8372"))
+			quantity.add_theme_color_override("font_color", ChalkIcons.DANGER)
 
 	if not can_afford or _max_craftable <= 0:
 		_make_btn.disabled = true
@@ -208,7 +197,7 @@ func _refresh_detail() -> void:
 		_make_btn.text = "无可用地板空槽"
 	else:
 		_make_btn.disabled = false
-		var q_tag: String = " x%d" % _selected_quantity if (not is_facility and _selected_quantity > 1) else ""
+		var q_tag: String = " ×%d" % _selected_quantity if (not is_facility and _selected_quantity > 1) else ""
 		if _station_type == &"stove":
 			_make_btn.text = "烹饪%s" % q_tag
 		elif is_facility:

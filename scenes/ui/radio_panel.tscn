@@ -7,13 +7,18 @@
 [ext_resource type="Script" path="res://scripts/ui/components/radio_dial.gd" id="4_7prdu"]
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="5_xuhdl"]
 
+[ext_resource type="PackedScene" path="res://scenes/ui/components/date_stamp.tscn" id="stamp"]
+[ext_resource type="PackedScene" path="res://scenes/ui/components/radio_channel.tscn" id="channel"]
+[ext_resource type="Script" path="res://scripts/ui/components/item_icon.gd" id="icon"]
+[ext_resource type="Script" path="res://scripts/ui/components/dotted_divider.gd" id="divider"]
+
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hkos8"]
 content_margin_left = 24.0
 content_margin_top = 18.0
 content_margin_right = 24.0
 content_margin_bottom = 18.0
 
-[node name="RadioPanel" type="Control" unique_id=742943058 node_paths=PackedStringArray("transient_lists")]
+[node name="RadioPanel" type="Control" unique_id=742943058]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -22,7 +27,6 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("1_yvw8q")
 script = ExtResource("2_i8e0w")
-transient_lists = [NodePath("Center/ModalShell/Card/Content/Scroll/ChannelsBox")]
 
 [node name="Backdrop" type="ColorRect" parent="." unique_id=600217740]
 layout_mode = 1
@@ -67,13 +71,28 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Center/ModalShell/Card/Content" unique_id=1264055687]
+[node name="Heading" type="HBoxContainer" parent="Center/ModalShell/Card/Content"]
+layout_mode = 2
+
+[node name="RadioIcon" type="Control" parent="Center/ModalShell/Card/Content/Heading"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 40)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("icon")
+radius = 16.0
+preview_icon = &"radio"
+
+[node name="Title" type="Label" parent="Center/ModalShell/Card/Content/Heading" unique_id=1264055687]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"Headline"
-theme_override_font_sizes/font_size = 21
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+size_flags_horizontal = 3
+theme_type_variation = &"PanelTitle"
 text = "战时短波广播"
+
+[node name="DateStamp" parent="Center/ModalShell/Card/Content/Heading" instance=ExtResource("stamp")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="Dial" type="Control" parent="Center/ModalShell/Card/Content" unique_id=1968980741]
 custom_minimum_size = Vector2(0, 40)
@@ -81,6 +100,7 @@ layout_mode = 2
 script = ExtResource("4_7prdu")
 
 [node name="Scroll" type="ScrollContainer" parent="Center/ModalShell/Card/Content" unique_id=2011075138]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -90,7 +110,29 @@ horizontal_scroll_mode = 0
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
+theme_override_constants/separation = 13
+
+[node name="Weather" parent="Center/ModalShell/Card/Content/Scroll/ChannelsBox" instance=ExtResource("channel")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Separator" type="Control" parent="Center/ModalShell/Card/Content/Scroll/ChannelsBox"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+script = ExtResource("divider")
+
+[node name="Market" parent="Center/ModalShell/Card/Content/Scroll/ChannelsBox" instance=ExtResource("channel")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Separator2" type="Control" parent="Center/ModalShell/Card/Content/Scroll/ChannelsBox"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+script = ExtResource("divider")
+
+[node name="News" parent="Center/ModalShell/Card/Content/Scroll/ChannelsBox" instance=ExtResource("channel")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="Actions" type="HBoxContainer" parent="Center/ModalShell" unique_id=1525608796]
 layout_mode = 2

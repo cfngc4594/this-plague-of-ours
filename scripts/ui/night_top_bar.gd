@@ -22,7 +22,8 @@ func setup() -> void:
 
 func show_location(location_id: StringName) -> void:
 	var location := ScavengeLocationDatabase.get_location(location_id)
-	$Location.text = "地点：%s" % location.get("name", "拾荒地点")
+	$Location.text = "地点  %s" % location.get("name", "拾荒地点")
+	$Location.reset_size()
 	_on_backpack_or_weapon_changed()
 
 

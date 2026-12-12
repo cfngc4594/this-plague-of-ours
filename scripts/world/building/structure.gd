@@ -49,7 +49,7 @@ func _build_outer_shell_and_roof(parent: Node3D) -> void:
 	var attic_inst: Node3D = ModelLibrary.instantiate_model(
 		ShelterBuilder.GLB_ATTIC_ROOF,
 		false,
-		{"Window_Glass": Color(0.66, 0.72, 0.78, 0.55)},
+		{"Window_Glass": Color(0.66, 0.72, 0.78, 0.55), "Snow_Dust": Color(0.38, 0.41, 0.45)},
 		true,
 		0.55
 	)

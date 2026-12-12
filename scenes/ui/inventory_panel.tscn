@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="3_tdvod"]
 [ext_resource type="Script" path="res://scripts/ui/components/item_icon.gd" id="4_4tgr1"]
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="5_wmmu1"]
+[ext_resource type="Script" path="res://scripts/ui/components/dotted_divider.gd" id="divider"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_7yjab"]
 content_margin_left = 20.0
@@ -56,13 +57,24 @@ theme_override_constants/separation = 10
 script = ExtResource("shell")
 margins = Vector2(72, 56)
 min_extent = Vector2(700, 450)
-max_extent = Vector2(940, 570)
+max_extent = Vector2(1012, 638)
 
-[node name="Header" type="Label" parent="Center/ModalShell" unique_id=183505616]
+[node name="Heading" type="HBoxContainer" parent="Center/ModalShell"]
 layout_mode = 2
-theme_type_variation = &"Headline"
-theme_override_font_sizes/font_size = 26
-theme_override_colors/font_color = Color(0.96, 0.95, 0.92, 1)
+
+[node name="HeadingIcon" type="Control" parent="Center/ModalShell/Heading"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 40)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("4_4tgr1")
+radius = 16.0
+preview_icon = &"box"
+
+[node name="Header" type="Label" parent="Center/ModalShell/Heading" unique_id=183505616]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"PanelTitle"
 text = "公共仓库"
 
 [node name="Split" type="HBoxContainer" parent="Center/ModalShell" unique_id=1564780665]
@@ -76,7 +88,6 @@ clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-size_flags_stretch_ratio = 1.15
 theme_override_styles/panel = SubResource("StyleBoxEmpty_7yjab")
 script = ExtResource("3_tdvod")
 
@@ -88,8 +99,7 @@ theme_override_constants/separation = 8
 
 [node name="StockHeading" type="Label" parent="Center/ModalShell/Split/LeftCard/LeftColumn" unique_id=349857289]
 layout_mode = 2
-theme_override_font_sizes/font_size = 16
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+theme_type_variation = &"SectionTitle"
 text = "物资清单"
 
 [node name="Scroll" type="ScrollContainer" parent="Center/ModalShell/Split/LeftCard/LeftColumn" unique_id=1535043428]
@@ -102,13 +112,12 @@ horizontal_scroll_mode = 0
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
+theme_override_constants/separation = 4
 
 [node name="DetailsColumn" type="VBoxContainer" parent="Center/ModalShell/Split" unique_id=1069130416]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-size_flags_stretch_ratio = 0.92
 theme_override_constants/separation = 12
 
 [node name="RightCard" type="PanelContainer" parent="Center/ModalShell/Split/DetailsColumn" unique_id=575627603]
@@ -133,16 +142,13 @@ theme_override_constants/separation = 10
 [node name="DetailTitle" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=814223202]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"Headline"
-theme_override_font_sizes/font_size = 21
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+theme_type_variation = &"CompactTitle"
 autowrap_mode = 3
 
 [node name="DetailCount" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=534071206]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.75, 0.74, 0.72, 1)
+theme_type_variation = &"Caption"
 
 [node name="TopInfo" type="HBoxContainer" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=119333890]
 layout_mode = 2
@@ -150,27 +156,29 @@ theme_override_constants/separation = 14
 
 [node name="DetailIcon" type="Control" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn/TopInfo" unique_id=747936723]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(72, 72)
+custom_minimum_size = Vector2(102, 98)
 layout_mode = 2
 script = ExtResource("4_4tgr1")
-radius = 22.0
+radius = 33.0
 brackets = true
+size_flags_vertical = 4
 
 [node name="DetailDescription" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn/TopInfo" unique_id=2127000255]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"Body"
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.9, 0.89, 0.86, 1)
 autowrap_mode = 3
 
-[node name="Divider" type="HSeparator" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=202856426]
+[node name="Divider" type="Control" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=202856426]
+custom_minimum_size = Vector2(0, 10)
 layout_mode = 2
+mouse_filter = 2
+script = ExtResource("divider")
 
 [node name="TargetHeading" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=2082909718]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.78, 0.77, 0.74, 1)
+theme_type_variation = &"Headline"
 text = "选择使用者"
 
 [node name="SurvivorButtonRow" type="HFlowContainer" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=206522953]
@@ -182,26 +190,24 @@ theme_override_constants/v_separation = 6
 [node name="SurvivorStatusLabel" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=679651490]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.86, 0.85, 0.82, 1)
+theme_type_variation = &"Body"
 autowrap_mode = 3
 
 [node name="FeedbackLabel" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=2001147469]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+theme_type_variation = &"Caption"
 autowrap_mode = 3
 
 [node name="Actions" type="HBoxContainer" parent="Center/ModalShell/Split/DetailsColumn" unique_id=2142925653]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 18
+theme_override_constants/separation = 22
 alignment = 1
 
 [node name="ExitButton" type="Button" parent="Center/ModalShell/Split/DetailsColumn/Actions" unique_id=784606190]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(138, 38)
+custom_minimum_size = Vector2(146, 38)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -211,7 +217,7 @@ script = ExtResource("5_wmmu1")
 
 [node name="UseButton" type="Button" parent="Center/ModalShell/Split/DetailsColumn/Actions" unique_id=61705794]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 38)
+custom_minimum_size = Vector2(188, 38)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2

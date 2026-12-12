@@ -2,98 +2,6 @@
 
 [ext_resource type="FontFile" path="res://assets/fonts/NotoSansSC-Regular-Subset.otf" id="1_fbv8b"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gjj5k"]
-content_margin_left = 14.0
-content_margin_top = 6.0
-content_margin_right = 14.0
-content_margin_bottom = 6.0
-bg_color = Color(0.32, 0.32, 0.31, 0.72)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.22, 0.22, 0.22, 0.65)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ivxye"]
-content_margin_left = 14.0
-content_margin_top = 6.0
-content_margin_right = 14.0
-content_margin_bottom = 6.0
-bg_color = Color(0.98, 0.97, 0.93, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.91, 0.5, 0.15, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ykb1f"]
-content_margin_left = 14.0
-content_margin_top = 6.0
-content_margin_right = 14.0
-content_margin_bottom = 6.0
-bg_color = Color(0.89, 0.88, 0.84, 0.98)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.18, 0.17, 0.16, 0.65)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pol0v"]
-content_margin_left = 8.0
-content_margin_top = 4.0
-content_margin_right = 8.0
-content_margin_bottom = 4.0
-bg_color = Color(0.08, 0.08, 0.09, 0.55)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.35, 0.35, 0.35, 0.25)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hvja3"]
-content_margin_left = 8.0
-content_margin_top = 4.0
-content_margin_right = 8.0
-content_margin_bottom = 4.0
-bg_color = Color(0.2, 0.205, 0.22, 0.96)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.91, 0.5, 0.15, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hmb2j"]
-content_margin_left = 8.0
-content_margin_top = 4.0
-content_margin_right = 8.0
-content_margin_bottom = 4.0
-bg_color = Color(0.1, 0.105, 0.115, 0.9)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.76, 0.75, 0.72, 0.42)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ClockSpeed"]
-content_margin_left = 4.0
-content_margin_right = 4.0
-bg_color = Color(0.76, 0.74, 0.70, 0.85)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.25, 0.24, 0.23, 0.55)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_CurrentSpeed"]
-content_margin_left = 4.0
-content_margin_right = 4.0
-bg_color = Color(0.14, 0.14, 0.15, 0.95)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.91, 0.5, 0.15, 1)
-
 [sub_resource type="FontVariation" id="Headline"]
 base_font = ExtResource("1_fbv8b")
 variation_embolden = 0.72
@@ -104,55 +12,173 @@ base_font = ExtResource("1_fbv8b")
 variation_embolden = 0.9
 variation_transform = Transform2D(0.88, 0, 0, 1, 0, 0)
 
+[sub_resource type="StyleBoxFlat" id="Paper"]
+content_margin_left = 15.0
+content_margin_top = 6.0
+content_margin_right = 15.0
+content_margin_bottom = 6.0
+bg_color = Color(0.898039, 0.87451, 0.811765, 1)
+
+[sub_resource type="StyleBoxFlat" id="Amber"]
+content_margin_left = 15.0
+content_margin_top = 6.0
+content_margin_right = 15.0
+content_margin_bottom = 6.0
+bg_color = Color(0.945098, 0.67451, 0.403922, 1)
+
+[sub_resource type="StyleBoxFlat" id="Dark"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.0862745, 0.0862745, 0.0901961, 1)
+
+[sub_resource type="StyleBoxFlat" id="Hover"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.286275, 0.219608, 0.164706, 1)
+
+[sub_resource type="StyleBoxFlat" id="Disabled"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.223529, 0.215686, 0.207843, 1)
+
+[sub_resource type="StyleBoxFlat" id="Focus"]
+draw_center = false
+border_width_bottom = 2
+border_color = Color(0.945098, 0.67451, 0.403922, 1)
+expand_margin_bottom = 1.0
+
+[sub_resource type="StyleBoxEmpty" id="Clear"]
+content_margin_left = 3.0
+content_margin_right = 3.0
+
+[sub_resource type="StyleBoxFlat" id="Stamp"]
+content_margin_left = 3.0
+content_margin_right = 3.0
+bg_color = Color(0.145098, 0.137255, 0.141176, 1)
+
+[sub_resource type="StyleBoxLine" id="Divider"]
+color = Color(0.788235, 0.760784, 0.709804, 0.321569)
+thickness = 1
+
+[sub_resource type="StyleBoxFlat" id="ScrollTrack"]
+bg_color = Color(0.0627451, 0.0588235, 0.054902, 0.588235)
+content_margin_left = 5.0
+content_margin_top = 5.0
+content_margin_right = 5.0
+content_margin_bottom = 5.0
+
+[sub_resource type="StyleBoxFlat" id="ScrollThumb"]
+bg_color = Color(0.654902, 0.611765, 0.541176, 1)
+
+[sub_resource type="StyleBoxFlat" id="Progress"]
+bg_color = Color(0.831373, 0.760784, 0.631373, 1)
+
 [resource]
+default_font = ExtResource("1_fbv8b")
+default_font_size = 16
+Label/colors/font_color = Color(0.87451, 0.85098, 0.807843, 1)
+Body/base_type = &"Label"
+Body/constants/line_spacing = 3
+Body/font_sizes/font_size = 16
+Caption/base_type = &"Label"
+Caption/colors/font_color = Color(0.788235, 0.760784, 0.709804, 1)
+Caption/font_sizes/font_size = 14
+MarginNote/base_type = &"Caption"
+MarginNote/colors/font_color = Color(0.957, 0.929, 0.871, 1)
+MarginNote/styles/normal = SubResource("Dark")
+ActionNote/base_type = &"MarginNote"
+ActionNote/font_sizes/font_size = 16
+StationLabel/base_type = &"Caption"
+StationLabel/fonts/font = SubResource("Headline")
 Headline/base_type = &"Label"
 Headline/fonts/font = SubResource("Headline")
+Headline/colors/font_color = Color(0.956863, 0.929412, 0.870588, 1)
+Headline/font_sizes/font_size = 16
+SectionTitle/base_type = &"Headline"
+SectionTitle/font_sizes/font_size = 18
+CompactTitle/base_type = &"Headline"
+CompactTitle/font_sizes/font_size = 22
+PanelTitle/base_type = &"Headline"
+PanelTitle/font_sizes/font_size = 26
+StoryTitle/base_type = &"Headline"
+StoryTitle/font_sizes/font_size = 44
 Numerals/base_type = &"Label"
 Numerals/fonts/font = SubResource("Numerals")
-PaperButton/fonts/font = SubResource("Headline")
-AccentButton/fonts/font = SubResource("Headline")
-default_font = ExtResource("1_fbv8b")
+Numerals/colors/font_color = Color(0.956863, 0.929412, 0.870588, 1)
+Numerals/font_sizes/font_size = 18
+SmallNumerals/base_type = &"Numerals"
+SmallNumerals/font_sizes/font_size = 14
+ClockNumerals/base_type = &"Numerals"
+ClockNumerals/font_sizes/font_size = 26
+DialNumerals/base_type = &"Numerals"
+DialNumerals/font_sizes/font_size = 22
+DialNumerals/colors/font_color = Color(0.890196, 0.752941, 0.596078, 1)
+Button/colors/font_color = Color(0.956863, 0.929412, 0.870588, 1)
+Button/colors/font_hover_color = Color(1, 0.796078, 0.580392, 1)
+Button/colors/font_disabled_color = Color(0.713725, 0.686275, 0.639216, 1)
+Button/colors/font_pressed_color = Color(0.956863, 0.929412, 0.870588, 1)
+Button/styles/focus = SubResource("Focus")
+Button/styles/normal = SubResource("Dark")
+Button/styles/hover = SubResource("Hover")
+Button/styles/pressed = SubResource("Dark")
+Button/styles/disabled = SubResource("Disabled")
 UtilityButton/base_type = &"Button"
 UtilityButton/fonts/font = SubResource("Headline")
-UtilityButton/colors/font_color = Color(0.95, 0.93, 0.87, 1)
-UtilityButton/colors/font_hover_color = Color(1, 0.76, 0.5, 1)
-UtilityButton/styles/normal = SubResource("StyleBoxFlat_hmb2j")
-AccentButton/base_type = &"Button"
-AccentButton/colors/font_color = Color(0.14, 0.10, 0.07, 1)
-AccentButton/colors/font_disabled_color = Color(0.82, 0.8, 0.77, 0.82)
-AccentButton/colors/font_hover_color = Color(0.02, 0.02, 0.03, 1)
-AccentButton/font_sizes/font_size = 15
-AccentButton/styles/disabled = SubResource("StyleBoxFlat_gjj5k")
-AccentButton/styles/hover = SubResource("StyleBoxFlat_ivxye")
-AccentButton/styles/normal = SubResource("StyleBoxFlat_ykb1f")
-AccentButton/styles/pressed = SubResource("StyleBoxFlat_ivxye")
+UtilityButton/font_sizes/font_size = 16
+UtilityButton/styles/normal = SubResource("Dark")
+UtilityButton/styles/hover = SubResource("Hover")
+UtilityButton/styles/pressed = SubResource("Dark")
 DarkButton/base_type = &"Button"
-DarkButton/colors/font_color = Color(0.92, 0.91, 0.88, 1)
-DarkButton/colors/font_disabled_color = Color(0.5, 0.5, 0.49, 0.65)
-DarkButton/colors/font_hover_color = Color(1, 0.98, 0.92, 1)
-DarkButton/font_sizes/font_size = 12
-DarkButton/styles/disabled = SubResource("StyleBoxFlat_pol0v")
-DarkButton/styles/hover = SubResource("StyleBoxFlat_hvja3")
-DarkButton/styles/normal = SubResource("StyleBoxFlat_hmb2j")
-DarkButton/styles/pressed = SubResource("StyleBoxFlat_hvja3")
+DarkButton/colors/font_pressed_color = Color(0.137255, 0.121569, 0.105882, 1)
+DarkButton/colors/font_hover_pressed_color = Color(0.137255, 0.121569, 0.105882, 1)
+DarkButton/font_sizes/font_size = 14
+DarkButton/styles/normal = SubResource("Dark")
+DarkButton/styles/hover = SubResource("Hover")
+DarkButton/styles/pressed = SubResource("Amber")
 PaperButton/base_type = &"Button"
-PaperButton/colors/font_color = Color(0.08, 0.08, 0.09, 1)
-PaperButton/colors/font_disabled_color = Color(0.82, 0.8, 0.77, 0.82)
-PaperButton/colors/font_hover_color = Color(0.02, 0.02, 0.03, 1)
-PaperButton/font_sizes/font_size = 15
-PaperButton/styles/disabled = SubResource("StyleBoxFlat_gjj5k")
-PaperButton/styles/hover = SubResource("StyleBoxFlat_ivxye")
-PaperButton/styles/normal = SubResource("StyleBoxFlat_ykb1f")
-PaperButton/styles/pressed = SubResource("StyleBoxFlat_ivxye")
+PaperButton/fonts/font = SubResource("Headline")
+PaperButton/font_sizes/font_size = 16
+PaperButton/colors/font_color = Color(0.137255, 0.121569, 0.105882, 1)
+PaperButton/colors/font_hover_color = Color(0.0627451, 0.0588235, 0.0509804, 1)
+PaperButton/colors/font_pressed_color = Color(0.137255, 0.121569, 0.105882, 1)
+PaperButton/colors/font_hover_pressed_color = Color(0.137255, 0.121569, 0.105882, 1)
+PaperButton/styles/normal = SubResource("Paper")
+PaperButton/styles/hover = SubResource("Paper")
+PaperButton/styles/pressed = SubResource("Paper")
+AccentButton/base_type = &"PaperButton"
+AccentButton/styles/normal = SubResource("Amber")
+AccentButton/styles/hover = SubResource("Amber")
+AccentButton/styles/pressed = SubResource("Amber")
 ClockSpeed/base_type = &"Button"
-ClockSpeed/font_sizes/font_size = 11
-ClockSpeed/colors/font_color = Color(0.14, 0.14, 0.15, 1)
-ClockSpeed/styles/normal = SubResource("StyleBoxFlat_ClockSpeed")
-ClockSpeed/styles/hover = SubResource("StyleBoxFlat_ClockSpeed")
-ClockSpeed/styles/pressed = SubResource("StyleBoxFlat_ClockSpeed")
-CurrentSpeed/base_type = &"Button"
-CurrentSpeed/font_sizes/font_size = 11
-CurrentSpeed/colors/font_color = Color(0.96, 0.95, 0.92, 1)
-CurrentSpeed/styles/normal = SubResource("StyleBoxFlat_CurrentSpeed")
-CurrentSpeed/styles/hover = SubResource("StyleBoxFlat_CurrentSpeed")
-CurrentSpeed/styles/pressed = SubResource("StyleBoxFlat_CurrentSpeed")
+ClockSpeed/fonts/font = SubResource("Numerals")
+ClockSpeed/font_sizes/font_size = 14
+ClockSpeed/colors/font_color = Color(0.137255, 0.121569, 0.105882, 1)
+ClockSpeed/colors/font_hover_color = Color(0.631373, 0.254902, 0.0901961, 1)
+ClockSpeed/colors/font_pressed_color = Color(0.956863, 0.929412, 0.870588, 1)
+ClockSpeed/styles/normal = SubResource("Clear")
+ClockSpeed/styles/hover = SubResource("Clear")
+ClockSpeed/styles/pressed = SubResource("Stamp")
+CurrentSpeed/base_type = &"ClockSpeed"
+CurrentSpeed/colors/font_color = Color(0.945098, 0.67451, 0.403922, 1)
+CurrentSpeed/colors/font_hover_color = Color(0.956863, 0.929412, 0.870588, 1)
+CurrentSpeed/styles/normal = SubResource("Stamp")
+CurrentSpeed/styles/hover = SubResource("Stamp")
+CurrentSpeed/styles/pressed = SubResource("Stamp")
+HSeparator/styles/separator = SubResource("Divider")
+TooltipPanel/styles/panel = SubResource("Dark")
+TooltipLabel/colors/font_color = Color(0.956863, 0.929412, 0.870588, 1)
+TooltipLabel/font_sizes/font_size = 14
+VScrollBar/styles/scroll = SubResource("ScrollTrack")
+VScrollBar/styles/scroll_focus = SubResource("ScrollTrack")
+VScrollBar/styles/grabber = SubResource("ScrollThumb")
+HScrollBar/styles/scroll = SubResource("ScrollTrack")
+HScrollBar/styles/scroll_focus = SubResource("ScrollTrack")
+HScrollBar/styles/grabber = SubResource("ScrollThumb")
+ProgressBar/styles/background = SubResource("Dark")
+ProgressBar/styles/fill = SubResource("Progress")

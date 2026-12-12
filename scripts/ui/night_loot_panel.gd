@@ -1,6 +1,7 @@
 class_name NightLootPanel
 extends ModalPanel
 
+const ItemIcon = preload("res://scripts/ui/components/item_icon.gd")
 const SLOT := preload("res://scenes/ui/components/backpack_slot.tscn")
 const ROW := preload("res://scenes/ui/components/night_loot_row.tscn")
 
@@ -69,19 +70,19 @@ func _refresh_all() -> void:
 	var used: int = bp.get_used_slots() if bp != null else 0
 	var cap: int = bp.capacity if bp != null else ShelterConstants.DEFAULT_BACKPACK_SLOTS
 
+	%HeadingIcon.set_icon(&"backpack" if _backpack_only else &"cabinet")
+	_right_title_lbl.text = "随身背包  ·  已用 %d / %d 格" % [used, cap]
 	if _backpack_only:
 		_header_lbl.text = "随身背包"
 		_left_title_lbl.text = "物品详情"
-		_left_sub_lbl.text = "点击右侧背包格查看物品说明与堆叠上限。"
-		_right_title_lbl.text = "随身背包  （已用 %d / %d 格）" % [used, cap]
-		_right_sub_lbl.text = "撤离回家后，背包内所有物资与工具将自动汇入庇护所公共仓库。"
+		_left_sub_lbl.text = "选择背包里的物品，查看用途和每格上限。"
+		_right_sub_lbl.text = "回家后，背包里的物资和工具会自动存入公共仓库。"
 		_take_all_btn.visible = false
 	else:
 		_header_lbl.text = "夜间搜刮"
-		_left_title_lbl.text = "容器物资 · %s" % _container_title
-		_left_sub_lbl.text = "点击装入背包；留在这里的物资会持久保留，下次夜晚仍可来取。"
-		_right_title_lbl.text = "随身背包  （已用 %d / %d 格）" % [used, cap]
-		_right_sub_lbl.text = "点击任意背包格可将 1 件物品放回容器，腾出格子做取舍。"
+		_left_title_lbl.text = _container_title
+		_left_sub_lbl.text = "没拿完的物资，下次还可以来取。"
+		_right_sub_lbl.text = "点击背包格，将一件物品放回容器。"
 		_take_all_btn.visible = true
 
 	_rebuild_left_column()
@@ -114,8 +115,7 @@ func _rebuild_left_column() -> void:
 		var empty := Label.new()
 		empty.text = "容器目前为空（可点击右侧背包格将物品暂存于此）。"
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty.add_theme_font_size_override("font_size", 13)
-		empty.add_theme_color_override("font_color", Color(0.62, 0.62, 0.60))
+		empty.theme_type_variation = &"Body"
 		_left_content_vbox.add_child(empty)
 
 	_take_all_btn.disabled = not has_any
@@ -127,8 +127,7 @@ func _render_inspect_details() -> void:
 		var empty := Label.new()
 		empty.text = "背包目前空空如也。快去搜刮这栋建筑里的柜子与废墟吧！"
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		empty.add_theme_font_size_override("font_size", 13)
-		empty.add_theme_color_override("font_color", Color(0.72, 0.72, 0.70))
+		empty.theme_type_variation = &"Body"
 		_left_content_vbox.add_child(empty)
 		return
 
@@ -137,31 +136,41 @@ func _render_inspect_details() -> void:
 
 	var info: Dictionary = ItemDatabase.get_item(_selected_inspect_item)
 	var title := Label.new()
-	title.text = "%s（随身携带 x%d · 每格上限 %d）" % [
-		info.get("name", String(_selected_inspect_item)),
-		bp.get_item_count(_selected_inspect_item),
-		ItemDatabase.get_max_stack(_selected_inspect_item),
-	]
-	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	title.add_theme_font_size_override("font_size", 15)
-	title.add_theme_color_override("font_color", Color(0.96, 0.95, 0.91))
+	title.text = "%s  ×%d" % [info.get("name", String(_selected_inspect_item)), bp.get_item_count(_selected_inspect_item)]
+	title.theme_type_variation = &"SectionTitle"
 	_left_content_vbox.add_child(title)
+
+	var detail := HBoxContainer.new()
+	detail.add_theme_constant_override("separation", 14)
+	_left_content_vbox.add_child(detail)
+	var icon := ItemIcon.new()
+	icon.custom_minimum_size = Vector2(102, 98)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon.brackets = true
+	icon.radius = 33.0
+	icon.set_icon(_selected_inspect_item)
+	detail.add_child(icon)
 
 	var desc := Label.new()
 	desc.text = String(info.get("description", ""))
+	desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.add_theme_font_size_override("font_size", 13)
-	desc.add_theme_color_override("font_color", Color(0.84, 0.83, 0.80))
-	_left_content_vbox.add_child(desc)
+	desc.theme_type_variation = &"Body"
+	detail.add_child(desc)
 
 
 func _take_one(item_id: StringName) -> void:
 	var moved := GameState.transfer_container_to_backpack(_container_id, item_id, 1)
 	if moved <= 0:
-		_feedback_lbl.text = "背包空间不足！请点击右侧背包格将不需要的物品放回容器。"
+		_show_feedback("背包已满，腾出一格后再试。", ChalkIcons.ACCENT)
 	else:
-		_feedback_lbl.text = "已将 %s x1 装入背包。" % ItemDatabase.get_item_name(item_id)
+		_show_feedback("已装入 %s ×1。" % ItemDatabase.get_item_name(item_id))
 	_refresh_all()
+
+
+func _show_feedback(message: String, ink := ChalkIcons.GOOD) -> void:
+	_feedback_lbl.add_theme_color_override("font_color", ink)
+	_feedback_lbl.text = message
 
 
 func _rebuild_backpack_grid() -> void:
@@ -186,7 +195,7 @@ func _on_slot_clicked(index: int) -> void:
 	else:
 		var dropped := GameState.transfer_backpack_slot_to_container(_container_id, index, 1)
 		if dropped > 0:
-			_feedback_lbl.text = "已将 %s x1 放回容器，腾出了空间。" % ItemDatabase.get_item_name(item_id)
+			_show_feedback("已放回 %s ×1。" % ItemDatabase.get_item_name(item_id))
 	_refresh_all()
 
 
@@ -194,7 +203,7 @@ func _on_take_all() -> void:
 	var moved: int = GameState.transfer_all_container_to_backpack(_container_id)
 	var still_left: bool = GameState.run_state != null and GameState.run_state.has_world_container_loot(_container_id, GameState.active_location_id)
 	if still_left:
-		_feedback_lbl.text = "已尽力装入 %d 件物品，但背包已满！可放回部分物品再做取舍。" % moved
+		_show_feedback("已装入 %d 件物品，背包已满。" % moved, ChalkIcons.ACCENT)
 		_refresh_all()
 	else:
 		close_panel()

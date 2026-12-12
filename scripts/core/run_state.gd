@@ -42,7 +42,7 @@ var last_radio_broadcast: Dictionary = {}
 var market_event_id: String = "normal"
 var visitor_state: Dictionary = {}
 var completed_event_ids: Array[String] = []
-var pending_gifts: Array[Dictionary] = [] # [{"deliver_day", "source_title", "message", "items"}]
+var pending_gifts: Array[Dictionary] = [] # [{"deliver_day", "source_event_id", "helped_by", "source_title", "message", "items"}]
 var away_helper: Dictionary = {} # {"survivor_id", "return_minutes", "reward", "event_title"}
 
 ## Persistent night scavenging location snapshots:

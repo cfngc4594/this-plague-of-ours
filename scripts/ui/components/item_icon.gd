@@ -3,7 +3,11 @@ extends Control
 
 @export var radius := 26.0
 @export var brackets := false
-@export var ink := Color(0.96, 0.95, 0.92)
+@export var ink := ChalkIcons.PAPER
+@export var preview_icon: StringName = &"wood":
+	set(value):
+		preview_icon = value
+		queue_redraw()
 var _icon_id: StringName = &""
 
 
@@ -23,7 +27,7 @@ func _draw() -> void:
 		for y in range(10, int(size.y), 10):
 			draw_line(Vector2(0, y), Vector2(size.x, y), grid)
 		ChalkIcons.draw_corner_brackets(self, Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color(0.65, 0.65, 0.63, 0.55), 10.0, 1.5)
-	var icon := &"wood" if Engine.is_editor_hint() else _icon_id
+	var icon := preview_icon if Engine.is_editor_hint() else _icon_id
 	if icon != &"":
 		if brackets:
 			ChalkIcons.draw_icon(self, icon, size * 0.5 + Vector2(1.8, 2.4), radius, Color(0.02, 0.015, 0.013, 0.6))

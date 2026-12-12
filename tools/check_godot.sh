@@ -42,3 +42,9 @@ check_godot "对话、翻越和存档迁移" "Field check: [1-9][0-9]* passed, 0
   --fixed-fps 60 --quit-after 300 res://tests/field_check.tscn
 check_godot "夜间关窗和续玩" "Night resume: [1-9][0-9]* passed, 0 failed" \
   --fixed-fps 60 --quit-after 300 res://tests/night_resume_test.tscn
+check_godot "剧情过场、暂停和结局" "Story interludes: [1-9][0-9]* passed, 0 failed" \
+  --fixed-fps 60 --quit-after 300 res://tests/story_interlude_test.tscn
+check_godot "个人手记与访客回访" "Personal stories: [1-9][0-9]* passed, 0 failed" \
+  --quit-after 300 res://tests/personal_story_test.tscn
+check_godot "窗口快速缩放" "^Viewport resize: deferred layout matches the last size" \
+  --script res://tests/viewport_resize_test.gd

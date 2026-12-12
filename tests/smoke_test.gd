@@ -67,6 +67,8 @@ func _run_all_tests() -> void:
 	var main: ShelterMain = packed.instantiate() as ShelterMain
 	main.active_save_path = TMP_SAVE_PATH
 	add_child(main)
+	_assert(main.shelter_hud.story.is_panel_open(), "First boot opens the diary")
+	main.shelter_hud.story.skip()
 	await get_tree().process_frame
 	await get_tree().process_frame
 
@@ -1012,6 +1014,8 @@ func _run_all_tests() -> void:
 	GameState.apply_damage_to_night_scavenger(150.0, "武装掠夺者")
 	await get_tree().process_frame
 	_assert(not GameState.run_state.has_any_alive_survivor(), "All survivors now recorded deceased")
+	_assert(main.shelter_hud.story.is_panel_open(), "Final loss starts a skippable memorial")
+	main.shelter_hud.story.skip()
 	_assert(main.shelter_hud.overnight_panel.is_panel_open() and main.shelter_hud.overnight_panel._stage == OvernightPanel.Stage.GAME_OVER, "All-Lost death cleanly presents Game Over Memorial panel")
 	_assert(main.shelter_hud.epilogue_panel.is_panel_open() and not main.shelter_hud.epilogue_panel.is_victory_shown() and not main.shelter_hud.epilogue_panel._endless_btn.visible, "All-Lost death displays Polaroid EpiloguePanel in defeat mode without Endless button")
 	# Click Restart button -> starts fresh Day 1 run cleanly!
@@ -1023,6 +1027,7 @@ func _run_all_tests() -> void:
 	# SECTION K: Phase 4 — Front Door Barter Scale (Trader Franko) & Dusk Departure
 	# =========================================================================
 	main.start_new_run(ShelterConstants.DEFAULT_CEASEFIRE_DAYS)
+	main.shelter_hud.story.skip()
 	await get_tree().process_frame
 
 	var front_door: FrontDoorVisitor = GameState.get_interactable(ShelterLayoutConfig.FRONT_DOOR_ID) as FrontDoorVisitor
@@ -1319,6 +1324,7 @@ func _run_all_tests() -> void:
 	#            Polaroid Epilogue Memoir -> Endless Mode Continuation!
 	# =========================================================================
 	main.start_new_run(ShelterConstants.QUICK_CEASEFIRE_DAYS)
+	main.shelter_hud.story.skip()
 	await get_tree().process_frame
 	_assert(GameState.run_state.ceasefire_target_day == 6 and GameState.run_state.cold_wave_start_day == 3 and GameState.run_state.cold_wave_end_day == 5, "6-day Quick Campaign configures ceasefire_target_day=6 and cold wave Days 3..5")
 
@@ -1335,6 +1341,8 @@ func _run_all_tests() -> void:
 	await get_tree().process_frame
 
 	_assert(GameState.run_state.day == 7 and GameState.run_state.is_victory_reached() and GameState.run_state.campaign_outcome == "victory", "Surviving past Day 6 triggers Ceasefire Victory on Day 7 dawn")
+	_assert(main.shelter_hud.story.is_panel_open(), "Ceasefire precedes the victory wall")
+	main.shelter_hud.story.skip()
 	_assert(main.shelter_hud.epilogue_panel.is_panel_open() and main.shelter_hud.epilogue_panel.is_victory_shown(), "Victory cleanly opens Polaroid EpiloguePanel memoir")
 	_assert(main.shelter_hud.epilogue_panel._polaroid_row.get_child_count() == 3, "Victory Epilogue renders 3 tilted B&W Polaroid cards for the full 3-survivor roster")
 	_assert(main.shelter_hud.epilogue_panel._endless_btn.visible, "Victory Epilogue presents '进入无尽生存模式' continuation button")

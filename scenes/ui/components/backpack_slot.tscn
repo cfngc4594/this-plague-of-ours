@@ -4,7 +4,7 @@
 [ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="theme"]
 
 [node name="BackpackSlot" type="Control"]
-custom_minimum_size = Vector2(92, 76)
+custom_minimum_size = Vector2(102, 86)
 mouse_filter = 2
 mouse_default_cursor_shape = 2
 theme = ExtResource("theme")
@@ -13,34 +13,30 @@ script = ExtResource("slot")
 [node name="ItemName" type="Label" parent="."]
 visible = false
 layout_mode = 0
-offset_left = 2.0
-offset_top = 44.0
-offset_right = 90.0
-offset_bottom = 58.0
+anchor_right = 1.0
+offset_top = 39.0
+offset_bottom = 59.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 10
-theme_override_colors/font_color = Color(0.92, 0.91, 0.88, 1)
+theme_type_variation = &"Caption"
 horizontal_alignment = 1
 
 [node name="Count" type="Label" parent="."]
 visible = false
 layout_mode = 0
-offset_left = 2.0
-offset_top = 58.0
-offset_right = 90.0
-offset_bottom = 72.0
+anchor_right = 1.0
+offset_top = 59.0
+offset_bottom = 79.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 10
-theme_override_colors/font_color = Color(0.75, 0.75, 0.72, 1)
+theme_type_variation = &"SmallNumerals"
 horizontal_alignment = 1
 
 [node name="Empty" type="Label" parent="."]
+modulate = Color(1, 1, 1, 0.4)
 layout_mode = 0
-offset_top = 29.0
-offset_right = 92.0
-offset_bottom = 47.0
+anchor_right = 1.0
+anchor_bottom = 1.0
 mouse_filter = 2
-theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color(0.42, 0.42, 0.42, 0.65)
+theme_type_variation = &"Caption"
 text = "空"
 horizontal_alignment = 1
+vertical_alignment = 1

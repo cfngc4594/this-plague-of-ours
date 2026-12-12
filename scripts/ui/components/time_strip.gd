@@ -8,6 +8,8 @@ signal speed_requested(scale_value: float)
 @export var is_night := false:
 	set(value):
 		is_night = value
+		if is_node_ready():
+			$Date/Unit.text = "夜" if value else "天"
 		queue_redraw()
 
 var clock_minutes := 360.0
@@ -20,6 +22,7 @@ var indoor_temp_c := 15.0
 
 
 func _ready() -> void:
+	$Date/Unit.text = "夜" if is_night else "天"
 	if Engine.is_editor_hint():
 		return
 	_pause.pressed.connect(speed_requested.emit.bind(0.0))
@@ -28,9 +31,16 @@ func _ready() -> void:
 
 
 func apply_time(day: int, minutes: float, speed: float, modal_paused: bool) -> void:
-	$DayNumber.text = "%d 夜" % day if is_night else "%d 天" % day
-	var numeral_size := clampi(32 - str(day).length() * 4, 12, 27)
-	$DayNumber.add_theme_font_size_override("font_size", numeral_size)
+	# Keep 天 and 夜 at normal width. Only the stamped number shrinks
+	# when a long endless run needs three or more digits.
+	var digits := str(day)
+	if $Date/DayNumber.text != digits:
+		$Date/DayNumber.text = digits
+		match digits.length():
+			1, 2: $Date/DayNumber.theme_type_variation = &"ClockNumerals"
+			3: $Date/DayNumber.theme_type_variation = &"DialNumerals"
+			4: $Date/DayNumber.theme_type_variation = &"Numerals"
+			_: $Date/DayNumber.theme_type_variation = &"SmallNumerals"
 	var minute := floori(minutes) % 1440
 	$Clock.text = "%02d:%02d" % [minute / 60, minute % 60]
 	clock_minutes = minutes
@@ -55,7 +65,7 @@ func _draw() -> void:
 	# Progress of this shift, stamped into the margin of the time ticket.
 	draw_line(Vector2(12, 9), Vector2(12, size.y - 9), Color("b96132"), 3.0)
 	for index in range(7):
-		var p := Vector2(size.x - 143.0, 7.0 + 6.0 * index)
+		var p := Vector2($SpeedRow.position.x - 9.0, 7.0 + 6.0 * index)
 		draw_line(p, p + Vector2(0, 3), Color(0.29, 0.25, 0.21, 0.42), 1.2, true)
 	var cc := Vector2(120.0, 26.0)
 	var cr: float = 13.0
@@ -76,6 +86,6 @@ func _draw() -> void:
 
 	# The thermometer is visible only inside the shelter.
 	if not is_night:
-		var tc := Vector2(232.0, 26.0)
+		var tc := Vector2(225.0, 26.0)
 		var t_col := Color(0.14, 0.42, 0.78) if indoor_temp_c < 8.0 else (Color(0.78, 0.34, 0.08) if indoor_temp_c < ShelterConstants.COLD_DANGER_TEMP_C else Color(0.26, 0.25, 0.24))
 		ChalkIcons.draw_icon(self, &"thermometer", tc, 12.5, t_col)

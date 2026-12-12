@@ -359,8 +359,7 @@ def build_shelter_attic_roof():
 
     # Overall dimensions matching 2-story shelter span (X in [-9.04, +9.04], depth Y in [-2.05, +2.45])
     # Two-tier mansard/gambrel silhouette inspired directly by ref_01:
-    # Lower mansard attic band (Z: 0.0 .. 1.18, tapering from half_w=9.85 to 6.85)
-    # Upper pitched gable peak (Z: 1.18 .. 2.76, tapering from half_w=6.85 to 0.15)
+    eave_x, shoulder_x = 9.85, 6.85
     z_mid = 1.32
     z_top = 3.18
     d_back = 2.38   # Blender +Y = Godot -Z (back wall)
@@ -369,7 +368,9 @@ def build_shelter_attic_roof():
     depth = d_back - d_front
 
     # 1. Recessed weathered timber attic backdrop wall (visible behind thin cutaway rafters, like ref_01!)
-    mb.add_tapered_box((18.0, 0.24), (13.4, 0.24), z_mid, pos=(0.0, 1.85, z_mid * 0.5), mat=p["wood_dark"])
+    # Follow the pitch with a small inset so the gable meets the underside at both ends.
+    mb.add_tapered_box((2 * (eave_x - 0.15), 0.24), (2 * (shoulder_x - 0.15), 0.24), z_mid,
+                       pos=(0.0, 1.85, z_mid * 0.5), mat=p["wood_dark"])
     mb.add_tapered_box((13.2, 0.24), (0.30, 0.24), z_top - z_mid, pos=(0.0, 1.85, z_mid + (z_top - z_mid) * 0.5), mat=p["wood_dark"])
 
     # Horizontal weathered timber boarding slats across gable face (gives gritty texture instead of flat slab)
@@ -389,11 +390,11 @@ def build_shelter_attic_roof():
     # Note: In Blender right-handed coordinates, rotating around +Y by +ang tilts +X DOWN (right slope),
     # and by -ang tilts +X UP (left slope rising toward ridge)!
     # Lower mansard slopes: (-9.85, 0.0) -> (-6.85, z_mid) and (+6.85, z_mid) -> (+9.85, 0.0)
-    low_dx = 9.85 - 6.85
+    low_dx = eave_x - shoulder_x
     low_len = math.hypot(low_dx, z_mid) + 0.60
     low_ang = math.atan2(z_mid, low_dx)
     for sgn in (-1.0, 1.0):
-        cx = sgn * (9.85 + 6.85) * 0.5
+        cx = sgn * (eave_x + shoulder_x) * 0.5
         rot_y = sgn * low_ang  # sgn=-1 -> -low_ang (rises left-to-right); sgn=+1 -> +low_ang (falls left-to-right)
         # Main roof slope deck
         mb.add_box((low_len, depth + 0.36, 0.24), pos=(cx, y_center, z_mid * 0.5), rot=(0.0, rot_y, 0.0), mat=p["wood_dark"])
@@ -403,7 +404,7 @@ def build_shelter_attic_roof():
         mb.add_box((0.20, 0.20, 0.78), pos=(sgn * 9.50, -0.2, -0.32), rot=(0.0, -sgn * 0.42, 0.0), mat=p["wood_dark"])
 
     # Upper pitched gable slopes: (-6.95, z_mid) -> (0.0, z_top) and (0.0, z_top) -> (+6.95, z_mid)
-    up_dx = 6.95
+    up_dx = shoulder_x + 0.10
     up_dz = z_top - z_mid
     up_len = math.hypot(up_dx, up_dz) + 0.42
     up_ang = math.atan2(up_dz, up_dx)
@@ -413,14 +414,25 @@ def build_shelter_attic_roof():
         rot_y = sgn * up_ang
         mb.add_box((up_len, depth + 0.28, 0.22), pos=(cx, y_center, cz), rot=(0.0, rot_y, 0.0), mat=p["wood_dark"])
         mb.add_box((up_len + 0.14, 0.14, 0.26), pos=(cx, d_front - 0.02, cz), rot=(0.0, rot_y, 0.0), mat=p["shadow_black"])
-        # Dusted winter snow/ash ledge along mansard shoulder break (ref_01 iconic snow ridge!)
-        mb.add_box((3.8, 0.42, 0.13), pos=(sgn * 4.8, -1.65, z_mid + 0.08), rot=(0.0, sgn * 0.04, 0.0), mat=p["snow_dust"])
+
+    # Windblown pockets follow the outside of the slates, leaving the attic beam bare.
+    rng = random.Random(782)
+    for x, width, height in (
+        (-8.75, 1.58, 0.16), (-7.77, 0.52, 0.08), (-5.52, 1.05, 0.14),
+        (-1.65, 1.26, 0.14), (2.93, 0.85, 0.09), (6.01, 1.62, 0.13), (9.27, 1.08, 0.14),
+    ):
+        if abs(x) > shoulder_x:
+            pitch = low_ang
+            z = (eave_x - abs(x)) * z_mid / low_dx
+        else:
+            pitch = up_ang
+            z = z_top - abs(x) * up_dz / up_dx
+        mb.add_ico(1.0, pos=(x, d_front + 0.06, z + 0.14), scale=(width / 2, 0.36, height),
+                   rot=(0, math.copysign(pitch, x), 0), mat=p["snow_dust"], jitter=0.22, rng=rng)
 
     # Center ridge cap & horizontal mansard cutaway tie-beam separating lower attic & upper gable
     mb.add_box((1.1, depth + 0.36, 0.20), pos=(0.0, y_center, z_top + 0.04), mat=p["wood_dark"])
     mb.add_box((13.9, 0.18, 0.22), pos=(0.0, d_front - 0.02, z_mid), mat=p["shadow_black"])
-    # Snow/ash ridge patches along the mansard shoulder
-    mb.add_box((4.4, 0.46, 0.12), pos=(-0.4, -1.70, z_mid + 0.10), rot=(0.0, -0.02, 0.0), mat=p["snow_dust"])
 
     # 3. Exposed wooden attic trusses & vertical posts inside the shallow attic cavity (ref_01!)
     for px in (-6.4, -3.2, 0.0, 3.2, 6.4):
@@ -476,8 +488,6 @@ def build_attic_repairs():
             h = rng.uniform(0.58, 1.25)
             mb.add_box((rng.uniform(0.16, 0.35), 0.08, h), pos=(x, -0.18, h / 2),
                        rot=(0.0, rng.uniform(-0.3, 0.3), 0.0), mat=p["wood_plank"])
-        mb.add_box((4.4, 0.13, 0.09), pos=(side * 3.8, -1.93, 1.52),
-                   rot=(0, side * 0.016, 0), mat=p["snow_dust"])
         for i in range(3):
             x = side * (1.96 + i * 1.6)
             height = 1.58 - abs(x) * 0.26

@@ -3,11 +3,7 @@
 [ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="1_8o65w"]
 [ext_resource type="Script" path="res://scripts/ui/survivor_card.gd" id="2_65xik"]
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="journal"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_yl6b5"]
-content_margin_left = 3.0
-content_margin_right = 3.0
-bg_color = Color(0.04, 0.04, 0.05, 0.85)
+[ext_resource type="Script" path="res://scripts/ui/components/dotted_divider.gd" id="divider"]
 
 [sub_resource type="StyleBoxEmpty" id="JournalPadding"]
 content_margin_left = 18.0
@@ -45,14 +41,12 @@ offset_top = 2.0
 offset_right = 120.0
 offset_bottom = 122.0
 mouse_filter = 2
-theme_override_constants/separation = -1
+theme_override_constants/separation = -3
 
 [node name="NameLabel" type="Label" parent="InnerClip/Details" unique_id=245689201]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"Headline"
-theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color(0.96, 0.95, 0.92, 1)
+theme_type_variation = &"SectionTitle"
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
@@ -62,8 +56,7 @@ text_overrun_behavior = 3
 [node name="SubtitleLabel" type="Label" parent="InnerClip/Details" unique_id=1375746399]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color(0.76, 0.75, 0.72, 1)
+theme_type_variation = &"Caption"
 clip_text = true
 text_overrun_behavior = 3
 
@@ -81,8 +74,7 @@ mouse_filter = 2
 [node name="StatusLabel" type="Label" parent="InnerClip/Details" unique_id=2048486087]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color(0.64, 0.66, 0.68, 1)
+theme_type_variation = &"Caption"
 text = "空闲"
 clip_text = true
 text_overrun_behavior = 3
@@ -98,12 +90,7 @@ offset_right = -1.0
 offset_bottom = 24.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_yl6b5")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_yl6b5")
-theme_override_styles/hover = SubResource("StyleBoxFlat_yl6b5")
-theme_override_colors/font_color = Color(0.92, 0.91, 0.88, 0.86)
-theme_override_colors/font_hover_color = Color(0.91, 0.5, 0.15, 1)
-theme_override_font_sizes/font_size = 11
+theme_type_variation = &"DarkButton"
 text = "手记"
 tooltip_text = "状态与手记"
 
@@ -111,12 +98,12 @@ tooltip_text = "状态与手记"
 unique_name_in_owner = true
 visible = false
 z_index = 20
-custom_minimum_size = Vector2(352, 372)
+custom_minimum_size = Vector2(388, 406)
 layout_mode = 0
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -360.0
-offset_top = -387.0
+offset_left = -396.0
+offset_top = -421.0
 offset_right = -8.0
 offset_bottom = -15.0
 theme_override_styles/panel = SubResource("JournalPadding")
@@ -134,8 +121,7 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"Headline"
-theme_override_font_sizes/font_size = 19
+theme_type_variation = &"CompactTitle"
 
 [node name="Close" type="Button" parent="BioPopover/Sheet/Top"]
 unique_name_in_owner = true
@@ -150,9 +136,11 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 1
 
-[node name="Divider" type="HSeparator" parent="BioPopover/Sheet"]
+[node name="Divider" type="Control" parent="BioPopover/Sheet"]
 layout_mode = 2
-modulate = Color(0.94, 0.85, 0.72, 0.45)
+custom_minimum_size = Vector2(0, 5)
+mouse_filter = 2
+script = ExtResource("divider")
 
 [node name="JournalScroll" type="ScrollContainer" parent="BioPopover/Sheet"]
 unique_name_in_owner = true

@@ -5,7 +5,6 @@ const TILE := preload("res://scenes/ui/components/item_tile.tscn")
 const ItemIcon = preload("res://scripts/ui/components/item_icon.gd")
 
 ## Browse the shared stock and choose the resident to receive an item.
-## Uses responsive container flow so all 12 items & consumable details fit cleanly at 1280x720+.
 
 var _selected_item_id: StringName = &""
 var _target_survivor_id: StringName = &""
@@ -23,6 +22,7 @@ var _target_survivor_id: StringName = &""
 
 func _ready() -> void:
 	hide()
+	%HeadingIcon.set_icon(&"box")
 	%ExitButton.pressed.connect(close_panel)
 	_use_btn.pressed.connect(_on_use_pressed)
 
@@ -67,23 +67,12 @@ func _rebuild_grid() -> void:
 		if cat_items.is_empty():
 			continue
 
-		var cat_lbl := Label.new()
-		cat_lbl.text = ItemDatabase.get_category_label(cat)
-		cat_lbl.add_theme_font_size_override("font_size", 12)
-		cat_lbl.add_theme_color_override("font_color", Color(0.75, 0.74, 0.71))
-		_grid_vbox.add_child(cat_lbl)
-
-		var row := HFlowContainer.new()
-		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_theme_constant_override("h_separation", 8)
-		row.add_theme_constant_override("v_separation", 8)
-		_grid_vbox.add_child(row)
-
+		var row := ItemTile.add_group(_grid_vbox, ItemDatabase.get_category_label(cat))
 		for iid in cat_items:
 			var cnt: int = GameState.run_state.get_item_count(iid)
 			var tile := TILE.instantiate() as ItemTile
 			row.add_child(tile)
-			tile.configure(iid, iid, "%s x%d" % [ItemDatabase.get_item_name(iid), cnt], iid == _selected_item_id, cnt > 0)
+			tile.configure(iid, iid, ItemDatabase.get_item_name(iid), iid == _selected_item_id, cnt > 0, cnt)
 			tile.clicked.connect(_select_item)
 
 
@@ -99,18 +88,13 @@ func _rebuild_survivor_row() -> void:
 		if not (s is SurvivorAgent):
 			continue
 		var agent := s as SurvivorAgent
-		var btn: Button = ChalkIcons.make_dark_button(agent.display_name, Vector2(100.0, 44.0))
+		var btn: Button = ChalkIcons.make_dark_button(agent.display_name, Vector2(122.0, 46.0))
 		btn.icon = ModelLibrary.get_portrait_texture(agent.survivor_id)
 		btn.expand_icon = true
 		btn.add_theme_constant_override("icon_max_width", 34)
 		btn.add_theme_constant_override("h_separation", 7)
-		if agent.survivor_id == _target_survivor_id:
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = Color(0.24, 0.16, 0.08, 0.96)
-			sb.border_color = ShelterConstants.COLOR_ACCENT_ORANGE
-			sb.set_border_width_all(2)
-			btn.add_theme_stylebox_override("normal", sb)
-			btn.add_theme_stylebox_override("hover", sb)
+		btn.toggle_mode = true
+		btn.set_pressed_no_signal(agent.survivor_id == _target_survivor_id)
 		btn.pressed.connect(func() -> void:
 			_target_survivor_id = agent.survivor_id
 			GameState.select_survivor(agent.survivor_id)
@@ -127,7 +111,7 @@ func _refresh_detail() -> void:
 	var data: Dictionary = ItemDatabase.get_item(_selected_item_id)
 	var cnt: int = GameState.run_state.get_item_count(_selected_item_id)
 	_detail_title.text = data.get("name", "未选择")
-	_detail_count.text = "公共仓库库存: %d" % cnt
+	_detail_count.text = "公共仓库  ·  库存 %d" % cnt
 	_detail_desc.text = data.get("description", "")
 	_detail_icon.set_icon(_selected_item_id)
 
@@ -144,7 +128,7 @@ func _refresh_detail() -> void:
 	var consumable: bool = ItemDatabase.is_consumable(_selected_item_id)
 	if consumable and cnt > 0:
 		_use_btn.disabled = false
-		_use_btn.text = "%s (%s)" % [data.get("use_verb", "使用"), sname]
+		_use_btn.text = "%s  ·  %s" % [sname, data.get("use_verb", "使用")]
 	elif consumable:
 		_use_btn.disabled = true
 		_use_btn.text = "库存不足"
@@ -155,5 +139,6 @@ func _refresh_detail() -> void:
 
 func _on_use_pressed() -> void:
 	var res: Dictionary = GameState.use_item_on_survivor(_selected_item_id, _target_survivor_id)
+	_feedback_lbl.add_theme_color_override("font_color", ChalkIcons.GOOD if res.get("ok", false) else ChalkIcons.DANGER)
 	_feedback_lbl.text = res.get("summary", "")
 	_refresh_all()

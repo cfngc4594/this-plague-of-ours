@@ -4,15 +4,17 @@ extends Control
 ## across a portrait, an actor, or a speech balloon as one continuous pan.
 signal talk_requested(actor: SurvivorAgent, other: SurvivorAgent)
 
-const PAPER := Color("f3eeda")
+const PAPER := ChalkIcons.PAPER
 const CHARCOAL := Color("181919")
-const RUST := Color("eca267")
-const FONT_SIZE := 15
+const RUST := ChalkIcons.ACCENT
 const TALK_RADIUS := 18.0
 const STANDING := Vector3.UP * 1.78
 const Life = preload("res://scripts/life/shelter_life.gd")
 var _camera: Camera3D
 var _font: Font
+var _font_size: int
+var _caption_size: int
+var _line_height: int
 var _lines: Dictionary = {}
 var _events: Array[Dictionary] = []
 var _heads: Dictionary = {}
@@ -30,6 +32,9 @@ func setup(camera: Camera3D) -> void:
 	_camera = camera
 	_buttons = get_node("../../WorldBubbles")
 	_font = ChalkIcons.get_ui_font()
+	_font_size = get_theme_font_size(&"font_size", &"Body")
+	_caption_size = get_theme_font_size(&"font_size", &"Caption")
+	_line_height = _font_size + 6
 	_ink = ChalkIcons.paper_texture(Vector2(292, 74), ChalkIcons.Stock.INK, 1)
 	GameState.speech_requested.connect(speak)
 	GameState.survivor_recruited.connect(_welcome)
@@ -85,7 +90,7 @@ func speak(actor: Node3D, text: String, kind: StringName = &"speech", turn_secon
 	if not line.is_empty():
 		lines.append(line)
 	for row in lines:
-		width = maxf(width, _font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x)
+		width = maxf(width, _font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x)
 	var anchor := _anchor_offset(actor)
 	if actor is SurvivorAgent and anchor == STANDING:
 		# Aim at the resting head, slightly forward of the spine. Don't
@@ -93,7 +98,7 @@ func speak(actor: Node3D, text: String, kind: StringName = &"speech", turn_secon
 		anchor.x += actor.facing_x * 0.08
 	_lines[actor.get_instance_id()] = {
 		"actor": weakref(actor), "lines": lines, "thought": kind == &"thought",
-		"size": Vector2(width + 24, lines.size() * 20 + 12),
+		"size": Vector2(width + 24, lines.size() * _line_height + 12),
 		"turn": turn, "anchor": anchor, "box": Rect2(),
 		"age": 0.0, "duration": turn_seconds if turn else clampf(2.25 + text.length() * 0.095, 3.4, 7.2),
 	}
@@ -294,7 +299,7 @@ func _draw() -> void:
 			if p.x < 4 or p.x + 54 > size.x - 4:
 				p = Vector2(clampf(c.x - 27, 4, size.x - 58), c.y + 14)
 			draw_texture_rect(_ink, Rect2(p, Vector2(54, 28)), false, CHARCOAL)
-			draw_string(_font, p + Vector2(12, 19), verb, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, PAPER)
+			draw_string(_font, p + Vector2(12, 19), verb, HORIZONTAL_ALIGNMENT_LEFT, -1, _caption_size, PAPER)
 	if not _events.is_empty():
 		_draw_event(_events[0])
 	for entry in _lines.values():
@@ -352,7 +357,7 @@ func _draw_balloon(entry: Dictionary) -> void:
 		tip = base.move_toward(tip, 11)
 		draw_colored_polygon(PackedVector2Array([base - Vector2(7, 0), base + Vector2(6, 0), tip]), paper)
 	for i in entry.lines.size():
-		draw_string(_font, box.position + Vector2(0, 21 + 20 * i), entry.lines[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, FONT_SIZE, ink)
+		draw_string(_font, box.position + Vector2(0, _line_height * (i + 1)), entry.lines[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, _font_size, ink)
 
 
 func _draw_event(event: Dictionary) -> void:
@@ -364,8 +369,10 @@ func _draw_event(event: Dictionary) -> void:
 		inset = 52
 		draw_texture_rect(event.portrait, Rect2(rect.position + Vector2(11, 9), Vector2(55, 58)), false, Color(PAPER, alpha))
 	var p := rect.position + Vector2(inset, 0)
-	draw_string(_font, p + Vector2(0, 32), event.title, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - inset, 21, Color(PAPER, alpha))
-	draw_string(_font, p + Vector2(0, 57), event.detail, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - inset, 14, Color(RUST, alpha))
+	var title_font := get_theme_font(&"font", &"SectionTitle")
+	var title_size := get_theme_font_size(&"font_size", &"SectionTitle")
+	draw_string(title_font, p + Vector2(0, 32), event.title, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - inset, title_size, Color(PAPER, alpha))
+	draw_string(_font, p + Vector2(0, 57), event.detail, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - inset, _caption_size, Color(RUST, alpha))
 
 
 func _draw_breath(head: Vector2, actor: SurvivorAgent) -> void:

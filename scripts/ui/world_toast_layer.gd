@@ -88,7 +88,7 @@ func _draw() -> void:
 		var t: float = clampf(rp["age"] / rp["lifetime"], 0.0, 1.0)
 		var alpha: float = (1.0 - t) * 0.85
 		var is_run: bool = rp["is_run"]
-		var col: Color = ShelterConstants.COLOR_ACCENT_ORANGE if is_run else ShelterConstants.COLOR_RING_WHITE
+		var col: Color = ChalkIcons.ACCENT if is_run else ShelterConstants.COLOR_RING_WHITE
 		col.a = alpha
 
 		var r1: float = lerpf(5.0, 22.0, t)
@@ -98,6 +98,7 @@ func _draw() -> void:
 			var col2 := Color(col.r, col.g, col.b, alpha * 0.65)
 			draw_arc(sp, r2, 0.0, TAU, 28, col2, 1.6, true)
 
+	var caption_size := get_theme_font_size(&"font_size", &"Caption")
 	var bottom := size.y - 18.0
 	for idx in range(_toasts.size() - 1, -1, -1):
 		var toast: Dictionary = _toasts[idx]
@@ -110,22 +111,20 @@ func _draw() -> void:
 			alpha = clampf((life - age) / 0.55, 0.0, 1.0)
 
 		var body: String = toast.text
-		var limit := maxi(14, floori(minf(475, size.x * 0.41) / 14.0))
-		var rows := ceili(body.length() / float(limit))
-		var extent := Vector2(mini(limit, body.length()) * 14 + 36, rows * 21 + 12)
+		var width := minf(475, size.x * 0.41)
+		var extent := font.get_multiline_string_size(body, HORIZONTAL_ALIGNMENT_LEFT, width, caption_size) + Vector2(36, 12)
 		bottom -= extent.y
 		var rect := Rect2(Vector2(16 * alpha, bottom), extent)
-		var tint := ShelterConstants.COLOR_ACCENT_ORANGE if toast.accent else Color("aea895")
+		var tint := ChalkIcons.ACCENT if toast.accent else Color("aea895")
 		draw_texture_rect(ChalkIcons.paper_texture(Vector2(272, 52), ChalkIcons.Stock.INK), rect, false, Color(0.08, 0.08, 0.08, 0.93 * alpha))
 		draw_line(rect.position + Vector2(6, 6), rect.position + Vector2(6, extent.y - 6), Color(tint, alpha), 2)
-		for i in rows:
-			var row := body.substr(i * limit, limit)
-			draw_string(font, rect.position + Vector2(16, 22 + 21 * i), row, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.96, 0.94, 0.86, alpha))
+		var start := rect.position + Vector2(16, 6 + font.get_ascent(caption_size))
+		draw_multiline_string(font, start, body, HORIZONTAL_ALIGNMENT_LEFT, width, caption_size, -1, Color(ChalkIcons.PAPER, alpha))
 		bottom -= 3
 
 	# 3. Hover action tooltip right above hovered interaction bubble
 	if _hover_active and not _hover_text.is_empty():
-		_draw_dark_pill(font, _hover_screen_pos + Vector2(0.0, -34.0), _hover_text, 0.96, false, 12)
+		_draw_dark_pill(font, _hover_screen_pos + Vector2(0.0, -34.0), _hover_text, 0.96, false, caption_size)
 
 
 func _draw_dark_pill(font: Font, anchor_center: Vector2, text: String, alpha: float, accent: bool, font_size: int) -> void:
@@ -140,13 +139,13 @@ func _draw_dark_pill(font: Font, anchor_center: Vector2, text: String, alpha: fl
 	box_pos.y = maxf(box_pos.y, 10.0)
 
 	var bg := Color(0.06, 0.065, 0.075, 0.88 * alpha)
-	var border := ShelterConstants.COLOR_ACCENT_ORANGE if accent else Color(0.72, 0.72, 0.70, 0.42)
+	var border := ChalkIcons.ACCENT if accent else Color(0.72, 0.72, 0.70, 0.42)
 	border.a *= alpha
 
 	var rect := Rect2(box_pos, box_size)
 	draw_texture_rect(ChalkIcons.paper_texture(Vector2(272, 52), ChalkIcons.Stock.INK), rect.grow(3), false, bg)
 	draw_line(rect.position, rect.position + Vector2(0, rect.size.y), border, 2.2)
 
-	var text_col := Color(0.95, 0.94, 0.91, alpha)
+	var text_col := Color(ChalkIcons.PAPER, alpha)
 	var baseline := Vector2(box_pos.x + pad.x, box_pos.y + pad.y + font.get_ascent(font_size) - 1.0)
 	draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, text_col)

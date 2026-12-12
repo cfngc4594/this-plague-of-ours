@@ -46,7 +46,7 @@ func _draw() -> void:
 	if not usable:
 		ring_col = Color(0.55, 0.55, 0.55, 0.45)
 	elif urgent:
-		ring_col = ShelterConstants.COLOR_ACCENT_ORANGE
+		ring_col = ChalkIcons.ACCENT
 	elif _is_hovered:
 		ring_col = Color(1.0, 0.98, 0.92, 1.0)
 	var ring_w := 2.0 if (urgent or _is_hovered) else 1.3
@@ -62,14 +62,14 @@ func _draw() -> void:
 		var start_ang: float = -PI * 0.5
 		var end_ang: float = start_ang + TAU * clampf(progress, 0.0, 1.0)
 		draw_arc(c, r + 3.4, 0.0, TAU, 44, Color(0.05, 0.05, 0.06, 0.72), 4.2, true)
-		draw_arc(c, r + 3.4, start_ang, end_ang, 44, ShelterConstants.COLOR_ACCENT_ORANGE, 3.4, true)
+		draw_arc(c, r + 3.4, start_ang, end_ang, 44, ChalkIcons.ACCENT, 3.4, true)
 	elif passive_p >= 0.0:
 		var start_ang: float = -PI * 0.5
 		var end_ang: float = start_ang + TAU * clampf(passive_p, 0.0, 1.0)
-		var p_col: Color = ShelterConstants.COLOR_COLD_BLUE if interactable.interactable_type == &"rainwater_collector" else ShelterConstants.COLOR_ACCENT_ORANGE
+		var p_col: Color = ChalkIcons.COLD if interactable.interactable_type == &"rainwater_collector" else ChalkIcons.ACCENT
 		draw_arc(c, r + 3.2, 0.0, TAU, 40, Color(0.05, 0.05, 0.06, 0.65), 3.6, true)
 		draw_arc(c, r + 3.2, start_ang, end_ang, 40, p_col, 2.9, true)
 
 	# Code-drawn crisp white vector icon
-	var icon_col: Color = Color(0.95, 0.94, 0.91, 1.0) if usable else Color(0.62, 0.62, 0.62, 0.55)
+	var icon_col: Color = ChalkIcons.PAPER if usable else Color(0.62, 0.62, 0.62, 0.55)
 	ChalkIcons.draw_icon(self, preview_icon if preview else interactable.get_icon_variant(), c, 11.4, icon_col)

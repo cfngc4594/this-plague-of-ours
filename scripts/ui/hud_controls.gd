@@ -86,9 +86,9 @@ func set_night_mode(is_night: bool) -> void:
 		_new_btn.visible = not is_night
 	if _hint_lbl != null:
 		if is_night:
-			_hint_lbl.text = "单击慢走    双击奔跑    Q 切换拾荒与战斗    E 切换近战武器    I / B 背包    M 静音\n点击门选择开门、偷窥或撬锁    阴影凹槽可隐蔽或伏击    红色声波指示动静"
+			_hint_lbl.text = "单击慢走    双击奔跑    I / B 背包    M 静音\nQ 切换拾荒与战斗    E 切换近战武器\n点击门选择开门、偷窥或撬锁\n阴影凹槽可隐蔽或伏击    红色声波指示动静"
 		else:
-			_hint_lbl.text = "单击步行    双击奔跑    拖拽 / WASD 平移    滚轮 / = / - / Z 缩放\n1 / 2 / 3 / Tab 切人    F / 空格 / 双击头像切换跟随    I 公共仓库    P 暂停    M 静音"
+			_hint_lbl.text = "单击步行    双击奔跑    拖拽 / WASD 平移\n滚轮 / = / - / Z 缩放    1 / 2 / 3 / Tab 切人\nF / 空格 / 双击头像切换跟随\nI 公共仓库    P 暂停    M 静音"
 
 
 func _on_camera_focus_changed(focused_node: Node3D) -> void:
@@ -114,7 +114,7 @@ func _on_audio_settings_updated() -> void:
 	if _audio_btn != null and AudioManager != null:
 		if AudioManager.is_muted:
 			_audio_btn.text = "音频 [M]  静音"
-			_audio_btn.add_theme_color_override("font_color", ShelterConstants.COLOR_DANGER_RED)
+			_audio_btn.add_theme_color_override("font_color", ChalkIcons.DANGER)
 		else:
 			_audio_btn.text = "音频 [M]  开"
-			_audio_btn.add_theme_color_override("font_color", Color(0.92, 0.91, 0.88))
+			_audio_btn.add_theme_color_override("font_color", ChalkIcons.PAPER)

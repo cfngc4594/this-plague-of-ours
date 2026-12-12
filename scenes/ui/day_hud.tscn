@@ -6,16 +6,6 @@
 [ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="theme"]
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="button"]
 
-[sub_resource type="StyleBoxFlat" id="Alert"]
-content_margin_left = 8.0
-content_margin_right = 8.0
-bg_color = Color(0.42, 0.2, 0.06, 0.94)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.91, 0.5, 0.15, 1)
-
 [node name="DayHUD" type="Control"]
 layout_mode = 3
 anchors_preset = 0
@@ -35,12 +25,11 @@ rotation = -0.020943952
 
 [node name="Temperature" type="Label" parent="TimeStrip"]
 layout_mode = 0
-offset_left = 246.0
-offset_right = 246.0
+offset_left = 239.0
+offset_right = 239.0
 offset_top = 11.0
 offset_bottom = 11.0
-theme_type_variation = &"Numerals"
-theme_override_font_sizes/font_size = 21
+theme_type_variation = &"DialNumerals"
 theme_override_colors/font_color = Color(0.16, 0.16, 0.18, 1)
 text = "+15°C"
 
@@ -63,8 +52,6 @@ offset_right = 54.0
 offset_top = 5.0
 offset_bottom = 5.0
 theme_type_variation = &"Headline"
-theme_override_font_sizes/font_size = 16
-theme_override_colors/font_color = Color(0.95, 0.94, 0.91, 1)
 text = "公共仓库"
 
 [node name="Count" type="Label" parent="Inventory"]
@@ -72,12 +59,12 @@ layout_mode = 0
 unique_name_in_owner = true
 offset_left = 128.0
 offset_right = 179.0
-offset_top = 7.0
-offset_bottom = 7.0
+offset_top = 3.0
+offset_bottom = 31.0
+vertical_alignment = 1
 horizontal_alignment = 1
 theme_type_variation = &"Numerals"
-theme_override_font_sizes/font_size = 14
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+theme_override_colors/font_color = Color(0.945, 0.675, 0.404, 1)
 
 [node name="EndDay" type="Control" parent="."]
 layout_mode = 0
@@ -98,37 +85,28 @@ offset_right = 54.0
 offset_top = 5.0
 offset_bottom = 5.0
 theme_type_variation = &"Headline"
-theme_override_font_sizes/font_size = 16
-theme_override_colors/font_color = Color(0.95, 0.94, 0.91, 1)
 text = "结束白天"
 
 [node name="DayInfo" type="Label" parent="."]
 layout_mode = 0
-offset_left = 10.0
-offset_right = 10.0
-offset_top = 142.0
-offset_bottom = 142.0
-theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color(0.95, 0.94, 0.9, 0.96)
-theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.92)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-theme_override_constants/outline_size = 2
-theme_override_colors/font_outline_color = Color(0.04, 0.045, 0.055, 0.85)
+offset_left = -4.0
+offset_right = -4.0
+offset_top = 141.0
+offset_bottom = 141.0
+rotation = -0.012
+theme_type_variation = &"MarginNote"
 
 [node name="VisitorAlert" type="Button" parent="."]
 layout_mode = 0
 visible = false
 offset_left = 8.0
 offset_right = 8.0
-offset_top = 164.0
-offset_bottom = 164.0
-custom_minimum_size = Vector2(228, 28)
+offset_top = 178.0
+offset_bottom = 178.0
+custom_minimum_size = Vector2(228, 36)
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_type_variation = &"DarkButton"
-theme_override_styles/normal = SubResource("Alert")
-theme_override_styles/hover = SubResource("Alert")
+theme_type_variation = &"AccentButton"
 text = "前门有人敲门！"
 script = ExtResource("button")
 

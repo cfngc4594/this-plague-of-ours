@@ -33,7 +33,8 @@ func _draw() -> void:
 	# 1. Top compact state tag & health bar
 	var bar_w: float = health_width
 	var bar_x: float = cx - bar_w * 0.5
-	var bar_y: float = anchor.y + 16.0
+	var text_size := get_theme_font_size(&"font_size", &"Caption")
+	var bar_y := anchor.y + text_size + 7.0
 
 	var state_mark: String = ""
 	var state_col: Color = Color(0.84, 0.84, 0.82)
@@ -43,23 +44,24 @@ func _draw() -> void:
 			state_col = Color(0.96, 0.80, 0.28)
 		NightNpcAgent.AiState.ALERT:
 			state_mark = "! 警告"
-			state_col = ShelterConstants.COLOR_ACCENT_ORANGE
+			state_col = ChalkIcons.ACCENT
 		NightNpcAgent.AiState.HOSTILE:
 			state_mark = "! 敌对"
-			state_col = ShelterConstants.COLOR_DANGER_RED
+			state_col = ChalkIcons.DANGER
 		_:
 			state_mark = "占屋者" if npc.is_cautious_faction() else "掠夺者"
 			state_col = Color(0.88, 0.78, 0.54) if npc.is_cautious_faction() else Color(0.92, 0.44, 0.34)
 
-	var tsz: Vector2 = font.get_string_size(state_mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
-	draw_rect(Rect2(Vector2(cx - tsz.x * 0.5 - 5.0, anchor.y), Vector2(tsz.x + 10.0, 15.0)), Color(0.05, 0.055, 0.065, 0.82), true)
-	draw_string(font, Vector2(cx - tsz.x * 0.5, anchor.y + 11.5), state_mark, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, state_col)
+	var tsz := font.get_string_size(state_mark, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size)
+	var strip := Rect2(Vector2(cx - tsz.x * 0.5 - 9.0, anchor.y - 2.0), Vector2(tsz.x + 18.0, text_size + 8.0))
+	draw_texture_rect(ChalkIcons.paper_texture(Vector2(96, 30), ChalkIcons.Stock.INK), strip, false, Color(0.08, 0.08, 0.09, 0.9))
+	draw_string(font, Vector2(cx - tsz.x * 0.5, anchor.y + text_size + 1.0), state_mark, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, state_col)
 
 	# HP bar (always visible in combat or when injured)
 	if not preview and (in_combat or npc.hp < npc.max_hp or npc.is_alert_or_hostile()):
 		var hp_ratio: float = clampf(npc.hp / maxf(npc.max_hp, 1.0), 0.0, 1.0)
 		draw_rect(Rect2(Vector2(bar_x - 1.0, bar_y - 1.0), Vector2(bar_w + 2.0, 7.0)), Color(0.04, 0.04, 0.05, 0.85), true)
-		var fill_col: Color = ShelterConstants.COLOR_DANGER_RED if not npc.is_cautious_faction() else ShelterConstants.COLOR_ACCENT_ORANGE
+		var fill_col: Color = ChalkIcons.DANGER if not npc.is_cautious_faction() else ChalkIcons.ACCENT
 		draw_rect(Rect2(Vector2(bar_x, bar_y), Vector2(bar_w * hp_ratio, 5.0)), fill_col, true)
 
 	# 2. Vivid orange/crimson clickable COMBAT attack bubble (or muted awareness circle in SCAVENGE)
@@ -78,7 +80,7 @@ func _draw() -> void:
 			draw_arc(bc, r + 4.0 + pulse * 3.0, 0.0, TAU, 36, Color(1.0, 0.54, 0.14, 0.55), 2.0, true)
 		else:
 			bg_col = Color(0.60, 0.16, 0.10, 0.94) if _is_hovered else Color(0.42, 0.11, 0.08, 0.88)
-			ring_col = ShelterConstants.COLOR_ACCENT_ORANGE if _is_hovered else Color(0.95, 0.44, 0.20, 0.96)
+			ring_col = ChalkIcons.ACCENT if _is_hovered else Color(0.95, 0.44, 0.20, 0.96)
 		draw_circle(bc, r, bg_col)
 		draw_arc(bc, r, 0.0, TAU, 36, ring_col, 2.4, true)
 		var ic_id: StringName = &"backstab" if can_backstab else _equipment

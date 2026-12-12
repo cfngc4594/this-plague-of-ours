@@ -8,7 +8,7 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 theme = ExtResource("theme")
 script = ExtResource("view")
-theme_override_constants/separation = 16
+theme_override_constants/separation = 24
 
 [node name="Warehouse" type="VBoxContainer" parent="."]
 layout_mode = 2
@@ -20,9 +20,8 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.92, 0.91, 0.88, 1)
-text = "庇护所公共仓库（点击装入 1 件）"
+theme_type_variation = &"SectionTitle"
+text = "公共仓库"
 
 [node name="Scroll" type="ScrollContainer" parent="Warehouse"]
 layout_mode = 2
@@ -46,8 +45,8 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+theme_type_variation = &"SectionTitle"
+text = "随身背包"
 
 [node name="Scroll" type="ScrollContainer" parent="Backpack"]
 layout_mode = 2
@@ -66,6 +65,5 @@ theme_override_constants/v_separation = 8
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color(0.92, 0.72, 0.44, 1)
+theme_type_variation = &"Caption"
 autowrap_mode = 3

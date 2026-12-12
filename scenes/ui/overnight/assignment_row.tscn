@@ -4,18 +4,11 @@
 [ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="theme"]
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="button"]
 
-[sub_resource type="StyleBoxFlat" id="Card"]
-resource_local_to_scene = true
-content_margin_left = 14.0
+[sub_resource type="StyleBoxEmpty" id="Card"]
+content_margin_left = 10.0
 content_margin_top = 10.0
-content_margin_right = 14.0
+content_margin_right = 10.0
 content_margin_bottom = 10.0
-bg_color = Color(0.11, 0.115, 0.125, 0.85)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.75, 0.74, 0.70, 0.25)
 
 [node name="AssignmentRow" type="PanelContainer"]
 size_flags_horizontal = 3
@@ -26,12 +19,13 @@ theme_override_styles/panel = SubResource("Card")
 [node name="Row" type="HBoxContainer" parent="."]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 10
+theme_override_constants/separation = 16
 
 [node name="Portrait" type="TextureRect" parent="Row"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(78, 78)
+custom_minimum_size = Vector2(82, 82)
+size_flags_vertical = 4
 expand_mode = 1
 stretch_mode = 6
 modulate = Color(1, 0.96, 0.89, 1)
@@ -47,24 +41,22 @@ theme_override_constants/separation = 6
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_type_variation = &"Headline"
-theme_override_font_sizes/font_size = 17
-theme_override_colors/font_color = Color(0.95, 0.94, 0.91, 1)
+theme_type_variation = &"SectionTitle"
+autowrap_mode = 3
 
 [node name="Status" type="Label" parent="Row/Details"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.74, 0.73, 0.70, 1)
+theme_type_variation = &"Body"
 autowrap_mode = 3
 
 [node name="SleepBed" type="Button" parent="Row"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(78, 44)
+custom_minimum_size = Vector2(84, 44)
 size_flags_vertical = 4
-theme_override_font_sizes/font_size = 14
+toggle_mode = true
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"DarkButton"
@@ -74,9 +66,9 @@ script = ExtResource("button")
 [node name="SleepFloor" type="Button" parent="Row"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(78, 44)
+custom_minimum_size = Vector2(84, 44)
 size_flags_vertical = 4
-theme_override_font_sizes/font_size = 14
+toggle_mode = true
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"DarkButton"
@@ -86,9 +78,9 @@ script = ExtResource("button")
 [node name="Guard" type="Button" parent="Row"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(78, 44)
+custom_minimum_size = Vector2(84, 44)
 size_flags_vertical = 4
-theme_override_font_sizes/font_size = 14
+toggle_mode = true
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"DarkButton"
@@ -98,9 +90,9 @@ script = ExtResource("button")
 [node name="Scavenge" type="Button" parent="Row"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(94, 44)
+custom_minimum_size = Vector2(100, 44)
 size_flags_vertical = 4
-theme_override_font_sizes/font_size = 14
+toggle_mode = true
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"DarkButton"

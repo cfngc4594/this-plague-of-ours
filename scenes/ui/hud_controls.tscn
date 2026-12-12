@@ -2,62 +2,15 @@
 
 [ext_resource type="Script" path="res://scripts/ui/hud_controls.gd" id="controls"]
 [ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="1_t1med"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="panel"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_uxvbf"]
-content_margin_left = 5.0
-content_margin_right = 5.0
-bg_color = Color(0.04, 0.045, 0.055, 0.93)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.75, 0.74, 0.7, 0.22)
+[sub_resource type="StyleBoxEmpty" id="Padding"]
+content_margin_left = 20.0
+content_margin_top = 14.0
+content_margin_right = 20.0
+content_margin_bottom = 14.0
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_en56p"]
-content_margin_left = 5.0
-content_margin_right = 5.0
-bg_color = Color(0.08, 0.09, 0.11, 0.82)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.91, 0.5, 0.15, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_avb8r"]
-content_margin_left = 10.0
-content_margin_top = 6.0
-content_margin_right = 10.0
-content_margin_bottom = 6.0
-bg_color = Color(0.05, 0.055, 0.065, 0.86)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.65, 0.65, 0.63, 0.3)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tsydo"]
-content_margin_left = 16.0
-content_margin_top = 8.0
-content_margin_right = 16.0
-content_margin_bottom = 8.0
-bg_color = Color(0.06, 0.065, 0.075, 0.92)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.91, 0.5, 0.15, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8nf3v"]
-content_margin_left = 10.0
-content_margin_top = 4.0
-content_margin_right = 10.0
-content_margin_bottom = 4.0
-bg_color = Color(0.06, 0.065, 0.075, 0.82)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.84, 0.73, 0.58, 0.25)
+[sub_resource type="StyleBoxEmpty" id="Clear"]
 
 [node name="HudControls" type="Control" unique_id=1778073181]
 layout_mode = 3
@@ -74,10 +27,11 @@ script = ExtResource("controls")
 layout_mode = 0
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -664.0
+offset_left = -694.0
 offset_top = 12.0
 offset_right = -14.0
 offset_bottom = 145.0
+grow_horizontal = 0
 mouse_filter = 2
 
 [node name="OuterList" type="VBoxContainer" parent="TopRightBar" unique_id=1932526284]
@@ -93,7 +47,6 @@ size_flags_horizontal = 8
 theme_type_variation = &"UtilityButton"
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 15
 text = "菜单"
 
 [node name="Actions" type="HBoxContainer" parent="TopRightBar/OuterList" unique_id=33290766]
@@ -102,6 +55,7 @@ visible = false
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
+size_flags_horizontal = 8
 alignment = 2
 
 [node name="CharcoalButton" type="Button" parent="TopRightBar/OuterList/Actions" unique_id=383399034]
@@ -110,14 +64,7 @@ custom_minimum_size = Vector2(78, 32)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_uxvbf")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_en56p")
-theme_override_styles/hover = SubResource("StyleBoxFlat_en56p")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_uxvbf")
-theme_override_colors/font_color = Color(0.9, 0.89, 0.86, 0.84)
-theme_override_colors/font_hover_color = Color(1, 0.98, 0.94, 1)
-theme_override_colors/font_disabled_color = Color(0.55, 0.55, 0.55, 0.48)
-theme_override_font_sizes/font_size = 13
+theme_type_variation = &"UtilityButton"
 text = "炭笔 [C]  开"
 
 [node name="NavButton" type="Button" parent="TopRightBar/OuterList/Actions" unique_id=198424476]
@@ -126,14 +73,7 @@ custom_minimum_size = Vector2(78, 32)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_uxvbf")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_en56p")
-theme_override_styles/hover = SubResource("StyleBoxFlat_en56p")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_uxvbf")
-theme_override_colors/font_color = Color(0.9, 0.89, 0.86, 0.84)
-theme_override_colors/font_hover_color = Color(1, 0.98, 0.94, 1)
-theme_override_colors/font_disabled_color = Color(0.55, 0.55, 0.55, 0.48)
-theme_override_font_sizes/font_size = 13
+theme_type_variation = &"UtilityButton"
 text = "路点 [V]  关"
 
 [node name="AudioButton" type="Button" parent="TopRightBar/OuterList/Actions" unique_id=1110591280]
@@ -142,14 +82,7 @@ custom_minimum_size = Vector2(78, 32)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_uxvbf")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_en56p")
-theme_override_styles/hover = SubResource("StyleBoxFlat_en56p")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_uxvbf")
-theme_override_colors/font_color = Color(0.9, 0.89, 0.86, 0.84)
-theme_override_colors/font_hover_color = Color(1, 0.98, 0.94, 1)
-theme_override_colors/font_disabled_color = Color(0.55, 0.55, 0.55, 0.48)
-theme_override_font_sizes/font_size = 13
+theme_type_variation = &"UtilityButton"
 text = "音频 [M]  开"
 
 [node name="LoadButton" type="Button" parent="TopRightBar/OuterList/Actions" unique_id=1229762997]
@@ -158,14 +91,7 @@ custom_minimum_size = Vector2(46, 32)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_uxvbf")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_en56p")
-theme_override_styles/hover = SubResource("StyleBoxFlat_en56p")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_uxvbf")
-theme_override_colors/font_color = Color(0.9, 0.89, 0.86, 0.84)
-theme_override_colors/font_hover_color = Color(1, 0.98, 0.94, 1)
-theme_override_colors/font_disabled_color = Color(0.55, 0.55, 0.55, 0.48)
-theme_override_font_sizes/font_size = 13
+theme_type_variation = &"UtilityButton"
 text = "读档"
 
 [node name="NewButton" type="Button" parent="TopRightBar/OuterList/Actions" unique_id=1293557250]
@@ -174,14 +100,7 @@ custom_minimum_size = Vector2(46, 32)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_uxvbf")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_en56p")
-theme_override_styles/hover = SubResource("StyleBoxFlat_en56p")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_uxvbf")
-theme_override_colors/font_color = Color(0.9, 0.89, 0.86, 0.84)
-theme_override_colors/font_hover_color = Color(1, 0.98, 0.94, 1)
-theme_override_colors/font_disabled_color = Color(0.55, 0.55, 0.55, 0.48)
-theme_override_font_sizes/font_size = 13
+theme_type_variation = &"UtilityButton"
 text = "新游戏"
 
 [node name="HintButton" type="Button" parent="TopRightBar/OuterList/Actions" unique_id=1350249211]
@@ -190,22 +109,19 @@ custom_minimum_size = Vector2(60, 32)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_styles/normal = SubResource("StyleBoxFlat_uxvbf")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_en56p")
-theme_override_styles/hover = SubResource("StyleBoxFlat_en56p")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_uxvbf")
-theme_override_colors/font_color = Color(0.9, 0.89, 0.86, 0.84)
-theme_override_colors/font_hover_color = Color(1, 0.98, 0.94, 1)
-theme_override_colors/font_disabled_color = Color(0.55, 0.55, 0.55, 0.48)
-theme_override_font_sizes/font_size = 13
+theme_type_variation = &"UtilityButton"
 text = "快捷键 [H]"
 
 [node name="HintPanel" type="PanelContainer" parent="TopRightBar/OuterList" unique_id=1117591244]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(450, 0)
 layout_mode = 2
+size_flags_horizontal = 8
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_avb8r")
+theme_override_styles/panel = SubResource("Padding")
+script = ExtResource("panel")
+border_width = 4.5
 
 [node name="HintList" type="VBoxContainer" parent="TopRightBar/OuterList/HintPanel" unique_id=889407153]
 layout_mode = 2
@@ -215,16 +131,17 @@ theme_override_constants/separation = 2
 [node name="HintLabel" type="Label" parent="TopRightBar/OuterList/HintPanel/HintList" unique_id=1780198694]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
-theme_override_constants/line_spacing = 4
-theme_override_colors/font_color = Color(0.84, 0.83, 0.8, 0.9)
+theme_type_variation = &"Body"
+theme_override_constants/line_spacing = 5
+autowrap_mode = 3
 
 [node name="NavLegend" type="Label" parent="TopRightBar/OuterList/HintPanel/HintList" unique_id=614392669]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color(0.95, 0.74, 0.34, 0.95)
+theme_type_variation = &"Caption"
+theme_override_colors/font_color = Color(0.945, 0.675, 0.404, 1)
+autowrap_mode = 3
 text = "路点图例    绿 平地    红 锁门阻断    黄 斜梯    粉 竖梯    白/橙 实时路径"
 
 [node name="PlacementBanner" type="PanelContainer" parent="." unique_id=1384232240]
@@ -237,13 +154,12 @@ offset_left = 22.0
 offset_top = -62.0
 offset_right = 438.0
 offset_bottom = -20.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_tsydo")
+theme_override_styles/panel = SubResource("Clear")
 
 [node name="PlacementLabel" type="Label" parent="PlacementBanner" unique_id=1731444299]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.96, 0.94, 0.9, 1)
+theme_type_variation = &"ActionNote"
 horizontal_alignment = 1
 
 [node name="FocusBadge" type="PanelContainer" parent="." unique_id=1489073669]
@@ -257,11 +173,10 @@ offset_top = 12.0
 offset_right = 76.0
 offset_bottom = 40.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_8nf3v")
+theme_override_styles/panel = SubResource("Clear")
 
 [node name="FollowText" type="Label" parent="FocusBadge" unique_id=386761266]
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color(0.88, 0.83, 0.73, 1)
+theme_type_variation = &"MarginNote"
 text = "镜头跟随中  [F]"
 horizontal_alignment = 1

@@ -21,6 +21,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/epilogue_panel.tscn" id="epilogue_panel"]
 [ext_resource type="PackedScene" path="res://scenes/ui/new_run_dialog.tscn" id="new_run_dialog"]
 [ext_resource type="PackedScene" path="res://scenes/ui/audio_settings_panel.tscn" id="audio_settings_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/story_interlude.tscn" id="story"]
 
 [ext_resource type="Shader" path="res://scenes/ui/components/focus_blur.gdshader" id="focus"]
 
@@ -186,3 +187,5 @@ visible = false
 
 [node name="AudioSettingsPanel" parent="HudRoot/ModalsRoot" instance=ExtResource("audio_settings_panel")]
 visible = false
+
+[node name="StoryInterlude" parent="." instance=ExtResource("story")]

@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/story_interlude.gd" id="story"]
+[ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="theme"]
+[ext_resource type="Shader" path="res://shaders/story_wash.gdshader" id="wash"]
+[ext_resource type="Texture2D" path="res://assets/textures/paper_grain.png" id="paper"]
+
+[sub_resource type="ShaderMaterial" id="Wash"]
+resource_local_to_scene = true
+shader = ExtResource("wash")
+shader_parameter/paper = ExtResource("paper")
+
+[node name="StoryInterlude" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_force_pass_scroll_events = false
+theme = ExtResource("theme")
+script = ExtResource("story")
+
+[node name="Wash" type="ColorRect" parent="."]
+show_behind_parent = true
+material = SubResource("Wash")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Skip" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -164.0
+offset_top = -66.0
+offset_right = -28.0
+offset_bottom = -20.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"UtilityButton"
+text = "跳过  [空格]"
+
+[node name="Sound" type="Button" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -66.0
+offset_right = 164.0
+offset_bottom = -20.0
+grow_vertical = 0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"UtilityButton"
+text = "开启声音"

@@ -121,12 +121,12 @@ func refresh_survival_tags() -> void:
 				if rank == priority:
 					ordered.append(tag)
 		if away:
-			_add_tag("外出助人中", ShelterConstants.COLOR_GOOD_GREEN)
+			_add_tag("外出助人中", ChalkIcons.GOOD)
 		var shown := mini(ordered.size(), 2 if away else 3)
 		for i in shown:
 			var t := ordered[i]
 			var more := "  +%d" % (ordered.size() - shown) if i == shown - 1 and shown < ordered.size() else ""
-			_add_tag(t.text + more, Color("ff7864") if t.severe else Color("f6ad63"))
+			_add_tag(t.text + more, ChalkIcons.DANGER if t.severe else ChalkIcons.ACCENT)
 
 	if _bio_open:
 		_refresh_bio_content()
@@ -139,7 +139,7 @@ func _add_tag(caption: String, ink: Color) -> void:
 	tag.text = caption
 	tag.clip_text = true
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag.add_theme_font_size_override("font_size", 12)
+	tag.theme_type_variation = &"Caption"
 	tag.add_theme_color_override("font_color", ink)
 	tag.add_theme_color_override("font_shadow_color", Color.BLACK)
 	tag.add_theme_constant_override("shadow_offset_y", 1)
@@ -151,17 +151,25 @@ func _mark_journal(unread: bool) -> void:
 	if _bio_btn.text == caption:
 		return
 	_bio_btn.text = caption
-	_bio_btn.add_theme_color_override("font_color", Color("ffbb69") if unread else Color("f3ead7"))
+	_bio_btn.add_theme_color_override("font_color", ChalkIcons.ACCENT if unread else ChalkIcons.PAPER)
 
 
-func _append_record(text: String, color: Color) -> void:
+func _append_record(text: String, color: Color, date := "") -> void:
+	var page := VBoxContainer.new()
+	page.add_theme_constant_override("separation", 3)
+	%Entries.add_child(page)
+	if not date.is_empty():
+		var heading := Label.new()
+		heading.theme_type_variation = &"Headline"
+		heading.text = date
+		heading.add_theme_color_override("font_color", color)
+		page.add_child(heading)
 	var entry := Label.new()
 	entry.text = text
 	entry.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	entry.add_theme_color_override("font_color", color)
-	entry.add_theme_font_size_override("font_size", 14)
-	entry.add_theme_constant_override("line_spacing", 3)
-	%Entries.add_child(entry)
+	entry.add_theme_color_override("font_color", color if date.is_empty() else ChalkIcons.TEXT)
+	entry.theme_type_variation = &"Body"
+	page.add_child(entry)
 
 
 func _refresh_bio_content() -> void:
@@ -173,9 +181,16 @@ func _refresh_bio_content() -> void:
 
 	if st.journal_unread or _last_journal != st.journal or %Entries.get_child_count() == 0:
 		DynamicControls.clear(%Entries)
-		_append_record(st.get_background(), Color("b7b2a7"))
+		_append_record(st.get_background(), ChalkIcons.MUTED)
 		for i in range(st.journal.size() - 1, -1, -1):
-			_append_record(st.journal[i], Color("ffbe81") if i == st.journal.size() - 1 else Color("edeae3"))
+			# Older slots can contain undated notes. Keep their complete text.
+			var line := st.journal[i]
+			var parts := line.split(" · ", true, 1)
+			if parts.size() == 2 and parts[0].begins_with("第 ") and parts[0].ends_with(" 天"):
+				var ink := ChalkIcons.ACCENT if i == st.journal.size() - 1 else ChalkIcons.PAPER
+				_append_record(parts[1], ink, parts[0])
+			else:
+				_append_record(line, ChalkIcons.TEXT)
 		_last_journal = st.journal.duplicate()
 		%JournalScroll.scroll_vertical = 0
 	st.journal_unread = false
@@ -199,15 +214,14 @@ func _refresh_bio_content() -> void:
 		# The state API reports reserves (1 - hunger, 1 - fatigue).
 		ax.text = {"饥饿": "饱腹", "疲劳": "体力"}.get(row["axis"], row["axis"])
 		ax.custom_minimum_size = Vector2(44.0, 0.0)
-		ax.add_theme_font_size_override("font_size", 13)
-		ax.add_theme_color_override("font_color", Color(0.75, 0.74, 0.72))
+		ax.theme_type_variation = &"Caption"
 		hbox.add_child(ax)
 
 		var val := Label.new()
 		val.text = row["tier"]
 		val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		val.add_theme_font_size_override("font_size", 13)
-		val.add_theme_color_override("font_color", ShelterConstants.COLOR_ACCENT_ORANGE if row["warn"] else Color(0.90, 0.90, 0.88))
+		val.theme_type_variation = &"Caption"
+		val.add_theme_color_override("font_color", ChalkIcons.ACCENT if row["warn"] else ChalkIcons.TEXT)
 		hbox.add_child(val)
 		var meter := ProgressBar.new()
 		meter.show_percentage = false
@@ -219,20 +233,19 @@ func _refresh_bio_content() -> void:
 		track.bg_color = Color("3d3e40")
 		meter.add_theme_stylebox_override("background", track)
 		var fill := StyleBoxFlat.new()
-		fill.bg_color = Color("e0a466") if row.warn else Color("c4c8be")
+		fill.bg_color = ChalkIcons.ACCENT if row.warn else ChalkIcons.MUTED
 		meter.add_theme_stylebox_override("fill", fill)
 		hbox.add_child(meter)
 		var count := Label.new()
 		count.custom_minimum_size.x = 42.0
 		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		count.add_theme_font_size_override("font_size", 12)
+		count.theme_type_variation = &"SmallNumerals"
 		count.text = "%d%%" % int(meter.value)
 		hbox.add_child(count)
 
 	var eff := Label.new()
 	eff.text = "移速 %d%%  |  工作效率 %d%%" % [speed, work]
-	eff.add_theme_font_size_override("font_size", 11)
-	eff.add_theme_color_override("font_color", Color(0.78, 0.78, 0.76))
+	eff.theme_type_variation = &"Caption"
 	_bio_content.add_child(eff)
 
 
@@ -241,8 +254,6 @@ func set_selected_state(selected: bool) -> void:
 	size.x = 268.0 if selected else 156.0
 	pivot_offset = size * 0.5
 	_vbox.size.x = 116.0 if selected else 91.0
-	_name_label.add_theme_font_size_override("font_size", 19 if selected else 16)
-	_bio_btn.offset_left = -54.0 if selected else -46.0
 	z_index = 4 if selected else 2
 	_refresh_text_colors()
 	queue_redraw()
@@ -262,10 +273,10 @@ func _refresh_text_colors() -> void:
 		return
 	if is_busy:
 		_status_label.text = "● " + status_text
-		_status_label.add_theme_color_override("font_color", Color(0.96, 0.85, 0.65))
+		_status_label.add_theme_color_override("font_color", ChalkIcons.PAPER)
 	else:
 		_status_label.text = status_text
-		_status_label.add_theme_color_override("font_color", Color(0.64, 0.66, 0.68))
+		_status_label.add_theme_color_override("font_color", ChalkIcons.MUTED)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -331,8 +342,8 @@ func _draw() -> void:
 
 	if is_selected:
 		draw_rect(Rect2(inner.position, Vector2(3.0, 44.0)), Color("de8844"))
-	draw_string(get_theme_font("font", "Label"), inner.end - Vector2(21, 7), str(hotkey_index),
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("e7dcc9"))
+	draw_string(get_theme_font("font", "SmallNumerals"), inner.end - Vector2(21, 7), str(hotkey_index),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "SmallNumerals"), ChalkIcons.PAPER)
 
 
 func _draw_monochrome_portrait(area: Rect2) -> void:

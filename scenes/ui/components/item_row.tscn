@@ -6,17 +6,13 @@
 [ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="theme"]
 
 [sub_resource type="StyleBoxFlat" id="Row"]
-resource_local_to_scene = true
-content_margin_left = 10.0
-content_margin_top = 6.0
-content_margin_right = 10.0
-content_margin_bottom = 6.0
-bg_color = Color(0.11, 0.115, 0.125, 0.85)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+draw_center = false
 border_width_bottom = 1
-border_color = Color(0.75, 0.74, 0.70, 0.25)
+border_color = Color(0.75, 0.74, 0.70, 0.19)
 
 [node name="ItemRow" type="PanelContainer"]
 size_flags_horizontal = 3
@@ -27,7 +23,7 @@ script = ExtResource("row")
 [node name="Line" type="HBoxContainer" parent="."]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="Icon" type="Control" parent="Line"]
 unique_name_in_owner = true
@@ -36,23 +32,38 @@ layout_mode = 2
 mouse_filter = 2
 script = ExtResource("icon")
 radius = 13.0
-ink = Color(0.95, 0.94, 0.91, 1)
 
-[node name="Count" type="Label" parent="Line"]
+[node name="ItemName" type="Label" parent="Line"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.95, 0.94, 0.91, 1)
-text = "木头   x3"
+theme_type_variation = &"Body"
+text = "木头"
+vertical_alignment = 1
+
+[node name="Stack" type="Label" parent="Line"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "每格 2 件"
+vertical_alignment = 1
+
+[node name="Count" type="Label" parent="Line"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_type_variation = &"Numerals"
+text = "×3"
+horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="Add" type="Button" parent="Line"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(88, 28)
+custom_minimum_size = Vector2(90, 32)
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"DarkButton"
-text = "拿取 1 个"
+text = "拿取 +1"
 script = ExtResource("button")

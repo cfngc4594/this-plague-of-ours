@@ -37,6 +37,10 @@ func _snap(label: String, target: Control, frames := 5) -> void:
 	var shell := target.find_child("ModalShell", true, false) as Control
 	if shell != null:
 		_check(bounds.encloses(shell.get_global_rect()), label + " extends past the viewport")
+	for widget in target.find_children("*", "Control", true, false):
+		if (widget is Label or widget is Button) and widget.is_visible_in_tree():
+			_check(widget.get_theme_font_size("font_size") >= 14,
+				"%s has small text at %s" % [label, target.get_path_to(widget)])
 	var image := get_viewport().get_texture().get_image()
 	_check(image.save_png(_folder.path_join(label + ".png")) == OK, label + " could not be saved")
 	print(label, " ", image.get_size())
@@ -64,8 +68,19 @@ func _run() -> void:
 	var ov := hud.overnight_panel
 	GameState.night_raid_roll_override = 1.0
 
+	hud.story._process(9.0)
+	await _snap("opening", hud.story)
+	hud.story.skip()
 	await _snap("day", hud._day_top_bar, 18)
 	_check_bar(hud._day_top_bar, "Inventory", "EndDay")
+	hud.controls.get_node("%Menu").pressed.emit()
+	hud.controls.toggle_hint()
+	await _snap("menu", hud.controls.get_node("%HintPanel"))
+	hud.controls.close_menu()
+	var photo := hud._switcher_panel.get_child(0)
+	photo.get_node("%BioButton").pressed.emit()
+	await _snap("journal", photo.get_node("%BioPopover"))
+	hud._switcher_panel.close_all_bio_popovers()
 	hud.open_inventory_panel()
 	await _snap("inventory", hud.inventory_panel)
 	hud.close_non_overnight_modals()
@@ -95,7 +110,13 @@ func _run() -> void:
 	var confirm: Button = ov.get_node("%ConfirmButton")
 	confirm.pressed.emit()
 	await _snap("map", ov)
-	ov.get_node("%CityMap").get_node("%Locations").get_child(1).get_node("%Select").pressed.emit()
+	var map := ov.get_node("%CityMap/MapCanvas") as Control
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = map.size * ScavengeLocationDatabase.get_location(&"ruined_grocery").map_pos
+	map._gui_input(click)
+	_check(ov._selected_location_id == &"ruined_grocery", "Map pin selects the correct location")
 	confirm.pressed.emit()
 	await _snap("packing", ov)
 	confirm.pressed.emit()
@@ -107,11 +128,14 @@ func _run() -> void:
 	hud.close_non_overnight_modals()
 	main.complete_night_evacuation(false, false)
 	await _snap("morning", ov)
-	ov.close_panel()
+	confirm.pressed.emit()
+	await _snap("dawn", hud.story, 23)
+	hud.story.skip()
 	hud.epilogue_panel.show_epilogue(true, GameState.run_state)
-	await _snap("epilogue", hud.epilogue_panel)
+	await _snap("epilogue", hud.epilogue_panel, 65)
 
 	main.start_new_run()
+	hud.story.skip()
 	GameState.loot_panel_requested.emit(&"cabinet_g_left", "储物柜")
 	await _snap("loot", hud.loot_panel)
 	hud.close_non_overnight_modals()
@@ -123,6 +147,9 @@ func _run() -> void:
 	GameState.emit_time_update()
 	GameState.emit_temperature_update()
 	await _snap("cold_wave", hud._day_top_bar, 18)
+	GameState.listen_to_radio(&"katia")
+	await _snap("radio_cold", hud.radio_panel)
+	hud.close_non_overnight_modals()
 
 	GameState.request_end_day(false)
 	roster.get_child(0).get_node("%Guard").pressed.emit()
@@ -185,7 +212,7 @@ func _check_populated_shelter(main: ShelterMain) -> void:
 		st.is_alive = false
 		st.history["died_day"] = 1
 	hud.epilogue_panel.show_epilogue(false, memorial)
-	await _snap("defeat", hud.epilogue_panel)
+	await _snap("defeat", hud.epilogue_panel, 65)
 	hud.epilogue_panel.close_panel()
 
 

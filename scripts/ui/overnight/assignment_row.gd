@@ -11,17 +11,17 @@ func configure(agent: SurvivorAgent, state: SurvivorSurvivalState, choice: Strin
 		%Status.text = "%s  ·  %s  ·  %s  ·  %s" % [
 			state.get_hunger_tier(), state.get_fatigue_tier(), state.get_health_tier(), state.get_mood_tier()
 		]
-	if choice == &"scavenge":
-		get_theme_stylebox("panel").border_color = ShelterConstants.COLOR_ACCENT_ORANGE
 	%SleepBed.disabled = beds_full and choice != &"sleep_bed"
 	var roles := {&"sleep_bed": %SleepBed, &"sleep_floor": %SleepFloor, &"guard": %Guard, &"scavenge": %Scavenge}
 	for role in roles:
 		var button: Button = roles[role]
 		button.pressed.connect(role_picked.emit.bind(agent.survivor_id, role))
-		if role == choice:
-			var selected := StyleBoxFlat.new()
-			selected.bg_color = Color(0.30, 0.16, 0.06, 0.96)
-			selected.border_color = ShelterConstants.COLOR_ACCENT_ORANGE
-			selected.set_border_width_all(2)
-			button.add_theme_stylebox_override("normal", selected)
-			button.add_theme_stylebox_override("hover", selected)
+		button.set_pressed_no_signal(role == choice)
+
+
+func _draw() -> void:
+	# Keep each photo on a small torn-paper mat without framing the whole row.
+	var face: TextureRect = %Portrait
+	var mat := Rect2($Row.position + face.position, face.size).grow(5.0)
+	draw_texture_rect(ChalkIcons.paper_texture(mat.size, ChalkIcons.Stock.HEADER), mat, false, ChalkIcons.PAPER)
+	draw_line(Vector2(mat.end.x + 10, size.y - 1), Vector2(size.x - 10, size.y - 1), Color(ChalkIcons.MUTED, 0.22))

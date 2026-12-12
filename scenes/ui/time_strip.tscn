@@ -11,28 +11,31 @@ offset_bottom = 52.0
 theme = ExtResource("theme")
 script = ExtResource("clock")
 
-[node name="Phase" type="Label" parent="."]
+[node name="Date" type="HBoxContainer" parent="."]
 layout_mode = 0
-offset_left = 23.0
-offset_right = 23.0
-offset_top = 15.0
-offset_bottom = 15.0
+offset_left = 16.0
+offset_right = 102.0
+offset_bottom = 52.0
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Phase" type="Label" parent="Date"]
+layout_mode = 2
 theme_type_variation = &"Headline"
-theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.14, 0.14, 0.15, 1)
 text = "第"
 
-[node name="DayNumber" type="Label" parent="."]
-layout_mode = 0
-offset_left = 44.0
-offset_right = 44.0
-offset_top = 0.0
-offset_bottom = 52.0
-vertical_alignment = 1
-theme_type_variation = &"Numerals"
-theme_override_font_sizes/font_size = 30
+[node name="DayNumber" type="Label" parent="Date"]
+layout_mode = 2
+theme_type_variation = &"ClockNumerals"
 theme_override_colors/font_color = Color(0.68, 0.25, 0.08, 1)
-text = "1 天"
+text = "1"
+
+[node name="Unit" type="Label" parent="Date"]
+layout_mode = 2
+theme_type_variation = &"Headline"
+theme_override_colors/font_color = Color(0.14, 0.14, 0.15, 1)
+text = "天"
 
 [node name="Clock" type="Label" parent="."]
 layout_mode = 0
@@ -40,22 +43,21 @@ offset_left = 142.0
 offset_right = 142.0
 offset_top = 7.0
 offset_bottom = 7.0
-theme_type_variation = &"Numerals"
-theme_override_font_sizes/font_size = 26
+theme_type_variation = &"ClockNumerals"
 theme_override_colors/font_color = Color(0.12, 0.12, 0.13, 1)
 text = "06:00"
 
 [node name="SpeedRow" type="HBoxContainer" parent="."]
 layout_mode = 0
-offset_left = 318.0
-offset_right = 318.0
-offset_top = 12.0
-offset_bottom = 12.0
+offset_left = 314.0
+offset_right = 314.0
+offset_top = 11.0
+offset_bottom = 11.0
 theme_override_constants/separation = 4
 
 [node name="Pause" type="Button" parent="SpeedRow"]
 layout_mode = 2
-custom_minimum_size = Vector2(30, 26)
+custom_minimum_size = Vector2(34, 30)
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"ClockSpeed"
@@ -64,7 +66,7 @@ tooltip_text = "暂停 [P]"
 
 [node name="Normal" type="Button" parent="SpeedRow"]
 layout_mode = 2
-custom_minimum_size = Vector2(30, 26)
+custom_minimum_size = Vector2(34, 30)
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"CurrentSpeed"
@@ -73,7 +75,7 @@ tooltip_text = "正常速度"
 
 [node name="Fast" type="Button" parent="SpeedRow"]
 layout_mode = 2
-custom_minimum_size = Vector2(30, 26)
+custom_minimum_size = Vector2(34, 30)
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"ClockSpeed"

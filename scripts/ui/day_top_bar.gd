@@ -61,11 +61,13 @@ func _refresh_temperature_and_alerts() -> void:
 
 	var goal_txt: String = "无尽生存模式" if rs.endless_mode else "停火目标  第 %d 天" % rs.ceasefire_target_day
 	var weather_txt: String = "  ·  寒潮（室外 %+d°C）" % int(round(out_c)) if is_cold_wave else ("  ·  微冷（室外 %+d°C）" % int(round(out_c)) if out_c <= 8.0 else "")
-	_day_info_lbl.text = goal_txt + weather_txt
+	if _day_info_lbl.text != goal_txt + weather_txt:
+		_day_info_lbl.text = goal_txt + weather_txt
+		_day_info_lbl.reset_size()
 	if indoor_temp_c < ShelterConstants.COLD_DANGER_TEMP_C:
-		_day_info_lbl.add_theme_color_override("font_color", Color(0.68, 0.86, 1.0))
+		_day_info_lbl.add_theme_color_override("font_color", ChalkIcons.COLD)
 	else:
-		_day_info_lbl.add_theme_color_override("font_color", Color(0.84, 0.84, 0.80, 0.92))
+		_day_info_lbl.add_theme_color_override("font_color", ChalkIcons.TEXT)
 
 	var active_v: bool = GameState.has_active_front_door_visitor()
 	_visitor_alert_btn.visible = active_v

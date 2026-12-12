@@ -88,8 +88,9 @@ func show_morning_report(day_num: int, report_lines: Array[String]) -> void:
 	_is_open = true
 	visible = true
 
-	_title_lbl.text = "第 %d 天  ·  清晨摘要" % day_num
-	_sub_lbl.text = "漫长的夜晚过去了。庇护所设施、气温状态、新带回物资与拾荒地点进度均已持久保存并自动存档。"
+	%DateStamp.text = "第 %d 天" % day_num
+	_title_lbl.text = "清晨记录"
+	_sub_lbl.text = "漫长的夜晚过去了。清点昨晚的收获和损失，看看大家的状况。"
 	_back_btn.visible = false
 	_confirm_btn.text = "开始第 %d 天" % day_num
 	_confirm_btn.disabled = false
@@ -109,7 +110,8 @@ func show_game_over_memorial(day_num: int, report_lines: Array[String]) -> void:
 		return
 
 	visible = true
-	_title_lbl.text = "结局摘要  ·  全员阵亡（坚守至第 %d 天）" % maxi(day_num - 1, 1)
+	%DateStamp.text = "第 %d 天" % maxi(day_num - 1, 1)
+	_title_lbl.text = "留下的名字"
 	_sub_lbl.text = "在残酷的围城之夜中，庇护所的所有幸存者均已离世。你可以点击下方按钮重新开始一段新的求生历程。"
 	_back_btn.visible = false
 	_confirm_btn.text = "重新开始新档案"
@@ -127,7 +129,8 @@ func show_victory_epilogue(day_num: int, report_lines: Array[String]) -> void:
 		return
 
 	visible = true
-	_title_lbl.text = "战争停火 · 胜利结局（第 %d 天黎明）" % day_num
+	%DateStamp.text = "第 %d 天" % day_num
+	_title_lbl.text = "停火以后"
 	_sub_lbl.text = "你们熬过了漫长的围城岁月，迎来了停火的曙光。"
 	_back_btn.visible = false
 	_confirm_btn.text = "开启新的一局"
@@ -224,12 +227,13 @@ func _render_assignment_stage() -> void:
 	var used_beds: int = _count_assigned_beds()
 	var scav_id: StringName = get_selected_scavenger_id()
 
-	_title_lbl.text = "第 %d 天  ·  过夜安排" % cur_day
-	_sub_lbl.text = "为每位幸存者安排今晚去向（每晚最多派 1 人外出拾荒 · 可用床位：%d / %d）。" % [used_beds, bed_cap]
+	%DateStamp.text = "第 %d 夜" % cur_day
+	_title_lbl.text = "过夜安排"
+	_sub_lbl.text = "今晚最多派 1 人外出拾荒。    已分配床位  %d / %d" % [used_beds, bed_cap]
 	_back_btn.visible = not _forced_by_clock
 	_back_btn.text = "返回白天"
 	_confirm_btn.disabled = false
-	_confirm_btn.text = "选择拾荒地点 →" if scav_id != &"" else "确认过夜结算"
+	_confirm_btn.text = "选择拾荒地点 →" if scav_id != &"" else "确认过夜"
 
 	_show_page(%Assignment)
 	%Assignment.refresh(_assignments, used_beds >= bed_cap, _has_any_guard())
@@ -241,8 +245,8 @@ func _render_city_map_stage() -> void:
 	var scav_id: StringName = get_selected_scavenger_id()
 	var scav_name: String = _get_survivor_name(scav_id)
 
-	_title_lbl.text = "第 %d 夜  ·  选择拾荒地点" % (GameState.run_state.day if GameState.run_state != null else 1)
-	_sub_lbl.text = "外出幸存者：%s（背包 %d 格）。点击地图标记或右侧地点卡片查看物资偏向与历史探索进度。" % [scav_name, _get_survivor_backpack_capacity(scav_id)]
+	_title_lbl.text = "选择拾荒地点"
+	_sub_lbl.text = "%s  ·  背包 %d 格　　点选地图标记或右侧地点，查看物资和探索记录。" % [scav_name, _get_survivor_backpack_capacity(scav_id)]
 	_back_btn.visible = true
 	_back_btn.text = "← 返回安排"
 	_confirm_btn.text = "整备背包 →"
@@ -256,6 +260,7 @@ func _render_city_map_stage() -> void:
 
 func _enter_packing_stage() -> void:
 	_return_all_packed_items_to_warehouse()
+	%Packing.reset_scroll()
 	var scav_id: StringName = get_selected_scavenger_id()
 	_packing_backpack.reset(_get_survivor_backpack_capacity(scav_id))
 	_packing_feedback = "提示：撬锁器无声开锁、撬棍耐用但噪音大；前往中/高危地图建议携带匕首、撬棍或绷带。"
@@ -278,11 +283,8 @@ func _return_all_packed_items_to_warehouse() -> void:
 func _render_packing_stage() -> void:
 	var scav_id: StringName = get_selected_scavenger_id()
 	var loc_cfg: Dictionary = ScavengeLocationDatabase.get_location(_selected_location_id)
-	var used: int = _packing_backpack.get_used_slots()
-	var cap: int = _packing_backpack.capacity
-
-	_title_lbl.text = "出发整备  ·  %s 前往「%s」" % [_get_survivor_name(scav_id), loc_cfg.get("name", "")]
-	_sub_lbl.text = "左侧为庇护所公共仓库，右侧为有限格子背包（%d / %d 格）。点击仓库物品装入背包，点击背包格放回仓库。" % [used, cap]
+	_title_lbl.text = "整备背包"
+	_sub_lbl.text = "%s 前往「%s」　　从仓库装入物品，点击背包里的物品放回仓库。" % [_get_survivor_name(scav_id), loc_cfg.get("name", "")]
 	_back_btn.visible = true
 	_back_btn.text = "← 返回选点"
 	_confirm_btn.text = "出发拾荒"
@@ -298,7 +300,7 @@ func _pack_item(item_id: StringName) -> void:
 			GameState.run_state.add_item(item_id, 1)
 			_packing_feedback = "背包已满！请先移出其他物品。"
 		else:
-			_packing_feedback = "已将 %s x1 装入出发背包。" % ItemDatabase.get_item_name(item_id)
+			_packing_feedback = "已装入  %s ×1" % ItemDatabase.get_item_name(item_id)
 			GameState.inventory_changed.emit()
 	_render_packing_stage()
 
@@ -310,7 +312,7 @@ func _unpack_item(slot_index: int) -> void:
 	if removed > 0 and item_id != &"":
 		GameState.run_state.add_item(item_id, removed)
 		GameState.inventory_changed.emit()
-		_packing_feedback = "已将 %s x1 放回仓库。" % ItemDatabase.get_item_name(item_id)
+		_packing_feedback = "已放回仓库  %s ×1" % ItemDatabase.get_item_name(item_id)
 	_render_packing_stage()
 
 

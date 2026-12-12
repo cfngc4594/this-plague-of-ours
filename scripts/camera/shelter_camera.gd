@@ -92,6 +92,10 @@ func frame_exploration(bounds: Dictionary, scavenger: Node3D) -> void:
 
 func reset_area_input() -> void:
 	clear_focus()
+	cancel_gestures()
+
+
+func cancel_gestures() -> void:
 	_last_pinch = 1.0
 	_end_scroll()
 	_is_left_down = false

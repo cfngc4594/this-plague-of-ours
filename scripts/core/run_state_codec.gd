@@ -273,6 +273,8 @@ static func _restore_visitors(run: RunState, data: Dictionary) -> void:
 				var gd: Dictionary = g_item as Dictionary
 				run.pending_gifts.append({
 					"deliver_day": int(gd.get("deliver_day", run.day + 1)),
+					"source_event_id": String(gd.get("source_event_id", "")),
+					"helped_by": String(gd.get("helped_by", "")),
 					"source_title": String(gd.get("source_title", "邻居谢礼")),
 					"message": String(gd.get("message", "邻居送来了感谢物资。")),
 					"items": ItemDatabase.clean_counts(gd.get("items", {}) as Dictionary) if gd.get("items", {}) is Dictionary else {},

@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="4_n8u8q"]
 [ext_resource type="Script" path="res://scripts/ui/components/barter_scale.gd" id="5_efxj3"]
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="6_p8p72"]
+[ext_resource type="Script" path="res://scripts/ui/components/dotted_divider.gd" id="divider"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_eft8j"]
 content_margin_left = 3.0
@@ -15,47 +16,18 @@ content_margin_right = 3.0
 content_margin_bottom = 3.0
 bg_color = Color(0.9, 0.89, 0.85, 1)
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_23qbi"]
+[sub_resource type="StyleBoxEmpty" id="CardPadding"]
 content_margin_left = 16.0
 content_margin_top = 14.0
 content_margin_right = 16.0
 content_margin_bottom = 14.0
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_17j3n"]
-content_margin_left = 16.0
-content_margin_top = 14.0
-content_margin_right = 16.0
-content_margin_bottom = 14.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8luk8"]
+[sub_resource type="StyleBoxFlat" id="OfferPadding"]
 content_margin_left = 6.0
 content_margin_top = 6.0
 content_margin_right = 6.0
 content_margin_bottom = 6.0
-bg_color = Color(0.05, 0.055, 0.065, 0.78)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.55, 0.54, 0.52, 0.3)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_7x77w"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
-bg_color = Color(0.05, 0.055, 0.065, 0.78)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.55, 0.54, 0.52, 0.3)
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_bh4t0"]
-content_margin_left = 16.0
-content_margin_top = 14.0
-content_margin_right = 16.0
-content_margin_bottom = 14.0
+bg_color = Color(0.055, 0.05, 0.045, 0.42)
 
 [node name="TradePanel" type="Control" unique_id=1233338506 node_paths=PackedStringArray("transient_lists")]
 layout_mode = 3
@@ -94,7 +66,7 @@ theme_override_constants/separation = 10
 script = ExtResource("shell")
 margins = Vector2(56, 48)
 min_extent = Vector2(760, 470)
-max_extent = Vector2(1100, 620)
+max_extent = Vector2(1120, 630)
 
 [node name="Header" type="HBoxContainer" parent="Center/ModalShell" unique_id=850989260]
 layout_mode = 2
@@ -114,18 +86,15 @@ stretch_mode = 6
 
 [node name="Title" type="Label" parent="Center/ModalShell/Header" unique_id=277322017]
 layout_mode = 2
-theme_type_variation = &"Headline"
-theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
-text = "流浪商人「弗兰科」以物易物"
+theme_type_variation = &"PanelTitle"
+text = "与弗兰科以物易物"
 vertical_alignment = 1
 
 [node name="MarketLabel" type="Label" parent="Center/ModalShell/Header" unique_id=640090353]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"Body"
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.86, 0.84, 0.78, 1)
 horizontal_alignment = 2
 vertical_alignment = 1
 autowrap_mode = 3
@@ -141,7 +110,7 @@ clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_styles/panel = SubResource("StyleBoxEmpty_23qbi")
+theme_override_styles/panel = SubResource("CardPadding")
 script = ExtResource("4_n8u8q")
 border_width = 5.5
 
@@ -153,9 +122,14 @@ theme_override_constants/separation = 6
 
 [node name="Header" type="Label" parent="Center/ModalShell/Columns/LeftCard/Content" unique_id=1442797419]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.95, 0.94, 0.9, 1)
-text = "弗兰科的存货（点击换取 +1）"
+theme_type_variation = &"SectionTitle"
+text = "弗兰科的货物"
+
+[node name="Rule" type="Control" parent="Center/ModalShell/Columns/LeftCard/Content"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("divider")
 
 [node name="Scroll" type="ScrollContainer" parent="Center/ModalShell/Columns/LeftCard/Content" unique_id=1360084504]
 layout_mode = 2
@@ -167,7 +141,7 @@ horizontal_scroll_mode = 0
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 5
+theme_override_constants/separation = 0
 
 [node name="BarterCard" type="PanelContainer" parent="Center/ModalShell/Columns" unique_id=2032126319]
 clip_contents = true
@@ -175,7 +149,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 size_flags_stretch_ratio = 1.08
-theme_override_styles/panel = SubResource("StyleBoxEmpty_17j3n")
+theme_override_styles/panel = SubResource("CardPadding")
 script = ExtResource("4_n8u8q")
 
 [node name="Offers" type="VBoxContainer" parent="Center/ModalShell/Columns/BarterCard" unique_id=369931926]
@@ -186,16 +160,22 @@ theme_override_constants/separation = 8
 
 [node name="Scale" type="Control" parent="Center/ModalShell/Columns/BarterCard/Offers" unique_id=1236308742]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 72)
+custom_minimum_size = Vector2(228, 86)
 layout_mode = 2
 script = ExtResource("5_efxj3")
 
 [node name="VerdictLabel" type="Label" parent="Center/ModalShell/Columns/BarterCard/Offers" unique_id=195319896]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_type_variation = &"Headline"
 horizontal_alignment = 1
 autowrap_mode = 3
+
+[node name="Rule" type="Control" parent="Center/ModalShell/Columns/BarterCard/Offers"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("divider")
 
 [node name="OfferSplit" type="HBoxContainer" parent="Center/ModalShell/Columns/BarterCard/Offers" unique_id=79229328]
 layout_mode = 2
@@ -210,15 +190,14 @@ size_flags_vertical = 3
 
 [node name="Header" type="Label" parent="Center/ModalShell/Columns/BarterCard/Offers/OfferSplit/TraderOffer" unique_id=1056007795]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
-text = "商人给出（点击 -1）"
+theme_type_variation = &"Headline"
+text = "商人给出"
 
 [node name="Frame" type="PanelContainer" parent="Center/ModalShell/Columns/BarterCard/Offers/OfferSplit/TraderOffer" unique_id=782345509]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_8luk8")
+theme_override_styles/panel = SubResource("OfferPadding")
 
 [node name="Scroll" type="ScrollContainer" parent="Center/ModalShell/Columns/BarterCard/Offers/OfferSplit/TraderOffer/Frame" unique_id=992336538]
 layout_mode = 2
@@ -239,15 +218,14 @@ size_flags_vertical = 3
 
 [node name="Header" type="Label" parent="Center/ModalShell/Columns/BarterCard/Offers/OfferSplit/PlayerOffer" unique_id=1599730795]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.76, 0.88, 0.78, 1)
-text = "我方出价（点击 -1）"
+theme_type_variation = &"Headline"
+text = "我方给出"
 
 [node name="Frame" type="PanelContainer" parent="Center/ModalShell/Columns/BarterCard/Offers/OfferSplit/PlayerOffer" unique_id=1479791630]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_7x77w")
+theme_override_styles/panel = SubResource("OfferPadding")
 
 [node name="Scroll" type="ScrollContainer" parent="Center/ModalShell/Columns/BarterCard/Offers/OfferSplit/PlayerOffer/Frame" unique_id=299360279]
 layout_mode = 2
@@ -264,8 +242,7 @@ theme_override_constants/separation = 4
 [node name="FeedbackLabel" type="Label" parent="Center/ModalShell/Columns/BarterCard/Offers" unique_id=143304036]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.94, 0.78, 0.46, 1)
+theme_type_variation = &"Caption"
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -274,7 +251,7 @@ clip_contents = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_styles/panel = SubResource("StyleBoxEmpty_bh4t0")
+theme_override_styles/panel = SubResource("CardPadding")
 script = ExtResource("4_n8u8q")
 border_width = 5.5
 
@@ -286,9 +263,14 @@ theme_override_constants/separation = 6
 
 [node name="Header" type="Label" parent="Center/ModalShell/Columns/RightCard/Content" unique_id=1924852445]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(0.84, 0.92, 0.86, 1)
-text = "我家公共仓库（点击出价 +1）"
+theme_type_variation = &"SectionTitle"
+text = "公共仓库"
+
+[node name="Rule" type="Control" parent="Center/ModalShell/Columns/RightCard/Content"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("divider")
 
 [node name="Scroll" type="ScrollContainer" parent="Center/ModalShell/Columns/RightCard/Content" unique_id=1982521987]
 layout_mode = 2
@@ -300,7 +282,7 @@ horizontal_scroll_mode = 0
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 5
+theme_override_constants/separation = 0
 
 [node name="Actions" type="HBoxContainer" parent="Center/ModalShell" unique_id=311779524]
 layout_mode = 2
@@ -314,7 +296,7 @@ layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"PaperButton"
-text = "暂别（稍后再谈）"
+text = "稍后再谈"
 script = ExtResource("6_p8p72")
 
 [node name="LeaveButton" type="Button" parent="Center/ModalShell/Actions" unique_id=1422204731]
@@ -323,7 +305,7 @@ custom_minimum_size = Vector2(110, 38)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_type_variation = &"DarkButton"
+theme_type_variation = &"UtilityButton"
 text = "送走商人"
 script = ExtResource("6_p8p72")
 
@@ -333,7 +315,7 @@ custom_minimum_size = Vector2(104, 38)
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_type_variation = &"DarkButton"
+theme_type_variation = &"UtilityButton"
 text = "清空报价"
 script = ExtResource("6_p8p72")
 

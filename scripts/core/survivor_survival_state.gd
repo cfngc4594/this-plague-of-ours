@@ -107,48 +107,73 @@ func receive_comfort(day: int) -> void:
 		history["last_comfort_day"] = day
 
 
-## Generates a dynamic postwar fate epitaph reflecting this survivor's choices & deeds.
-func build_epilogue_fate_text(display_name: String, final_day: int, is_victory: bool) -> String:
-	var joined: int = maxi(int(history.get("joined_day", 1)), 1)
-	var died_day: int = int(history.get("died_day", 0))
-	var scavs: int = get_stat("night_scavenges")
-	var helped: int = get_stat("neighbors_helped")
-	var killed_inn: int = get_stat("innocents_killed")
-	var harmed_inn: int = get_stat("innocents_harmed")
-	var killed_host: int = get_stat("hostiles_downed")
-	var built: int = get_stat("facilities_built")
-	var rubble: int = get_stat("rubble_cleared")
+## Keep the first page for each distinct outcome after the journal rolls over.
+## The saved history contains only day numbers, as in earlier versions.
+func remember_visit(day: int, event_id: String, outcome: String) -> void:
+	var key := event_id + "_" + outcome
+	if not is_alive or history.has(key):
+		return
+	var note := Voice.visit_note(survivor_id, key)
+	if not note.is_empty():
+		history[key] = day
+		add_journal_entry(day, note)
 
+
+func record_visitor_choice(day: int, event_id: String, accepted: bool) -> void:
 	if not is_alive:
-		var survived_d: int = maxi((died_day if died_day > 0 else final_day) - joined + 1, 1)
-		var cause: String = death_note if not death_note.is_empty() else "未能熬过漫长的围城。"
-		return "%s在围城中坚持了 %d 天（%s）。生前共外出拾荒 %d 次、清理废墟 %d 处，同伴们永远不会忘记他留下的足迹。" % [
-			display_name, survived_d, cause, scavs, rubble
-		]
+		return
+	# The concrete memory replaces the generic help/refusal diary line.
+	record_stat("neighbors_helped" if accepted else "neighbors_refused")
+	remember_visit(day, event_id, "accepted" if accepted else "refused")
 
+
+func _remembered_visit(final_day: int) -> String:
+	# Follow the child's story through to the reply, even if other visitors
+	# came later. Otherwise recall the most recent personal encounter.
+	var latest := ""
+	var mother := ""
+	for key: String in Voice.VISIT_NOTES:
+		var day := get_stat(key)
+		if day <= 0 or day > final_day:
+			continue
+		if day >= get_stat(latest):
+			latest = key
+		if key.begins_with("neighbor_mother_meds_") and day >= get_stat(mother):
+			mother = key
+	var chosen := latest if mother.is_empty() else mother
+	if chosen.is_empty():
+		return ""
+	return "第 %d 天 · %s" % [get_stat(chosen), Voice.visit_note(survivor_id, chosen)]
+
+
+func build_epilogue_fate_text(display_name: String, final_day: int, is_victory: bool) -> String:
+	var memory := _remembered_visit(final_day)
+	if not is_alive:
+		var cause := death_note if not death_note.is_empty() else "没能活着离开这座城。"
+		if memory.is_empty() and not journal.is_empty():
+			memory = journal.back()
+		return display_name + cause + _excerpt(memory)
 	if not is_victory:
-		return "%s与庇护所一起消失在了硝烟之中。" % display_name
+		return "%s的下落无人知晓。" % display_name
 
-	var lived_days: int = maxi(final_day - joined + 1, 1)
-	if killed_inn > 0 or harmed_inn > 0:
-		return "熬过了 %d 天围城后，%s活着迎来了停火。但夜色中伤及无辜的记忆化作挥之不去的梦魇，战后很长一段日子里他都沉默寡言，试图用余生去偿还那份沉重的良心债。" % [
-			lived_days, display_name
-		]
-	if helped >= 2 or (helped >= 1 and mood >= 55.0):
-		return "在 %d 天的艰难岁月里，%s始终没有丢掉良知——向困境中的邻居伸出援手 %d 次，也用双手建造了 %d 处设施。停火之后，昔日受助的街坊们帮他迅速重建了家园，重拾久违的笑容。" % [
-			lived_days, display_name, helped, built
-		]
-	if killed_host > 0:
-		return "%s凭借过人的胆识度过了 %d 天围城，曾在黑夜中 %d 次外出拾荒并亲手击退了武装掠夺者。停火后的很长一段时间里他仍习惯在窗边守望，直到确认和平真的降临。" % [
-			display_name, lived_days, scavs
-		]
+	return display_name + _after_ceasefire() + _excerpt(memory)
+
+
+func _excerpt(memory: String) -> String:
+	return "" if memory.is_empty() else "\n「%s」" % memory
+
+
+func _after_ceasefire() -> String:
+	if get_stat("innocents_killed") > 0 or get_stat("innocents_harmed") > 0:
+		return "再也不必半夜出门了。那些受过伤害的无辜者，却总在梦里出现。"
+	var helped := get_stat("neighbors_helped")
+	if helped >= 2 or (helped > 0 and mood >= 55.0):
+		return Voice.after_ceasefire(survivor_id, true)
 	if mood < 32.0:
-		return "%s艰难挺过了 %d 天围城。饥寒与压抑耗尽了他的心力，停火钟声响起的那一刻，他只是靠在窗前静静落泪，庆幸噩梦终于画上了句号。" % [
-			display_name, lived_days
-		]
-	return "%s沉着稳重地熬过了 %d 天的围城考验，清废墟 %d 处、拾荒 %d 次、参与建造 %d 项设施。停火后，他迅速投身城市重建，成为了街区最值得信赖的幸存者之一。" % [
-		display_name, lived_days, rubble, scavs, built
-	]
+		return "在窗边听了很久的欢呼声。眼下，只想找个安静的地方好好睡一觉。"
+	if get_stat("hostiles_downed") > 0:
+		return "再也不用守夜了。可每次听到脚步声，还是会下意识地往窗外看。"
+	return Voice.after_ceasefire(survivor_id)
 
 
 func _clamp_all() -> void:

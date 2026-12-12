@@ -1,5 +1,5 @@
 @tool
-extends Control
+extends MarginContainer
 
 ## Disabled actions still accept a click so the popup can explain why.
 signal pressed_action()
@@ -23,7 +23,7 @@ func configure(action: Dictionary) -> void:
 	$Caption.text = action["label"]
 	if not _enabled:
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
-		$Caption.add_theme_color_override("font_color", Color(0.54, 0.54, 0.52))
+		$Caption.add_theme_color_override("font_color", Color(ChalkIcons.MUTED, 0.72))
 	queue_redraw()
 
 
@@ -39,16 +39,10 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _draw() -> void:
-	var r := Rect2(Vector2.ZERO, size)
-	var bg: Color
-	if not _enabled:
-		bg = Color(0.08, 0.085, 0.095, 0.72)
-	elif _hovered:
-		bg = Color(0.22, 0.16, 0.10, 0.96)
-	else:
-		bg = Color(0.11, 0.115, 0.128, 0.92)
-	draw_rect(r, bg, true)
-	var border := ShelterConstants.COLOR_ACCENT_ORANGE if (_enabled and (_hovered or _accent)) else Color(0.55, 0.55, 0.53, 0.35)
-	draw_rect(r, border, false, 1.4 if (_enabled and _hovered) else 1.0)
-	var ic_col := Color(0.96, 0.95, 0.91) if _enabled else Color(0.50, 0.50, 0.49, 0.65)
-	ChalkIcons.draw_icon(self, _icon_id, Vector2(17.0, size.y * 0.5), 9.5, ic_col)
+	var highlighted := _enabled and (_hovered or _accent)
+	var bg := Color("49382a") if highlighted else Color("101012")
+	ChalkIcons.draw_ink_strip(self, size, Color(bg, 0.92 if _enabled else 0.45))
+	if highlighted:
+		ChalkIcons.draw_corner_brackets(self, Rect2(Vector2.ZERO, size).grow(-2), ChalkIcons.ACCENT)
+	var ink := ChalkIcons.ACCENT if highlighted else ChalkIcons.PAPER
+	ChalkIcons.draw_icon(self, _icon_id, Vector2(21, size.y * 0.5), 10.5, Color(ink, 1.0 if _enabled else 0.54))

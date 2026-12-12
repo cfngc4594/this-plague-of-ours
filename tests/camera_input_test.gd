@@ -28,6 +28,7 @@ func _run() -> void:
 	var main := MAIN.instantiate() as ShelterMain
 	main.active_save_path = slot
 	add_child(main)
+	main.shelter_hud.story.skip()
 	_camera = main.shelter_camera
 	await get_tree().process_frame
 	_center = get_viewport().get_visible_rect().get_center()

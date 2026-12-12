@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://scripts/ui/loot_panel.gd" id="2_p4gv7"]
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="3_xb6b6"]
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="4_2ldc8"]
+[ext_resource type="Script" path="res://scripts/ui/components/dotted_divider.gd" id="divider"]
+[ext_resource type="Script" path="res://scripts/ui/components/item_icon.gd" id="icon"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_wns36"]
 content_margin_left = 22.0
@@ -65,20 +67,36 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/separation = 10
 
-[node name="Title" type="Label" parent="Center/ModalShell/Card/Content" unique_id=1063026951]
+[node name="Heading" type="HBoxContainer" parent="Center/ModalShell/Card/Content"]
+layout_mode = 2
+
+[node name="HeadingIcon" type="Control" parent="Center/ModalShell/Card/Content/Heading"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 40)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("icon")
+radius = 16.0
+preview_icon = &"cabinet"
+
+[node name="Title" type="Label" parent="Center/ModalShell/Card/Content/Heading" unique_id=1063026951]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"Headline"
-theme_override_font_sizes/font_size = 21
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+size_flags_horizontal = 3
+theme_type_variation = &"PanelTitle"
 autowrap_mode = 3
 
 [node name="Description" type="Label" parent="Center/ModalShell/Card/Content" unique_id=2108008450]
 layout_mode = 2
-theme_override_font_sizes/font_size = 11
-theme_override_colors/font_color = Color(0.76, 0.75, 0.72, 1)
-text = "点击单件拿取或全部带回公共仓库，未拿完的物资会留在原地。"
+theme_type_variation = &"Caption"
+text = "物资拿回公共仓库，剩余的留在原地。"
 autowrap_mode = 3
+
+[node name="Rule" type="Control" parent="Center/ModalShell/Card/Content"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("divider")
 
 [node name="Scroll" type="ScrollContainer" parent="Center/ModalShell/Card/Content" unique_id=339627651]
 layout_mode = 2
@@ -90,14 +108,13 @@ horizontal_scroll_mode = 0
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 8
+theme_override_constants/separation = 4
 
 [node name="EmptyLabel" type="Label" parent="Center/ModalShell/Card/Content" unique_id=270150977]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
-theme_override_colors/font_color = Color(0.65, 0.65, 0.64, 1)
+theme_type_variation = &"Body"
 text = "这里已经没有任何物资了。"
 horizontal_alignment = 1
 

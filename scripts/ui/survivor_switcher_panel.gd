@@ -73,7 +73,7 @@ func _on_away_helper_changed(_ah: Dictionary) -> void:
 		if is_instance_valid(card):
 			card.refresh_survival_tags()
 			if GameState.run_state != null and GameState.run_state.is_survivor_away_helping(sid):
-				card.update_status("外出助人 · 傍晚归来", true)
+				card.update_status("傍晚归来", true)
 	_layout_cards()
 
 

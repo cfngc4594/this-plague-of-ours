@@ -2,34 +2,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/ui/components/item_row.tscn" id="row"]
 
-[sub_resource type="StyleBoxFlat" id="Row"]
-resource_local_to_scene = true
-content_margin_left = 7.0
-content_margin_top = 4.0
-content_margin_right = 7.0
-content_margin_bottom = 4.0
-bg_color = Color(0.11, 0.115, 0.125, 0.86)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.72, 0.71, 0.68, 0.24)
-
 [node name="TradeStockRow" instance=ExtResource("row")]
-theme_override_styles/panel = SubResource("Row")
 
-[node name="Line" parent="." index="0"]
-theme_override_constants/separation = 6
-
-[node name="Icon" parent="Line" index="0"]
-custom_minimum_size = Vector2(22, 22)
-radius = 9.5
-ink = Color(0.95, 0.94, 0.9, 1)
-
-[node name="Count" parent="Line" index="1"]
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.95, 0.94, 0.9, 1)
-
-[node name="Add" parent="Line" index="2"]
-custom_minimum_size = Vector2(54, 24)
-text = "换 +1"
+[node name="Add" parent="Line" index="4"]
+custom_minimum_size = Vector2(78, 32)
+text = "换取 +1"

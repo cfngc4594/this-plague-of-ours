@@ -5,6 +5,7 @@ extends Control
 var _style := 0
 var _alive := true
 var _portrait_tex: Texture2D
+var _exposure := 1.0
 
 
 func _ready() -> void:
@@ -12,14 +13,12 @@ func _ready() -> void:
 		_portrait_tex = ModelLibrary.get_portrait_by_style(_style)
 
 
-func configure(id: StringName, character_name: String, status: String, style: int, alive: bool, tilt: float) -> void:
+func configure(id: StringName, character_name: String, status: String, style: int, alive: bool) -> void:
 	_alive = alive
 	_style = style
 	_portrait_tex = ModelLibrary.get_portrait_texture(id)
 	if _portrait_tex == null:
 		_portrait_tex = ModelLibrary.get_portrait_by_style(style)
-	pivot_offset = size * 0.5
-	rotation_degrees = tilt
 	$CharacterName.text = character_name
 	$Status.text = status
 	if not alive:
@@ -27,30 +26,48 @@ func configure(id: StringName, character_name: String, status: String, style: in
 	queue_redraw()
 
 
+func develop(progress: float) -> void:
+	_exposure = progress
+	modulate.a = lerpf(0.24, 1.0, smoothstep(0.0, 0.35, progress))
+	$CharacterName.modulate.a = smoothstep(0.35, 0.82, progress)
+	$Status.modulate.a = smoothstep(0.58, 1.0, progress)
+	queue_redraw()
+
+
 func _draw() -> void:
-	var full := Rect2(Vector2.ZERO, size)
-	# Drop shadow
-	draw_rect(Rect2(Vector2(4.0, 6.0), size), Color(0.0, 0.0, 0.0, 0.65), true)
-	# Polaroid weathered off-white paper border (extra bottom chin for caption!)
-	draw_rect(full, ShelterConstants.COLOR_PAPER_WHITE, true)
-	var photo := Rect2(Vector2(8.0, 8.0), Vector2(size.x - 16.0, 122.0))
-	draw_rect(photo, Color(0.14, 0.145, 0.155, 1.0), true)
-
+	var paper := ChalkIcons.paper_texture(size, ChalkIcons.Stock.HEADER, _style)
+	draw_texture(paper, Vector2(4, 6), Color(0, 0, 0, 0.68))
+	draw_texture(paper, Vector2.ZERO, Color("f4ebd9") if _alive else Color("c9c4ba"))
+	var photo := Rect2(9, 9, size.x - 18, 121)
+	draw_rect(photo, Color("171718"))
 	if _portrait_tex != null:
-		var tint: Color = Color(0.96, 0.95, 0.92, 1.0) if _alive else Color(0.62, 0.60, 0.60, 0.92)
-		var tsz: Vector2 = _portrait_tex.get_size()
-		var aspect: float = photo.size.x / maxf(photo.size.y, 1.0)
-		var src_w: float = tsz.x
-		var src_h: float = minf(tsz.y, src_w / maxf(aspect, 0.1))
-		draw_texture_rect_region(_portrait_tex, photo, Rect2(Vector2.ZERO, Vector2(src_w, src_h)), tint)
-		for s in range(4):
-			var sx: float = photo.position.x + 22.0 + float(s) * 30.0
-			draw_line(Vector2(sx, photo.position.y + 4.0), Vector2(sx - 12.0, photo.end.y - 4.0), Color(0.05, 0.05, 0.06, 0.16), 1.0, true)
-		if not _alive:
-			draw_rect(photo, Color(0.05, 0.02, 0.02, 0.34), true)
-			draw_line(photo.position + Vector2(8.0, 8.0), photo.end - Vector2(8.0, 8.0), Color(0.72, 0.20, 0.18, 0.72), 2.4, true)
-		return
+		var tint := Color("faf4ea") if _alive else Color("aaa7a6")
+		var tex_size := _portrait_tex.get_size()
+		var height := tex_size.x * photo.size.y / photo.size.x
+		draw_texture_rect_region(_portrait_tex, photo, Rect2(0, 0, tex_size.x, height), tint)
+	else:
+		_draw_silhouette(photo)
+	# A warm, uneven veil gradually clears across the emulsion. Only the
+	# exposed part of the print is affected, leaving the paper edges intact.
+	if _exposure < 1.0:
+		var corners := PackedVector2Array([photo.position, Vector2(photo.end.x, photo.position.y),
+			photo.end, Vector2(photo.position.x, photo.end.y)])
+		var fog := Color("d6ccba")
+		var light := Color(fog, 1.0 - smoothstep(0.0, 0.67, _exposure))
+		var shade := Color(fog, 1.0 - smoothstep(0.22, 1.0, _exposure))
+		draw_polygon(corners, PackedColorArray([light, light, shade, light]))
+	var emulsion := ChalkIcons.paper_texture(photo.size, ChalkIcons.Stock.PRINT, _style)
+	draw_texture(emulsion, photo.position)
+	var tape := ChalkIcons.paper_texture(Vector2(94, 26), ChalkIcons.Stock.HEADER, 3)
+	draw_texture_rect(tape, Rect2(46, -7, 66, 18), false, Color("d3bf95c7"))
+	if not _alive:
+		# A mourning ribbon sits across the paper corner, clear of the face.
+		var ribbon := PackedVector2Array([Vector2(0, 25), Vector2(25, 0), Vector2(40, 0), Vector2(0, 40)])
+		draw_colored_polygon(ribbon, Color("171517"))
+		draw_line(Vector2(0, 37), Vector2(37, 0), Color("494444"), 1.0, true)
 
+
+func _draw_silhouette(photo: Rect2) -> void:
 	# High-contrast B&W portrait silhouette fallback (0=Pavle, 1=Katia, 2=Bruno)
 	var cx: float = photo.position.x + photo.size.x * 0.5
 	var cy: float = photo.position.y + photo.size.y * 0.54
@@ -127,11 +144,3 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(cx - 13.0, cy - 8.0), Vector2(7.0, 3.0)), dark)
 	draw_rect(Rect2(Vector2(cx + 6.0, cy - 8.0), Vector2(7.0, 3.0)), dark)
 	draw_line(Vector2(cx, cy - 4.0), Vector2(cx - 1.5, cy + 5.0), mid, 1.6, true)
-
-	# Subtle film grain scratches & fallen cross overlay if deceased
-	for s in range(5):
-		var sx: float = photo.position.x + 18.0 + float(s) * 26.0
-		draw_line(Vector2(sx, photo.position.y + 4.0), Vector2(sx - 18.0, photo.end.y - 4.0), Color(0.05, 0.05, 0.06, 0.22), 1.0, true)
-	if not _alive:
-		draw_rect(photo, Color(0.04, 0.02, 0.02, 0.36), true)
-		draw_line(photo.position + Vector2(8.0, 8.0), photo.end - Vector2(8.0, 8.0), Color(0.72, 0.20, 0.18, 0.72), 2.4, true)

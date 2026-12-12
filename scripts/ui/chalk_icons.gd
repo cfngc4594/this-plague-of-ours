@@ -4,6 +4,16 @@ extends RefCounted
 
 ## Shared paper stock, ink, pictograms and Chinese UI type styles.
 
+# Charcoal surfaces use light inks. Reserve dark ink for light paper.
+const PAPER := Color("f4edde")
+const TEXT := Color("dfd9ce")
+const MUTED := Color("c9c2b5")
+const INK := Color("231f1b")
+const ACCENT := Color("f1ac67")
+const GOOD := Color("a8cca3")
+const DANGER := Color("ff907e")
+const COLD := Color("a8d4ec")
+
 const BUNDLED_FONT_PATH: String = "res://assets/fonts/NotoSansSC-Regular-Subset.otf"
 
 const SC_FONT_FAMILIES: Array[String] = [
@@ -117,28 +127,41 @@ static func get_ui_theme() -> Theme:
 		for style in [&"Headline", &"Numerals"]:
 			var font := _ui_theme.get_font(&"font", style) as FontVariation
 			font.base_font = _ui_theme.default_font
-		for style in [&"PaperButton", &"AccentButton"]:
-			var accent: bool = style == &"AccentButton"
-			_ui_theme.set_stylebox(&"normal", style, _paper_button_style(Color("efa562") if accent else Color("e1dece")))
-			_ui_theme.set_stylebox(&"hover", style, _paper_button_style(Color("ffc486") if accent else Color("fffaf0")))
-			_ui_theme.set_stylebox(&"pressed", style, _paper_button_style(Color("df8746") if accent else Color("d7c4ae")))
-			_ui_theme.set_stylebox(&"disabled", style, _paper_button_style(Color("4e4c49")))
-		_ui_theme.set_stylebox(&"normal", &"UtilityButton", _paper_button_style(Color("29292b")))
-		_ui_theme.set_stylebox(&"hover", &"UtilityButton", _paper_button_style(Color("49382a")))
-		_ui_theme.set_stylebox(&"pressed", &"UtilityButton", _paper_button_style(Color("131416")))
+		_button_stock(&"PaperButton", Color("e5dfcf"), PAPER, Color("d7c4ae"))
+		_button_stock(&"AccentButton", ACCENT, Color("ffc486"), Color("e59855"))
+		_button_stock(&"UtilityButton", Color("302e2a"), Color("49382a"), Color("191715"))
+		_button_stock(&"DarkButton", Color("161617"), Color("48382b"), ACCENT, Vector2(8, 4))
+		var stamp := _paper_style(Color("252324"), Vector2(3, 0), Stock.INK)
+		for state in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
+			_ui_theme.set_stylebox(state, &"CurrentSpeed", stamp)
+		_ui_theme.set_stylebox(&"panel", &"TooltipPanel", _paper_style(Color("242220"), Vector2(13, 6)))
+		_ui_theme.set_stylebox(&"normal", &"MarginNote", _paper_style(Color("242325ec"), Vector2(16, 4), Stock.INK))
+		for type in [&"VScrollBar", &"HScrollBar"]:
+			_ui_theme.set_stylebox(&"grabber", type, _paper_style(Color("a79c8a"), Vector2(5, 5)))
+			_ui_theme.set_stylebox(&"grabber_highlight", type, _paper_style(PAPER, Vector2(5, 5)))
+			_ui_theme.set_stylebox(&"grabber_pressed", type, _paper_style(ACCENT, Vector2(5, 5)))
 		_styles_ready = true
 	return _ui_theme
 
 
-static func _paper_button_style(tint: Color) -> StyleBoxTexture:
+static func _button_stock(style: StringName, idle: Color, hover: Color, pressed: Color, padding := Vector2(15, 6)) -> void:
+	var down := _paper_style(pressed, padding)
+	_ui_theme.set_stylebox(&"normal", style, _paper_style(idle, padding))
+	_ui_theme.set_stylebox(&"hover", style, _paper_style(hover, padding))
+	_ui_theme.set_stylebox(&"pressed", style, down)
+	_ui_theme.set_stylebox(&"hover_pressed", style, down)
+	_ui_theme.set_stylebox(&"disabled", style, _paper_style(Color("393735"), padding))
+
+
+static func _paper_style(tint: Color, padding: Vector2, stock := Stock.HEADER) -> StyleBoxTexture:
 	var box := StyleBoxTexture.new()
-	box.texture = paper_texture(Vector2(156, 42), Stock.HEADER)
+	box.texture = paper_texture(Vector2(156, 42), stock)
 	box.modulate_color = tint
-	box.set_texture_margin_all(7.0)
-	box.set_content_margin(SIDE_LEFT, 15.0)
-	box.set_content_margin(SIDE_RIGHT, 15.0)
-	box.set_content_margin(SIDE_TOP, 6.0)
-	box.set_content_margin(SIDE_BOTTOM, 6.0)
+	box.set_texture_margin_all(5.0)
+	box.set_content_margin(SIDE_LEFT, padding.x)
+	box.set_content_margin(SIDE_RIGHT, padding.x)
+	box.set_content_margin(SIDE_TOP, padding.y)
+	box.set_content_margin(SIDE_BOTTOM, padding.y)
 	return box
 
 
@@ -286,6 +309,23 @@ static func make_paper_button(text: String, accent_text: bool = false, min_size 
 
 static func make_dark_button(text: String, min_size := Vector2(78.0, 28.0)) -> Button:
 	return _button(text, &"DarkButton", min_size)
+
+
+## A margin mark indicates what the message means, without framing it as an action.
+static func make_note(text: String, mark: Color, role: StringName = &"Body") -> Label:
+	var strip := StyleBoxFlat.new()
+	strip.bg_color = Color(mark, 0.045)
+	strip.border_width_left = 3
+	strip.border_color = mark
+	strip.set_content_margin_all(6)
+	strip.content_margin_left = 14
+	var note := Label.new()
+	note.theme_type_variation = role
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	note.add_theme_stylebox_override("normal", strip)
+	note.text = text
+	return note
 
 
 static func _button(text: String, variation: StringName, min_size: Vector2) -> Button:

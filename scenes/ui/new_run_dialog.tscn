@@ -5,35 +5,13 @@
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="3_awrq8"]
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="4_msvia"]
 
+[ext_resource type="Script" path="res://scripts/ui/components/dotted_divider.gd" id="divider"]
+
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_18wg2"]
 content_margin_left = 24.0
 content_margin_top = 20.0
 content_margin_right = 24.0
 content_margin_bottom = 20.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ok0fo"]
-content_margin_left = 14.0
-content_margin_top = 10.0
-content_margin_right = 14.0
-content_margin_bottom = 10.0
-bg_color = Color(0.12, 0.125, 0.135, 0.9)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.91, 0.5, 0.15, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mhfwf"]
-content_margin_left = 14.0
-content_margin_top = 10.0
-content_margin_right = 14.0
-content_margin_bottom = 10.0
-bg_color = Color(0.12, 0.125, 0.135, 0.9)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.68, 0.67, 0.64, 0.38)
 
 [node name="NewRunDialog" type="Control" unique_id=1390230408]
 layout_mode = 3
@@ -64,7 +42,7 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=553311452]
-custom_minimum_size = Vector2(620, 340)
+custom_minimum_size = Vector2(716, 360)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
@@ -84,52 +62,45 @@ theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Center/ModalShell/Card/Content" unique_id=912217692]
 layout_mode = 2
-theme_type_variation = &"Headline"
-theme_override_font_sizes/font_size = 21
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+theme_type_variation = &"PanelTitle"
 text = "选择战局时长"
 
 [node name="Description" type="Label" parent="Center/ModalShell/Card/Content" unique_id=1566900045]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.8, 0.79, 0.76, 1)
-text = "选择本局停火目标天数（熬过目标日次日黎明触发停火结局回忆录，胜利后可进入无尽生存模式）。"
+theme_type_variation = &"Body"
+text = "坚持到最后一夜，次日清晨就会停火。读完每个人的故事，还可以继续无尽生存。"
 autowrap_mode = 3
 
-[node name="HSeparator" type="HSeparator" parent="Center/ModalShell/Card/Content" unique_id=1127207749]
+[node name="Divider" type="Control" parent="Center/ModalShell/Card/Content" unique_id=1127207749]
+custom_minimum_size = Vector2(0, 5)
 layout_mode = 2
+script = ExtResource("divider")
 
-[node name="Standard" type="PanelContainer" parent="Center/ModalShell/Card/Content" unique_id=1064697401]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_ok0fo")
-
-[node name="Row" type="HBoxContainer" parent="Center/ModalShell/Card/Content/Standard" unique_id=202722527]
+[node name="Standard" type="HBoxContainer" parent="Center/ModalShell/Card/Content" unique_id=202722527]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Description" type="VBoxContainer" parent="Center/ModalShell/Card/Content/Standard/Row" unique_id=883924054]
+[node name="Description" type="VBoxContainer" parent="Center/ModalShell/Card/Content/Standard" unique_id=883924054]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 3
 
-[node name="Title" type="Label" parent="Center/ModalShell/Card/Content/Standard/Row/Description" unique_id=349200253]
+[node name="Title" type="Label" parent="Center/ModalShell/Card/Content/Standard/Description" unique_id=349200253]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
-text = "标准战局  ·  12 天停火（推荐）"
+theme_type_variation = &"SectionTitle"
+text = "标准战局  ·  12 天（推荐）"
 
-[node name="Details" type="Label" parent="Center/ModalShell/Card/Content/Standard/Row/Description" unique_id=1801589144]
+[node name="Details" type="Label" parent="Center/ModalShell/Card/Content/Standard/Description" unique_id=1801589144]
 layout_mode = 2
+theme_type_variation = &"Body"
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.82, 0.81, 0.78, 1)
-text = "完整体验寒潮周期（第 5~9 天）、多次流浪商人换物、邻居抉择、第 3 人入队与夜间三档拾荒节奏。"
+text = "寒潮从第 5 天持续到第 9 天。与商人换物，接待上门的邻居，决定谁能住进这栋老屋。"
 autowrap_mode = 3
 
-[node name="StartStandard" type="Button" parent="Center/ModalShell/Card/Content/Standard/Row" unique_id=1765982190]
+[node name="StartStandard" type="Button" parent="Center/ModalShell/Card/Content/Standard" unique_id=1765982190]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(126, 36)
+custom_minimum_size = Vector2(154, 42)
+size_flags_vertical = 4
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -137,37 +108,36 @@ theme_type_variation = &"AccentButton"
 text = "开始 12 天局"
 script = ExtResource("4_msvia")
 
-[node name="Quick" type="PanelContainer" parent="Center/ModalShell/Card/Content" unique_id=1762725353]
+[node name="Divider2" type="Control" parent="Center/ModalShell/Card/Content"]
+custom_minimum_size = Vector2(0, 5)
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_mhfwf")
+script = ExtResource("divider")
 
-[node name="Row" type="HBoxContainer" parent="Center/ModalShell/Card/Content/Quick" unique_id=1255588327]
+[node name="Quick" type="HBoxContainer" parent="Center/ModalShell/Card/Content" unique_id=1255588327]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Description" type="VBoxContainer" parent="Center/ModalShell/Card/Content/Quick/Row" unique_id=1993480223]
+[node name="Description" type="VBoxContainer" parent="Center/ModalShell/Card/Content/Quick" unique_id=1993480223]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 3
 
-[node name="Title" type="Label" parent="Center/ModalShell/Card/Content/Quick/Row/Description" unique_id=198059513]
+[node name="Title" type="Label" parent="Center/ModalShell/Card/Content/Quick/Description" unique_id=198059513]
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
-theme_override_colors/font_color = Color(0.95, 0.94, 0.9, 1)
-text = "快速体验  ·  6 天停火"
+theme_type_variation = &"SectionTitle"
+text = "快速战局  ·  6 天"
 
-[node name="Details" type="Label" parent="Center/ModalShell/Card/Content/Quick/Row/Description" unique_id=676061101]
+[node name="Details" type="Label" parent="Center/ModalShell/Card/Content/Quick/Description" unique_id=676061101]
 layout_mode = 2
+theme_type_variation = &"Body"
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 12
-theme_override_colors/font_color = Color(0.82, 0.81, 0.78, 1)
-text = "紧凑战局节奏：第 3 天新成员入队、第 3~5 天寒潮降临，适合快速通关体验完整结局照片墙。"
+text = "第 3 天就有幸存者敲门，寒潮也会一直持续到第 5 天。留给你们准备的时间更短。"
 autowrap_mode = 3
 
-[node name="StartQuick" type="Button" parent="Center/ModalShell/Card/Content/Quick/Row" unique_id=998138794]
+[node name="StartQuick" type="Button" parent="Center/ModalShell/Card/Content/Quick" unique_id=998138794]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(126, 36)
+custom_minimum_size = Vector2(154, 42)
+size_flags_vertical = 4
 layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2

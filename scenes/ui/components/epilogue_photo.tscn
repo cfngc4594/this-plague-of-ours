@@ -4,10 +4,11 @@
 [ext_resource type="Script" path="res://scripts/ui/components/epilogue_photo.gd" id="photo"]
 
 [node name="EpiloguePhoto" type="Control"]
-custom_minimum_size = Vector2(158, 174)
+custom_minimum_size = Vector2(158, 184)
+size_flags_vertical = 4
 offset_right = 158.0
-offset_bottom = 174.0
-pivot_offset = Vector2(79, 87)
+offset_bottom = 184.0
+pivot_offset = Vector2(79, 92)
 mouse_filter = 2
 theme = ExtResource("theme")
 script = ExtResource("photo")
@@ -18,7 +19,7 @@ offset_left = 8.0
 offset_top = 134.0
 offset_right = 150.0
 offset_bottom = 158.0
-theme_override_font_sizes/font_size = 14
+theme_type_variation = &"Headline"
 theme_override_colors/font_color = Color(0.10, 0.10, 0.11, 1)
 text = "帕夫洛"
 horizontal_alignment = 1
@@ -26,10 +27,10 @@ horizontal_alignment = 1
 [node name="Status" type="Label" parent="."]
 layout_mode = 0
 offset_left = 8.0
-offset_top = 152.0
+offset_top = 155.0
 offset_right = 150.0
-offset_bottom = 176.0
-theme_override_font_sizes/font_size = 10
+offset_bottom = 179.0
+theme_type_variation = &"Caption"
 theme_override_colors/font_color = Color(0.24, 0.42, 0.28, 1)
 text = "幸存至停火"
 horizontal_alignment = 1

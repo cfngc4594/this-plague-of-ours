@@ -8,7 +8,9 @@ extends VBoxContainer
 
 
 func _ready() -> void:
-	get_viewport().size_changed.connect(_fit_viewport)
+	# Godot 4.7's macOS debugger can process the next resize while handling
+	# this signal, leaving the previous OpenGL screen rectangle attached.
+	get_viewport().size_changed.connect(_fit_viewport, CONNECT_DEFERRED)
 	_fit_viewport()
 
 
