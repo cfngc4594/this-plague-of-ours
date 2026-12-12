@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+if [[ -z "${GODOT:-}" ]]; then
+  GODOT="$(command -v godot || command -v godot4 || echo /Applications/Godot.app/Contents/MacOS/Godot)"
+fi
+
+# Godot can return 0 after a script error or a timeout. Check both the log
+# and the suite's explicit success message, keeping failed output available.
+check_godot() {
+  local label="$1" expected="$2" log
+  shift 2
+  log="$(mktemp)"
+  echo "正在运行$label"
+  if ! "$GODOT" --headless --path "$root" "$@" >"$log" 2>&1 ||
+     grep -Eq 'ERROR:|\[FAIL\]|instances leaked|resources still in use' "$log" ||
+     ! grep -Eq "$expected" "$log" ||
+     { [[ " $* " == *" --stress "* ]] && ! grep -q '^100 round trips completed' "$log"; }; then
+    cat "$log" >&2
+    echo "${label}未通过，日志保存在 $log" >&2
+    return 1
+  fi
+  grep -E 'WARNING:|^=== .*0 (failed|failures) ===|^Checked [0-9]+ retired|^100 round trips' "$log" || true
+  rm "$log"
+}
+
+check_godot "资源导入" "Godot Engine" --import
+check_godot "编辑器预览" "Editor previews: [1-9][0-9]* scenes, [1-9][0-9]* model mounts, 0 failures" \
+  --editor --quit-after 900 res://tests/editor_preview_test.tscn -- --check-previews
+check_godot "冒烟测试" "Smoke Test Summary: [1-9][0-9]* passed, 0 failed" \
+  --quit-after 1200 res://tests/smoke_test.tscn
+check_godot "场景生命周期及换区压力测试" "Scene lifecycle: [1-9][0-9]* passed, 0 failed" \
+  --quit-after 1800 res://tests/scene_lifecycle_test.tscn -- --stress

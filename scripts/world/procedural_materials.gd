@@ -1,3 +1,4 @@
+@tool
 class_name ProceduralMaterials
 extends RefCounted
 
@@ -17,6 +18,7 @@ const GRUNGE_BRICK_METAL_PATH: String = "res://assets/textures/grunge_brick_meta
 const LAMP_HALO_PATH: String = "res://assets/textures/lamp_halo.png"
 
 const DEFAULT_CHARCOAL_STRENGTH: float = 0.86
+const PRUNE_BATCH := 380
 
 static var _shared_shader: Shader = null
 static var _tex_hatch_light: Texture2D = null
@@ -28,6 +30,7 @@ static var _tex_brick_metal: Texture2D = null
 static var _tex_lamp_halo: Texture2D = null
 static var _global_charcoal_enabled: bool = true
 static var _live_charcoal_mats: Array[WeakRef] = []
+static var _next_prune_at := PRUNE_BATCH
 
 var cut_black: StandardMaterial3D
 var exterior_wall: Material
@@ -120,6 +123,7 @@ static func set_global_charcoal_enabled(enabled: bool) -> void:
 			(obj as ShaderMaterial).set_shader_parameter("u_charcoal_strength", target_strength)
 			alive.append(wr)
 	_live_charcoal_mats = alive
+	_next_prune_at = alive.size() + PRUNE_BATCH
 
 
 static func is_global_charcoal_enabled() -> bool:
@@ -264,12 +268,14 @@ static func make_charcoal_material(
 	if _tex_hatch_dark != null:
 		sm.set_shader_parameter("u_hatch_dark", _tex_hatch_dark)
 
-	# Track weakly so pressing C/F2 updates every active 3D surface with zero leak
-	if _live_charcoal_mats.size() > 380:
+	# More than one area can be alive until the end of the frame. Scan once
+	# per batch, even when the retained set itself exceeds the batch size.
+	if _live_charcoal_mats.size() >= _next_prune_at:
 		var pruned: Array[WeakRef] = []
 		for wr in _live_charcoal_mats:
 			if wr.get_ref() != null:
 				pruned.append(wr)
 		_live_charcoal_mats = pruned
+		_next_prune_at = pruned.size() + PRUNE_BATCH
 	_live_charcoal_mats.append(weakref(sm))
 	return sm

@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/visual/area_environment.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/world/weather.tscn" id="2"]
+
+[sub_resource type="Environment" id="Day"]
+background_mode = 1
+background_color = Color(0.5, 0.57, 0.68, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.43, 0.47, 0.58, 1)
+ambient_light_energy = 0.5
+tonemap_mode = 2
+tonemap_exposure = 1.05
+
+[sub_resource type="Environment" id="Night"]
+background_mode = 1
+background_color = Color(0.06, 0.1, 0.11, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.29, 0.4, 0.38, 1)
+ambient_light_energy = 0.4
+tonemap_mode = 2
+tonemap_exposure = 1.05
+
+[node name="Environment" type="Node3D"]
+script = ExtResource("1")
+night_environment = SubResource("Night")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Day")
+
+[node name="ExteriorDirectionalLight" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.59341195, -0.41887902, 0)
+light_color = Color(0.81, 0.85, 0.96, 1)
+light_energy = 0.31
+
+[node name="WeatherAtmosphere" parent="." instance=ExtResource("2")]

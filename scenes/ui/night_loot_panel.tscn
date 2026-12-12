@@ -1,0 +1,184 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/modal_shell.gd" id="shell"]
+[ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="1_gkbxx"]
+[ext_resource type="Script" path="res://scripts/ui/night_loot_panel.gd" id="2_op4y4"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="3_rrs7t"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="4_hssqi"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_5gqtj"]
+content_margin_left = 20.0
+content_margin_top = 16.0
+content_margin_right = 20.0
+content_margin_bottom = 16.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_qp667"]
+content_margin_left = 20.0
+content_margin_top = 16.0
+content_margin_right = 20.0
+content_margin_bottom = 16.0
+
+[node name="NightLootPanel" type="Control" unique_id=663957491 node_paths=PackedStringArray("transient_lists")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_gkbxx")
+script = ExtResource("2_op4y4")
+transient_lists = [NodePath("Center/ModalShell/CardsRow/LeftCard/LeftColumn/ItemsScroll/LeftContentList"), NodePath("Center/ModalShell/CardsRow/RightCard/RightColumn/DetailsScroll/RightFlow")]
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=536532332]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.015, 0.018, 0.025, 0.76)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=293628379]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=1749870163]
+custom_minimum_size = Vector2(960, 560)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+script = ExtResource("shell")
+margins = Vector2(72, 56)
+min_extent = Vector2(700, 450)
+max_extent = Vector2(980, 590)
+
+[node name="HeaderLabel" type="Label" parent="Center/ModalShell" unique_id=967733056]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.96, 0.95, 0.92, 1)
+
+[node name="CardsRow" type="HBoxContainer" parent="Center/ModalShell" unique_id=657634947]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="LeftCard" type="PanelContainer" parent="Center/ModalShell/CardsRow" unique_id=1337234730]
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxEmpty_5gqtj")
+script = ExtResource("3_rrs7t")
+
+[node name="LeftColumn" type="VBoxContainer" parent="Center/ModalShell/CardsRow/LeftCard" unique_id=35382412]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="LeftTitleLabel" type="Label" parent="Center/ModalShell/CardsRow/LeftCard/LeftColumn" unique_id=774672834]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+autowrap_mode = 3
+
+[node name="LeftSubtitleLabel" type="Label" parent="Center/ModalShell/CardsRow/LeftCard/LeftColumn" unique_id=1966564586]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.75, 0.74, 0.72, 1)
+autowrap_mode = 3
+
+[node name="ItemsScroll" type="ScrollContainer" parent="Center/ModalShell/CardsRow/LeftCard/LeftColumn" unique_id=60860318]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="LeftContentList" type="VBoxContainer" parent="Center/ModalShell/CardsRow/LeftCard/LeftColumn/ItemsScroll" unique_id=1573784406]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 7
+
+[node name="RightCard" type="PanelContainer" parent="Center/ModalShell/CardsRow" unique_id=49150112]
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxEmpty_qp667")
+script = ExtResource("3_rrs7t")
+
+[node name="RightColumn" type="VBoxContainer" parent="Center/ModalShell/CardsRow/RightCard" unique_id=1638891496]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="RightTitleLabel" type="Label" parent="Center/ModalShell/CardsRow/RightCard/RightColumn" unique_id=94727493]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+autowrap_mode = 3
+
+[node name="RightSubtitleLabel" type="Label" parent="Center/ModalShell/CardsRow/RightCard/RightColumn" unique_id=974834744]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.75, 0.74, 0.72, 1)
+autowrap_mode = 3
+
+[node name="DetailsScroll" type="ScrollContainer" parent="Center/ModalShell/CardsRow/RightCard/RightColumn" unique_id=1736350413]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="RightFlow" type="HFlowContainer" parent="Center/ModalShell/CardsRow/RightCard/RightColumn/DetailsScroll" unique_id=1758702312]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="FeedbackLabel" type="Label" parent="Center/ModalShell/CardsRow/RightCard/RightColumn" unique_id=364193537]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="Center/ModalShell" unique_id=1281620487]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="ExitButton" type="Button" parent="Center/ModalShell/Actions" unique_id=1795905047]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 38)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PaperButton"
+text = "离开  EXIT"
+script = ExtResource("4_hssqi")
+
+[node name="TakeAllButton" type="Button" parent="Center/ModalShell/Actions" unique_id=866580364]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(204, 38)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"AccentButton"
+text = "尽力全拿  TAKE ALL"
+script = ExtResource("4_hssqi")

@@ -21,13 +21,11 @@ func build_stove(p_slot_id: StringName, p_floor: int, pos: Vector3, mats: Proced
 	var stove_id := StringName("stove_%s" % String(p_slot_id))
 	setup_base(stove_id, "简易炉灶", &"stove", p_floor, 2.5)
 	position = pos
-	bubble_offset = Vector3(0.0, 1.48, 0.58)
 
 	# Stage 6 low-poly .glb Crude Stove (bind dynamic glowing Ember_Glow material slot)
-	var glb_inst: Node3D = ModelLibrary.instantiate_model("res://assets/models/facilities/crude_stove.glb")
+	var glb_inst: Node3D = $Visual/ModelMount.instantiate_model()
 	if glb_inst != null:
 		glb_inst.name = "CrudeStoveModel"
-		_visual_root.add_child(glb_inst)
 		var em_mat: Material = ModelLibrary.find_material_by_prefix(glb_inst, "Ember_Glow")
 		if em_mat is StandardMaterial3D:
 			_ember_mat = em_mat as StandardMaterial3D

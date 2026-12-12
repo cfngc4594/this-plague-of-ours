@@ -10,7 +10,6 @@ extends Node3D
 @export var interactable_type: StringName = &"generic"
 @export var floor_index: int = 0
 @export var duration: float = 2.0
-@export var bubble_offset := Vector3(0.0, 1.35, 0.35)
 
 var room_id: String = ""
 var active_worker_id: StringName = &""
@@ -18,7 +17,9 @@ var active_action_id: StringName = &"default"
 var work_progress: float = 0.0
 var is_destroyed: bool = false
 
-var _visual_root: Node3D
+@onready var _visual_root: Node3D = $Visual
+@onready var _stand_point: Marker3D = $InteractionPoint
+@onready var _bubble_anchor: Marker3D = $BubbleAnchor
 
 
 func setup_base(p_id: StringName, p_label: String, p_type: StringName, p_floor: int, p_duration: float) -> void:
@@ -27,11 +28,9 @@ func setup_base(p_id: StringName, p_label: String, p_type: StringName, p_floor: 
 	interactable_type = p_type
 	floor_index = p_floor
 	duration = p_duration
-	name = "Interactable_%s" % String(p_id)
-
-	_visual_root = Node3D.new()
-	_visual_root.name = "Visual"
-	add_child(_visual_root)
+	# Preserve authored paths for tracks targeting fixed scene instances.
+	if owner == null:
+		name = "Interactable_%s" % String(p_id)
 
 
 func register_to_state() -> void:
@@ -95,14 +94,19 @@ func get_effective_duration() -> float:
 
 ## Returns the exact Z = 0 floor standing coordinate for a survivor approaching from `from_pos`.
 func get_interaction_stand_point(_from_pos: Vector3) -> Vector3:
+	return _project_stand_point(_stand_point)
+
+
+## X is editable in the scene. Y and Z must stay on the walkable floor plane.
+func _project_stand_point(marker: Marker3D) -> Vector3:
 	var fy: float = GameState.get_floor_y(floor_index)
 	var xb: Vector2 = GameState.get_floor_x_bounds(floor_index)
-	var clamped_x: float = clampf(global_position.x, xb.x, xb.y)
+	var clamped_x: float = clampf(marker.global_position.x, xb.x, xb.y)
 	return Vector3(clamped_x, fy, ShelterConstants.PLAY_Z)
 
 
 func get_bubble_world_pos() -> Vector3:
-	return global_position + bubble_offset
+	return _bubble_anchor.global_position
 
 
 func get_work_anim_mode() -> StringName:

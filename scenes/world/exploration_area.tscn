@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/exploration_area.gd" id="1_area"]
+[ext_resource type="PackedScene" path="res://scenes/world/cutaway.tscn" id="2_build"]
+[ext_resource type="Script" path="res://scripts/navigation/nav_debug_visualizer.gd" id="3_debug"]
+[ext_resource type="Script" path="res://scripts/world/room_fog_manager.gd" id="4_aux"]
+[ext_resource type="Script" path="res://scripts/world/prop_layout.gd" id="layout"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/interior_door.tscn" id="door"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/cabinet.tscn" id="cabinet"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/rubble_pile.tscn" id="rubble"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/hiding_alcove.tscn" id="alcove"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/wall_breach.tscn" id="breach"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/exit_zone.tscn" id="exit"]
+
+[node name="ExplorationArea" type="Node3D"]
+script = ExtResource("1_area")
+
+[node name="ShelterWorld" parent="." instance=ExtResource("2_build")]
+preview_location = "abandoned_house"
+
+[node name="NavDebugVisualizer" type="Node3D" parent="."]
+visible = false
+script = ExtResource("3_debug")
+
+[node name="Interactables" type="Node3D" parent="."]
+script = ExtResource("layout")
+door_scene = ExtResource("door")
+cabinet_scene = ExtResource("cabinet")
+rubble_scene = ExtResource("rubble")
+alcove_scene = ExtResource("alcove")
+breach_scene = ExtResource("breach")
+exit_scene = ExtResource("exit")
+
+[node name="Survivors" type="Node3D" parent="."]
+
+[node name="NightNpcs" type="Node3D" parent="."]
+
+[node name="RoomFogManager" type="Node3D" parent="."]
+script = ExtResource("4_aux")
+
+[node name="Visual" type="Node3D" parent="RoomFogManager"]
+
+[connection signal="preview_built" from="ShelterWorld" to="Interactables" method="preview_layout"]

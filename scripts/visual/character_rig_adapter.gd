@@ -1,5 +1,6 @@
+@tool
 class_name CharacterRigAdapter
-extends Node3D
+extends ModelMount
 
 ## Unified Skeletal Character & Animation Adapter (Mixamo / Blender hot-swap friendly).
 ## - Loads a rigged `.glb` from `assets/models/characters/` and applies object-space
@@ -56,7 +57,6 @@ const RIGHT_HAND_CANDIDATES: Array[String] = [
 	"Bip01_R_Hand",
 ]
 
-var _model_root: Node3D = null
 var _skeleton: Skeleton3D = null
 var _anim_player: AnimationPlayer = null
 var _right_hand_attachment: BoneAttachment3D = null
@@ -67,17 +67,14 @@ var _loaded_path: String = ""
 
 
 func load_character_glb(res_path: String, color_overrides: Dictionary = {}) -> bool:
-	_clear_rig()
+	_clear_animation_bindings()
 	_loaded_path = res_path
 
-	var inst: Node3D = ModelLibrary.instantiate_model(res_path, true, color_overrides, true, 1.42)
-	if inst == null:
+	_set_model(ModelLibrary.instantiate_model(res_path, true, color_overrides, cast_shadows, 1.42))
+	if _model_root == null:
 		return false
 
-	_model_root = inst
 	_model_root.name = "CharacterGlb"
-	add_child(_model_root)
-
 	_skeleton = _find_skeleton(_model_root)
 	_anim_player = _find_animation_player(_model_root)
 	_index_animations()
@@ -88,11 +85,7 @@ func load_character_glb(res_path: String, color_overrides: Dictionary = {}) -> b
 	return true
 
 
-func _clear_rig() -> void:
-	for c in get_children():
-		remove_child(c)
-		c.queue_free()
-	_model_root = null
+func _clear_animation_bindings() -> void:
 	_skeleton = null
 	_anim_player = null
 	_right_hand_attachment = null

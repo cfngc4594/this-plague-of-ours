@@ -10,8 +10,8 @@ var cost: Dictionary = {&"wood": 4, &"parts": 2}
 var is_patched: bool = false
 var wall_side: float = 1.0 # +1.0 right outer wall, -1.0 left outer wall
 
-var _hole_visual: Node3D
-var _boards_visual: Node3D
+var _hole_visual: ModelMount
+var _boards_visual: ModelMount
 var _paid_cost: Dictionary = {}
 var _reserved_worker_id: StringName = &""
 var _work_sfx_timer: float = 0.0
@@ -27,23 +27,15 @@ func build_breach(cfg: Dictionary, mats: ProceduralMaterials, patched: bool) -> 
 
 	setup_base(bid, String(cfg.get("label", "破损墙洞")), &"wall_breach", fidx, ShelterConstants.WALL_BREACH_PATCH_DURATION)
 	position = Vector3(float(cfg["x"]), fy, float(cfg.get("z", -0.42)))
-	bubble_offset = Vector3(-wall_side * 0.16, 1.88, 0.62)
 
-	# 1. Unpatched jagged wall hole + fallen masonry (.glb with safe fallback)
-	_hole_visual = Node3D.new()
-	_hole_visual.name = "HoleVisual"
-	_visual_root.add_child(_hole_visual)
-
-	var hole_glb: Node3D = ModelLibrary.instantiate_model(
-		"res://assets/models/props/wall_breach_hole.glb",
-		false,
-		{"Window_Glass": Color(0.40, 0.46, 0.52, 0.45)}
-	)
+	_bubble_anchor.position.x *= wall_side
+	_stand_point.position.x *= wall_side
+	_hole_visual = $Visual/HoleVisual
+	var hole_glb := _hole_visual.instantiate_model("", {"Window_Glass": Color(0.40, 0.46, 0.52, 0.45)})
 	if hole_glb != null:
 		hole_glb.name = "WallBreachHoleModel"
 		if wall_side < 0.0:
 			hole_glb.rotation.y = PI
-		_hole_visual.add_child(hole_glb)
 	else:
 		var hole_mat := StandardMaterial3D.new()
 		hole_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -55,17 +47,12 @@ func build_breach(cfg: Dictionary, mats: ProceduralMaterials, patched: bool) -> 
 		_add_box(_hole_visual, "FallenBrick1", Vector3(0.22, 0.12, 0.24), Vector3(-wall_side * 0.25, 0.06, 0.18), mats.rubble_mat)
 		_add_box(_hole_visual, "FallenBrick2", Vector3(0.18, 0.10, 0.20), Vector3(-wall_side * 0.30, 0.05, -0.22), mats.rubble_mat)
 
-	# 2. Patched nailed timber planks (.glb with safe fallback)
-	_boards_visual = Node3D.new()
-	_boards_visual.name = "BoardsVisual"
-	_visual_root.add_child(_boards_visual)
-
-	var boards_glb: Node3D = ModelLibrary.instantiate_model("res://assets/models/props/wall_breach_boards.glb")
+	_boards_visual = $Visual/BoardsVisual
+	var boards_glb := _boards_visual.instantiate_model()
 	if boards_glb != null:
 		boards_glb.name = "WallBreachBoardsModel"
 		if wall_side < 0.0:
 			boards_glb.rotation.y = PI
-		_boards_visual.add_child(boards_glb)
 	else:
 		var plank_x: float = -wall_side * 0.08
 		for i in range(4):
@@ -106,12 +93,6 @@ func can_interact() -> bool:
 
 func should_show_bubble() -> bool:
 	return not is_destroyed and not is_patched
-
-
-func get_interaction_stand_point(_from_pos: Vector3) -> Vector3:
-	var fy: float = GameState.get_floor_y(floor_index)
-	var stand_x: float = clampf(position.x - wall_side * 0.48, ShelterLayoutConfig.WALKABLE_X_MIN, ShelterLayoutConfig.WALKABLE_X_MAX)
-	return Vector3(stand_x, fy, ShelterConstants.PLAY_Z)
 
 
 func get_work_status_text() -> String:

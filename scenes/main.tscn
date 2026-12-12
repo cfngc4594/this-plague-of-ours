@@ -1,6 +1,57 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/main/shelter_main.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/world/world_root.gd" id="2_world"]
+[ext_resource type="PackedScene" path="res://scenes/world/shelter.tscn" id="3_day"]
+[ext_resource type="PackedScene" path="res://scenes/world/exploration_area.tscn" id="4_night"]
+[ext_resource type="Script" path="res://scripts/camera/shelter_camera.gd" id="5_camera"]
+[ext_resource type="PackedScene" path="res://scenes/world/environment.tscn" id="6_env"]
+[ext_resource type="Script" path="res://scripts/flow/game_flow.gd" id="7_flow"]
+[ext_resource type="Script" path="res://scripts/flow/player_commands.gd" id="8_commands"]
+[ext_resource type="Script" path="res://scripts/visual/charcoal_overlay.gd" id="9_post"]
+[ext_resource type="Shader" path="res://shaders/charcoal_post.gdshader" id="10_charcoal"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="11_hud"]
+
+[sub_resource type="ShaderMaterial" id="Charcoal"]
+resource_local_to_scene = true
+shader = ExtResource("10_charcoal")
 
 [node name="ShelterMain" type="Node3D"]
 script = ExtResource("1_main")
+
+[node name="WorldRoot" type="Node3D" parent="."]
+script = ExtResource("2_world")
+shelter_scene = ExtResource("3_day")
+exploration_scene = ExtResource("4_night")
+
+[node name="Shelter" parent="WorldRoot" instance=ExtResource("3_day")]
+
+[node name="CameraRig" type="Camera3D" parent="."]
+position = Vector3(0, 3.85, 28.3)
+current = true
+fov = 32.0
+near = 0.2
+far = 140.0
+script = ExtResource("5_camera")
+
+[node name="Environment" parent="." instance=ExtResource("6_env")]
+
+[node name="GameFlow" type="Node" parent="."]
+process_priority = -10
+script = ExtResource("7_flow")
+
+[node name="Commands" type="Node" parent="GameFlow"]
+script = ExtResource("8_commands")
+
+[node name="PostProcessing" type="CanvasLayer" parent="."]
+layer = 5
+script = ExtResource("9_post")
+
+[node name="CharcoalPostRect" type="ColorRect" parent="PostProcessing"]
+material = SubResource("Charcoal")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="UI" parent="." instance=ExtResource("11_hud")]

@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/visual/model_mount.gd" id="1"]
+
+[sub_resource type="QuadMesh" id="Halo"]
+size = Vector2(2.25, 2.25)
+
+[sub_resource type="QuadMesh" id="Pool"]
+size = Vector2(2.85, 2.35)
+
+[node name="RoomLamp" type="Node3D"]
+
+[node name="Fixture" type="Node3D" parent="."]
+script = ExtResource("1")
+model_path = "res://assets/models/architecture/hanging_lamp.glb"
+cast_shadows = false
+
+[node name="LampHalo" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.04, 0.1)
+cast_shadow = 0
+visible = false
+mesh = SubResource("Halo")
+
+[node name="LampBloomPool" type="MeshInstance3D" parent="."]
+position = Vector3(0, -0.92, 0.14)
+cast_shadow = 0
+visible = false
+mesh = SubResource("Pool")
+
+[node name="RoomWarmLight" type="OmniLight3D" parent="."]
+position = Vector3(0, -0.26, 0.04)
+omni_attenuation = 1.28
+shadow_bias = 0.04
+shadow_normal_bias = 1.0

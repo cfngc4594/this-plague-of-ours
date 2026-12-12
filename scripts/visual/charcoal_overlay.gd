@@ -6,26 +6,11 @@ extends CanvasLayer
 ## with the 3D world-space charcoal surface shader (`ProceduralMaterials`).
 
 var _camera: Camera3D
-var _rect: ColorRect
-var _shader_mat: ShaderMaterial
+@onready var _shader_mat: ShaderMaterial = $CharcoalPostRect.material
 
 
 func setup(camera: Camera3D) -> void:
 	_camera = camera
-	layer = 5
-
-	_rect = ColorRect.new()
-	_rect.name = "CharcoalPostRect"
-	_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_rect.color = Color.WHITE
-
-	var shader: Shader = load("res://shaders/charcoal_post.gdshader")
-	_shader_mat = ShaderMaterial.new()
-	_shader_mat.shader = shader
-	_rect.material = _shader_mat
-	add_child(_rect)
-
 	visible = GameState.charcoal_enabled
 	ProceduralMaterials.set_global_charcoal_enabled(GameState.charcoal_enabled)
 	GameState.charcoal_toggled.connect(_on_charcoal_toggled)

@@ -1,0 +1,161 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/night_top_bar.gd" id="bar"]
+[ext_resource type="Script" path="res://scripts/ui/components/hud_ribbon.gd" id="ribbon"]
+[ext_resource type="PackedScene" path="res://scenes/ui/time_strip.tscn" id="clock"]
+[ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="theme"]
+
+[node name="NightHUD" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 465.0
+offset_bottom = 260.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("bar")
+
+[node name="TimeStrip" parent="." instance=ExtResource("clock")]
+layout_mode = 0
+offset_left = -6.0
+offset_top = 2.0
+offset_right = 358.0
+offset_bottom = 54.0
+rotation = -0.020943952
+is_night = true
+
+[node name="Phase" parent="TimeStrip" index="0"]
+text = "NIGHT"
+
+[node name="DayNumber" parent="TimeStrip" index="1"]
+offset_left = 72.0
+offset_top = 7.0
+offset_right = 72.0
+offset_bottom = 7.0
+
+[node name="Clock" parent="TimeStrip" index="2"]
+text = "09:00 pm"
+
+[node name="SpeedRow" parent="TimeStrip" index="3"]
+offset_left = 246.0
+offset_top = 12.0
+offset_right = 344.0
+offset_bottom = 38.0
+
+[node name="Backpack" type="Control" parent="."]
+layout_mode = 0
+offset_left = -4.0
+offset_top = 62.0
+offset_right = 262.0
+offset_bottom = 96.0
+rotation = -0.0139626340
+mouse_default_cursor_shape = 2
+script = ExtResource("ribbon")
+style = 0
+icon_id = &"backpack"
+
+[node name="Caption" type="Label" parent="Backpack"]
+layout_mode = 0
+offset_left = 54.0
+offset_right = 54.0
+offset_top = 6.0
+offset_bottom = 6.0
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.95, 0.94, 0.91, 1)
+text = "BACKPACK  随身背包"
+
+[node name="Count" type="Label" parent="Backpack"]
+layout_mode = 0
+unique_name_in_owner = true
+offset_left = 12.0
+offset_right = 12.0
+offset_top = 8.0
+offset_bottom = 8.0
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+
+[node name="Exit" type="Control" parent="."]
+layout_mode = 0
+offset_left = -4.0
+offset_top = 102.0
+offset_right = 244.0
+offset_bottom = 136.0
+rotation = -0.0087266463
+mouse_default_cursor_shape = 2
+script = ExtResource("ribbon")
+style = 0
+icon_id = &"run_exit"
+
+[node name="Caption" type="Label" parent="Exit"]
+layout_mode = 0
+offset_left = 54.0
+offset_right = 54.0
+offset_top = 6.0
+offset_bottom = 6.0
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.95, 0.94, 0.91, 1)
+text = "RUN TO EXIT  撤离回家"
+
+[node name="Mode" type="Control" parent="."]
+layout_mode = 0
+offset_left = -4.0
+offset_top = 146.0
+offset_right = 232.0
+offset_bottom = 178.0
+rotation = -0.0104719755
+mouse_default_cursor_shape = 2
+script = ExtResource("ribbon")
+style = 1
+icon_id = &"scavenge"
+
+[node name="Caption" type="Label" parent="Mode"]
+layout_mode = 0
+offset_left = 14.0
+offset_right = 14.0
+offset_top = 5.0
+offset_bottom = 5.0
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.98, 0.96, 0.92, 1)
+text = "SCAVENGE  拾荒模式"
+
+[node name="Shortcut" type="Label" parent="Mode"]
+layout_mode = 0
+offset_left = 180.0
+offset_right = 180.0
+offset_top = 7.0
+offset_bottom = 7.0
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.98, 0.88, 0.72, 0.88)
+text = "[Q]"
+
+[node name="Equipment" type="Control" parent="."]
+layout_mode = 0
+offset_left = -4.0
+offset_top = 181.0
+offset_right = 222.0
+offset_bottom = 209.0
+rotation = -0.0087266463
+mouse_default_cursor_shape = 2
+script = ExtResource("ribbon")
+style = 2
+icon_id = &"fists"
+
+[node name="Caption" type="Label" parent="Equipment"]
+layout_mode = 0
+offset_left = 14.0
+offset_right = 14.0
+offset_top = 5.0
+offset_bottom = 5.0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.92, 0.88, 0.84, 1)
+text = ""
+
+[node name="Location" type="Label" parent="."]
+layout_mode = 0
+offset_left = 10.0
+offset_right = 10.0
+offset_top = 212.0
+offset_bottom = 212.0
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.76, 0.78, 0.79, 0.9)
+
+[editable path="TimeStrip"]

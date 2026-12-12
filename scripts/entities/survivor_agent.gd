@@ -77,9 +77,7 @@ func setup(config: Dictionary, nav_graph: NavGraph, spawn_override: Dictionary =
 	var fy: float = GameState.get_floor_y(spawn_floor)
 	position = Vector3(_nav_graph.clamp_x_for_floor(spawn_x, spawn_floor), fy, ShelterConstants.PLAY_Z)
 
-	_visual = SurvivorVisual.new()
-	_visual.name = "Visual"
-	add_child(_visual)
+	_visual = $Visual
 	_visual.build(coat_color, accent_color, survivor_id)
 	_visual.set_selected(false)
 
@@ -88,6 +86,15 @@ func setup(config: Dictionary, nav_graph: NavGraph, spawn_override: Dictionary =
 	_sync_weapon_visual()
 
 	GameState.register_survivor(self)
+	_set_status("空闲")
+
+
+func return_from_helping(arrival: Vector3) -> void:
+	var y := _nav_graph.snap_y_to_floor(arrival.y)
+	var x := _nav_graph.clamp_x_for_floor(arrival.x, _nav_graph.get_floor_index(y))
+	global_position = Vector3(x, y, ShelterConstants.PLAY_Z)
+	facing_x = 1.0
+	visible = true
 	_set_status("空闲")
 
 

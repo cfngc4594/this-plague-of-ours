@@ -1,0 +1,299 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/modal_shell.gd" id="shell"]
+[ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="1_diq7u"]
+[ext_resource type="Script" path="res://scripts/ui/crafting_panel.gd" id="2_yhsfl"]
+[ext_resource type="Script" path="res://scripts/ui/components/crafting_portrait.gd" id="3_7rakk"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="4_j48eh"]
+[ext_resource type="Script" path="res://scripts/ui/components/item_icon.gd" id="5_glc7w"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="6_mj7kj"]
+[ext_resource type="Script" path="res://scripts/ui/components/dotted_divider.gd" id="7_ygdxa"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_x2jaq"]
+content_margin_left = 22.0
+content_margin_top = 16.0
+content_margin_right = 22.0
+content_margin_bottom = 16.0
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_52mv1"]
+content_margin_left = 22.0
+content_margin_top = 16.0
+content_margin_right = 22.0
+content_margin_bottom = 16.0
+
+[node name="CraftingPanel" type="Control" unique_id=637253347 node_paths=PackedStringArray("transient_lists")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_diq7u")
+script = ExtResource("2_yhsfl")
+transient_lists = [NodePath("Center/ModalShell/Split/LeftCard/LeftColumn/ItemsScroll/Categories"), NodePath("Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn/IngredientsRow")]
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=943740119]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.025, 0.03, 0.72)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1111393840]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=1744606134]
+custom_minimum_size = Vector2(960, 560)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+script = ExtResource("shell")
+margins = Vector2(72, 56)
+min_extent = Vector2(720, 460)
+max_extent = Vector2(980, 600)
+
+[node name="HeaderRow" type="HBoxContainer" parent="Center/ModalShell" unique_id=1415120241]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="PortraitTag" type="Control" parent="Center/ModalShell/HeaderRow" unique_id=1207945456]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 44)
+layout_mode = 2
+script = ExtResource("3_7rakk")
+
+[node name="SurvivorName" type="Label" parent="Center/ModalShell/HeaderRow/PortraitTag" unique_id=1455377308]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 12.0
+offset_right = 90.0
+offset_bottom = 36.0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.95, 0.94, 0.91, 1)
+
+[node name="HeaderLabel" type="Label" parent="Center/ModalShell/HeaderRow" unique_id=46192062]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.96, 0.95, 0.92, 1)
+vertical_alignment = 1
+
+[node name="Split" type="HBoxContainer" parent="Center/ModalShell" unique_id=282031087]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 18
+
+[node name="LeftCard" type="PanelContainer" parent="Center/ModalShell/Split" unique_id=744823966]
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxEmpty_x2jaq")
+script = ExtResource("4_j48eh")
+border_width = 6.5
+
+[node name="LeftColumn" type="VBoxContainer" parent="Center/ModalShell/Split/LeftCard" unique_id=751983719]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="PromptLabel" type="Label" parent="Center/ModalShell/Split/LeftCard/LeftColumn" unique_id=420601761]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+
+[node name="ItemsScroll" type="ScrollContainer" parent="Center/ModalShell/Split/LeftCard/LeftColumn" unique_id=543463647]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Categories" type="VBoxContainer" parent="Center/ModalShell/Split/LeftCard/LeftColumn/ItemsScroll" unique_id=1604707627]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="DetailsColumn" type="VBoxContainer" parent="Center/ModalShell/Split" unique_id=1505713832]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+size_flags_stretch_ratio = 1.08
+theme_override_constants/separation = 12
+
+[node name="RightCard" type="PanelContainer" parent="Center/ModalShell/Split/DetailsColumn" unique_id=1641832662]
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxEmpty_52mv1")
+script = ExtResource("4_j48eh")
+border_width = 6.5
+
+[node name="DetailsScroll" type="ScrollContainer" parent="Center/ModalShell/Split/DetailsColumn/RightCard" unique_id=1104317297]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="RightColumn" type="VBoxContainer" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll" unique_id=623639323]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="RecipeTitleLabel" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=1287757460]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+autowrap_mode = 3
+
+[node name="OwnedLabel" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=1819747104]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.7, 0.69, 0.67, 1)
+
+[node name="DescriptionRow" type="HBoxContainer" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=2007256024]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="LargeIcon" type="Control" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn/DescriptionRow" unique_id=135868907]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 74)
+layout_mode = 2
+script = ExtResource("5_glc7w")
+
+[node name="DescriptionLabel" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn/DescriptionRow" unique_id=50312773]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.9, 0.89, 0.86, 1)
+autowrap_mode = 3
+
+[node name="BatchRow" type="HBoxContainer" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=1913181364]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="BatchLabel" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn/BatchRow" unique_id=24514071]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.9, 0.89, 0.86, 1)
+text = "制作份数："
+
+[node name="QuantityMinusButton" type="Button" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn/BatchRow" unique_id=1979368447]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 26)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"DarkButton"
+text = "-"
+script = ExtResource("6_mj7kj")
+
+[node name="QuantityValueLabel" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn/BatchRow" unique_id=772253265]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 26)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="QuantityPlusButton" type="Button" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn/BatchRow" unique_id=1428052531]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(32, 26)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"DarkButton"
+text = "+"
+script = ExtResource("6_mj7kj")
+
+[node name="QuantityMaxLabel" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn/BatchRow" unique_id=833271816]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.72, 0.71, 0.68, 1)
+
+[node name="MaterialsHeading" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=1403206541]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.86, 0.85, 0.82, 1)
+text = "所需材料  COMPONENTS WE NEED"
+
+[node name="IngredientsRow" type="HFlowContainer" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=2046387944]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 6
+
+[node name="DottedDivider" type="Control" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=1195120437]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+script = ExtResource("7_ygdxa")
+
+[node name="ResultNoteLabel" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=1175926676]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.92, 0.91, 0.88, 1)
+autowrap_mode = 3
+
+[node name="TimeRow" type="HBoxContainer" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=807410609]
+layout_mode = 2
+
+[node name="TimeKey" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn/TimeRow" unique_id=836206769]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.88, 0.87, 0.84, 1)
+text = "预计耗时  HOW LONG"
+
+[node name="DurationLabel" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn/TimeRow" unique_id=144510704]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+
+[node name="Actions" type="HBoxContainer" parent="Center/ModalShell/Split/DetailsColumn" unique_id=1929151708]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 22
+alignment = 1
+
+[node name="ExitButton" type="Button" parent="Center/ModalShell/Split/DetailsColumn/Actions" unique_id=961913609]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(146, 38)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PaperButton"
+text = "离开  EXIT"
+script = ExtResource("6_mj7kj")
+
+[node name="MakeButton" type="Button" parent="Center/ModalShell/Split/DetailsColumn/Actions" unique_id=442652770]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(188, 38)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"AccentButton"
+text = "制作  MAKE"
+script = ExtResource("6_mj7kj")

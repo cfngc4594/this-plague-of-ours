@@ -1,0 +1,106 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/modal_shell.gd" id="shell"]
+[ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="1_yvw8q"]
+[ext_resource type="Script" path="res://scripts/ui/radio_panel.gd" id="2_i8e0w"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="3_fvgmv"]
+[ext_resource type="Script" path="res://scripts/ui/components/radio_dial.gd" id="4_7prdu"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="5_xuhdl"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hkos8"]
+content_margin_left = 24.0
+content_margin_top = 18.0
+content_margin_right = 24.0
+content_margin_bottom = 18.0
+
+[node name="RadioPanel" type="Control" unique_id=742943058 node_paths=PackedStringArray("transient_lists")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_yvw8q")
+script = ExtResource("2_i8e0w")
+transient_lists = [NodePath("Center/ModalShell/Card/Content/Scroll/ChannelsBox")]
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=600217740]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.024, 0.03, 0.76)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1809776824]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=1951234700]
+custom_minimum_size = Vector2(760, 490)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+script = ExtResource("shell")
+margins = Vector2(100, 96)
+min_extent = Vector2(620, 410)
+max_extent = Vector2(800, 540)
+
+[node name="Card" type="PanelContainer" parent="Center/ModalShell" unique_id=760069661]
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxEmpty_hkos8")
+script = ExtResource("3_fvgmv")
+border_width = 6.5
+
+[node name="Content" type="VBoxContainer" parent="Center/ModalShell/Card" unique_id=190324540]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Center/ModalShell/Card/Content" unique_id=1264055687]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+text = "SHORTWAVE RADIO  ·  战时短波广播"
+
+[node name="Dial" type="Control" parent="Center/ModalShell/Card/Content" unique_id=1968980741]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+script = ExtResource("4_7prdu")
+
+[node name="Scroll" type="ScrollContainer" parent="Center/ModalShell/Card/Content" unique_id=2011075138]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ChannelsBox" type="VBoxContainer" parent="Center/ModalShell/Card/Content/Scroll" unique_id=2049628236]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Actions" type="HBoxContainer" parent="Center/ModalShell" unique_id=1525608796]
+layout_mode = 2
+alignment = 1
+
+[node name="CloseButton" type="Button" parent="Center/ModalShell/Actions" unique_id=520057915]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(184, 38)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PaperButton"
+text = "关闭收音机  CLOSE"
+script = ExtResource("5_xuhdl")

@@ -1,0 +1,144 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/modal_shell.gd" id="shell"]
+[ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="1_vn8t3"]
+[ext_resource type="Script" path="res://scripts/ui/epilogue_panel.gd" id="2_8wlkv"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="3_mso3t"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dm3mk"]
+content_margin_left = 24.0
+content_margin_top = 16.0
+content_margin_right = 24.0
+content_margin_bottom = 14.0
+bg_color = Color(0.055, 0.058, 0.066, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.84, 0.82, 0.78, 0.42)
+
+[node name="EpiloguePanel" type="Control" unique_id=1183430160]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_vn8t3")
+script = ExtResource("2_8wlkv")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=1105446789]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.012, 0.014, 0.018, 0.92)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=147327565]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=1213399026]
+custom_minimum_size = Vector2(960, 620)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+script = ExtResource("shell")
+margins = Vector2(64, 42)
+min_extent = Vector2(740, 520)
+max_extent = Vector2(1020, 660)
+
+[node name="PolaroidRow" type="HBoxContainer" parent="Center/ModalShell" unique_id=127970015]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 184)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 22
+alignment = 1
+
+[node name="Plate" type="PanelContainer" parent="Center/ModalShell" unique_id=461723638]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_dm3mk")
+
+[node name="StoryColumn" type="VBoxContainer" parent="Center/ModalShell/Plate" unique_id=1252883559]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="HeadlineLabel" type="Label" parent="Center/ModalShell/Plate/StoryColumn" unique_id=1041879487]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="HSeparator" type="HSeparator" parent="Center/ModalShell/Plate/StoryColumn" unique_id=1879194878]
+layout_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Center/ModalShell/Plate/StoryColumn" unique_id=448092041]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="StoryBox" type="VBoxContainer" parent="Center/ModalShell/Plate/StoryColumn/Scroll" unique_id=1479220815]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="HSeparator2" type="HSeparator" parent="Center/ModalShell/Plate/StoryColumn" unique_id=770533034]
+layout_mode = 2
+
+[node name="StatsLabel" type="Label" parent="Center/ModalShell/Plate/StoryColumn" unique_id=1328219652]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.82, 0.8, 0.76, 1)
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="Center/ModalShell" unique_id=151386930]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="EndlessButton" type="Button" parent="Center/ModalShell/Actions" unique_id=1139176017]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 40)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"AccentButton"
+text = "进入无尽生存模式"
+script = ExtResource("3_mso3t")
+
+[node name="StandardRun" type="Button" parent="Center/ModalShell/Actions" unique_id=676163661]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PaperButton"
+text = "开启新的一局（12 天标准）"
+script = ExtResource("3_mso3t")
+
+[node name="QuickRun" type="Button" parent="Center/ModalShell/Actions" unique_id=1119012493]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(168, 40)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"DarkButton"
+text = "开启快速新局（6 天）"
+script = ExtResource("3_mso3t")

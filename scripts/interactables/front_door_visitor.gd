@@ -6,9 +6,6 @@ extends InteractableBase
 ##   ONLY when a visitor is actively waiting/trading, styled dynamically by visitor type).
 ## - Clicking sends the selected survivor to the front door to greet Franko / Neighbor / Bruno.
 
-const DOOR_GLB: String = "res://assets/models/props/interior_door.glb"
-const VISITOR_GLB: String = "res://assets/models/characters/visitor_trader.glb"
-
 var _visitor_visual: Node3D
 var _visitor_rig: CharacterRigAdapter
 var _coat_mat: Material
@@ -17,40 +14,26 @@ var _pack_mesh: MeshInstance3D
 var _bob_phase: float = 0.0
 
 
-func build_front_door(mats: ProceduralMaterials) -> void:
+func build_front_door(mats: ProceduralMaterials, floor_idx: int = ShelterLayoutConfig.FRONT_DOOR_FLOOR) -> void:
 	setup_base(
 		ShelterLayoutConfig.FRONT_DOOR_ID,
 		"庇护所前门",
 		&"front_door",
-		ShelterLayoutConfig.FRONT_DOOR_FLOOR,
+		floor_idx,
 		ShelterConstants.FRONT_DOOR_ANSWER_DURATION
 	)
-	position = Vector3(ShelterLayoutConfig.FRONT_DOOR_X, 0.0, ShelterLayoutConfig.FRONT_DOOR_Z)
-	bubble_offset = Vector3(-0.25, 1.72, 0.55)
 
 	# Interior front door leaf (.glb with safe fallback)
-	var door_inst: Node3D = ModelLibrary.instantiate_model(DOOR_GLB)
+	var door_inst: Node3D = $Visual/ModelMount.instantiate_model()
 	if door_inst != null:
 		door_inst.name = "FrontDoorModel"
-		door_inst.position = Vector3(-0.20, 0.0, -0.61)
-		_visual_root.add_child(door_inst)
 	else:
 		_add_box(_visual_root, "FrontDoorLeaf", Vector3(0.10, 2.24, 1.24), Vector3(-0.20, 1.12, 0.0), mats.door_mat)
 		_add_box(_visual_root, "FrontDoorKnob", Vector3(0.08, 0.08, 0.14), Vector3(-0.12, 1.02, 0.36), mats.metal_ladder)
 
-	# Exterior visitor silhouette standing outside on the front porch (X = -9.45 -> local X = -1.10)
-	_visitor_visual = Node3D.new()
-	_visitor_visual.name = "VisitorVisual"
-	_visitor_visual.position = Vector3(ShelterLayoutConfig.FRONT_VISITOR_X - ShelterLayoutConfig.FRONT_DOOR_X, 0.0, 0.0)
-	_visual_root.add_child(_visitor_visual)
-
-	_visitor_rig = CharacterRigAdapter.new()
-	_visitor_rig.name = "VisitorRig"
-	# Face +X (toward shelter front door)
-	_visitor_rig.rotation.y = PI * 0.5
-	_visitor_visual.add_child(_visitor_rig)
-
-	if _visitor_rig.load_character_glb(VISITOR_GLB, {
+	_visitor_visual = $Visual/VisitorVisual
+	_visitor_rig = $Visual/VisitorVisual/VisitorRig
+	if _visitor_rig.load_character_glb(_visitor_rig.model_path, {
 		"Char_Coat": Color(0.28, 0.25, 0.22),
 		"Char_Accent": ShelterConstants.COLOR_ACCENT_ORANGE,
 	}):
@@ -178,10 +161,6 @@ func opens_modal_directly() -> bool:
 func open_modal() -> void:
 	if opens_modal_directly():
 		GameState.trade_panel_requested.emit()
-
-
-func get_interaction_stand_point(_from_pos: Vector3) -> Vector3:
-	return Vector3(ShelterLayoutConfig.WALKABLE_X_MIN + 0.12, 0.0, ShelterConstants.PLAY_Z)
 
 
 func get_work_status_text() -> String:

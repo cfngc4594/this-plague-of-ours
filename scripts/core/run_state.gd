@@ -54,7 +54,12 @@ var away_helper: Dictionary = {} # {"survivor_id", "return_minutes", "reward", "
 ##   "npcs": Dictionary(String(npc_id) -> {"alive": bool, "hp": float, "downed_floor": int, "downed_x": float, "loot_bundle_id": String}),
 ##   "dynamic_loot_bundles": Dictionary(String(container_id) -> {"label": String, "floor": int, "x": float, "z": float}),
 ## }
-var visited_locations: Dictionary = {}
+var locations := LocationProgress.new()
+var visited_locations: Dictionary:
+	get:
+		return locations.snapshots
+	set(value):
+		locations.snapshots = value
 
 
 static func create_new_run(target_days: int = ShelterConstants.DEFAULT_CEASEFIRE_DAYS) -> RunState:
@@ -88,13 +93,7 @@ static func create_new_run(target_days: int = ShelterConstants.DEFAULT_CEASEFIRE
 	# Initial loot inside rubble piles and cabinets
 	for item in ShelterLayoutConfig.get_prop_interactables():
 		var cid: String = String(item["id"])
-		var loot_raw: Dictionary = item.get("loot", {})
-		var clean_loot: Dictionary = {}
-		for k in loot_raw.keys():
-			var amt: int = int(loot_raw[k])
-			if amt > 0:
-				clean_loot[String(k)] = amt
-		rs.container_loot[cid] = clean_loot
+		rs.container_loot[cid] = ItemDatabase.clean_counts(item.get("loot", {}))
 
 	rs.prepare_for_new_day()
 	rs.last_morning_report = [
@@ -224,93 +223,16 @@ func take_all_from_container(container_id: StringName) -> int:
 
 # ---- Night Location Persistence Helpers ----
 
-## Initializes a location entry in `visited_locations` from ScavengeLocationDatabase on first visit,
-## or returns the existing persisted dictionary on subsequent visits.
 func get_or_init_location_state(location_id: StringName) -> Dictionary:
-	var lkey: String = String(location_id)
-	if visited_locations.has(lkey):
-		return visited_locations[lkey]
-
-	var cfg: Dictionary = ScavengeLocationDatabase.get_location(location_id)
-	var loc_doors: Dictionary = {}
-	for p in cfg.get("partition_walls", []):
-		if p.get("has_door", false):
-			loc_doors[String(p["door_id"])] = bool(p.get("starts_open", false))
-
-	var loc_loot: Dictionary = {}
-	for prop in cfg.get("props", []):
-		var pid: String = String(prop["id"])
-		var raw_loot: Dictionary = prop.get("loot", {})
-		var clean_loot: Dictionary = {}
-		for ik in raw_loot.keys():
-			var amt: int = int(raw_loot[ik])
-			if amt > 0:
-				clean_loot[String(ik)] = amt
-		if not clean_loot.is_empty():
-			loc_loot[pid] = clean_loot
-
-	var loc_npcs: Dictionary = {}
-	for npc in cfg.get("npcs", []):
-		var nid: String = String(npc["id"])
-		loc_npcs[nid] = {
-			"alive": true,
-			"hp": float(npc.get("max_hp", 80.0)),
-			"downed_floor": int(npc.get("floor", 0)),
-			"downed_x": float(npc.get("x", 0.0)),
-			"loot_bundle_id": "",
-		}
-
-	var loc_state: Dictionary = {
-		"visited": true,
-		"cleared_rubble_ids": [],
-		"searched_containers": [],
-		"unlocked_doors": [],
-		"unlocked_containers": [],
-		"door_states": loc_doors,
-		"container_loot": loc_loot,
-		"npcs": loc_npcs,
-		"dynamic_loot_bundles": {},
-	}
-	visited_locations[lkey] = loc_state
-	return loc_state
-
-
-func _ensure_location_npc_entries(location_id: StringName, loc_state: Dictionary) -> void:
-	if not loc_state.has("npcs") or not (loc_state["npcs"] is Dictionary):
-		loc_state["npcs"] = {}
-	if not loc_state.has("dynamic_loot_bundles") or not (loc_state["dynamic_loot_bundles"] is Dictionary):
-		loc_state["dynamic_loot_bundles"] = {}
-	var cfg: Dictionary = ScavengeLocationDatabase.get_location(location_id)
-	var npc_map: Dictionary = loc_state["npcs"]
-	for npc in cfg.get("npcs", []):
-		var nid: String = String(npc["id"])
-		if not npc_map.has(nid):
-			npc_map[nid] = {
-				"alive": true,
-				"hp": float(npc.get("max_hp", 80.0)),
-				"downed_floor": int(npc.get("floor", 0)),
-				"downed_x": float(npc.get("x", 0.0)),
-				"loot_bundle_id": "",
-			}
+	return locations.get_or_init_location_state(location_id)
 
 
 func get_location_npc_state(location_id: StringName, npc_id: StringName) -> Dictionary:
-	var loc: Dictionary = get_or_init_location_state(location_id)
-	_ensure_location_npc_entries(location_id, loc)
-	return (loc["npcs"] as Dictionary).get(String(npc_id), {})
+	return locations.get_location_npc_state(location_id, npc_id)
 
 
 func set_location_npc_hp(location_id: StringName, npc_id: StringName, hp: float) -> void:
-	if location_id == &"":
-		return
-	var loc: Dictionary = get_or_init_location_state(location_id)
-	_ensure_location_npc_entries(location_id, loc)
-	var nid: String = String(npc_id)
-	if (loc["npcs"] as Dictionary).has(nid):
-		var rec: Dictionary = (loc["npcs"] as Dictionary)[nid]
-		rec["hp"] = maxf(hp, 0.0)
-		if rec["hp"] <= 0.0:
-			rec["alive"] = false
+	locations.set_location_npc_hp(location_id, npc_id, hp)
 
 
 func mark_location_npc_downed(
@@ -321,31 +243,7 @@ func mark_location_npc_downed(
 	world_x: float,
 	loot: Dictionary
 ) -> StringName:
-	if location_id == &"":
-		return &""
-	var loc: Dictionary = get_or_init_location_state(location_id)
-	_ensure_location_npc_entries(location_id, loc)
-	var nid: String = String(npc_id)
-	var bundle_cid := StringName("npc_loot_%s" % nid)
-	var clean_loot: Dictionary = _clean_item_dict(loot)
-	(loc["npcs"] as Dictionary)[nid] = {
-		"alive": false,
-		"hp": 0.0,
-		"downed_floor": floor_idx,
-		"downed_x": snappedf(world_x, 0.01),
-		"loot_bundle_id": String(bundle_cid) if not clean_loot.is_empty() else "",
-	}
-	if not clean_loot.is_empty():
-		register_dynamic_loot_bundle(
-			location_id,
-			bundle_cid,
-			"%s的随身物资" % npc_name,
-			floor_idx,
-			world_x,
-			-0.38,
-			clean_loot
-		)
-	return bundle_cid
+	return locations.mark_location_npc_downed(location_id, npc_id, npc_name, floor_idx, world_x, loot)
 
 
 func register_dynamic_loot_bundle(
@@ -357,29 +255,15 @@ func register_dynamic_loot_bundle(
 	world_z: float,
 	loot: Dictionary
 ) -> void:
-	if location_id == &"":
-		return
-	var clean_loot: Dictionary = _clean_item_dict(loot)
-	if clean_loot.is_empty():
-		return
-	var loc: Dictionary = get_or_init_location_state(location_id)
-	_ensure_location_npc_entries(location_id, loc)
-	var cid: String = String(container_id)
-	(loc["container_loot"] as Dictionary)[cid] = clean_loot
-	(loc["dynamic_loot_bundles"] as Dictionary)[cid] = {
-		"label": label,
-		"floor": floor_idx,
-		"x": snappedf(world_x, 0.01),
-		"z": snappedf(world_z, 0.01),
-	}
+	locations.register_dynamic_loot_bundle(location_id, container_id, label, floor_idx, world_x, world_z, loot)
 
 
 func get_dynamic_loot_bundles(location_id: StringName) -> Dictionary:
-	if location_id == &"":
-		return {}
-	var loc: Dictionary = get_or_init_location_state(location_id)
-	_ensure_location_npc_entries(location_id, loc)
-	return loc["dynamic_loot_bundles"]
+	return locations.get_dynamic_loot_bundles(location_id)
+
+
+func get_location_summary(location_id: StringName) -> Dictionary:
+	return locations.get_location_summary(location_id)
 
 
 func cleanup_empty_dynamic_bundle(location_id: StringName, container_id: StringName) -> void:
@@ -393,70 +277,6 @@ func cleanup_empty_dynamic_bundle(location_id: StringName, container_id: StringN
 
 func has_visited_location(location_id: StringName) -> bool:
 	return visited_locations.has(String(location_id))
-
-
-## Computes live summary stats for the City Map selection UI without mutating `visited_locations`.
-func get_location_summary(location_id: StringName) -> Dictionary:
-	var cfg: Dictionary = ScavengeLocationDatabase.get_location(location_id)
-	var lkey: String = String(location_id)
-	var visited: bool = visited_locations.has(lkey)
-	var total_props: int = 0
-	for prop in cfg.get("props", []):
-		if String(prop.get("type", "")) != "hiding_alcove":
-			total_props += 1
-	var remaining_containers: int = 0
-	var remaining_locked: int = 0
-	var remaining_items: int = 0
-	var alive_npcs: int = 0
-
-	if not visited:
-		alive_npcs = cfg.get("npcs", []).size()
-		for prop in cfg.get("props", []):
-			var loot: Dictionary = prop.get("loot", {})
-			var c_sum: int = 0
-			for ik in loot.keys():
-				c_sum += int(loot[ik])
-			if c_sum > 0:
-				remaining_containers += 1
-				remaining_items += c_sum
-			if bool(prop.get("starts_locked", false)):
-				remaining_locked += 1
-		for p in cfg.get("partition_walls", []):
-			if bool(p.get("starts_locked", false)):
-				remaining_locked += 1
-	else:
-		var st: Dictionary = visited_locations[lkey]
-		var npc_map: Dictionary = st.get("npcs", {})
-		for npc in cfg.get("npcs", []):
-			var nid: String = String(npc["id"])
-			if not npc_map.has(nid) or bool((npc_map[nid] as Dictionary).get("alive", true)):
-				alive_npcs += 1
-		var cloot: Dictionary = st.get("container_loot", {})
-		for cid in cloot.keys():
-			var inner: Dictionary = cloot[cid]
-			var c_sum: int = 0
-			for ik in inner.keys():
-				c_sum += int(inner[ik])
-			if c_sum > 0:
-				remaining_containers += 1
-				remaining_items += c_sum
-		var unlocked_doors: Array = st.get("unlocked_doors", [])
-		var unlocked_cabs: Array = st.get("unlocked_containers", [])
-		for p in cfg.get("partition_walls", []):
-			if bool(p.get("starts_locked", false)) and not unlocked_doors.has(String(p["door_id"])):
-				remaining_locked += 1
-		for prop in cfg.get("props", []):
-			if bool(prop.get("starts_locked", false)) and not unlocked_cabs.has(String(prop["id"])):
-				remaining_locked += 1
-
-	return {
-		"visited": visited,
-		"total_props": total_props,
-		"remaining_containers": remaining_containers,
-		"remaining_locked": remaining_locked,
-		"remaining_items": remaining_items,
-		"alive_npcs": alive_npcs,
-	}
 
 
 # ---- Unified World Context Helpers (Day Shelter when location_id == &"", Night Location otherwise) ----
@@ -860,303 +680,11 @@ func get_formatted_clock() -> String:
 # ---- JSON Serialization ----
 
 func to_dict() -> Dictionary:
-	var surv_dict: Dictionary = {}
-	for sid in survivors.keys():
-		var st: SurvivorSurvivalState = survivors[sid]
-		surv_dict[sid] = st.to_dict()
-
-	return {
-		"version": version,
-		"day": day,
-		"day_minutes": snappedf(day_minutes, 0.1),
-		"inventory": inventory.duplicate(true),
-		"survivors": surv_dict,
-		"survivor_roster": survivor_roster.duplicate(),
-		"cleared_rubble_ids": cleared_rubble_ids.duplicate(),
-		"searched_containers": searched_containers.duplicate(),
-		"container_loot": container_loot.duplicate(true),
-		"door_states": door_states.duplicate(true),
-		"built_facilities": built_facilities.duplicate(true),
-		"last_morning_report": last_morning_report.duplicate(),
-		"visited_locations": visited_locations.duplicate(true),
-		"ceasefire_target_day": ceasefire_target_day,
-		"endless_mode": endless_mode,
-		"campaign_outcome": campaign_outcome,
-		"cold_wave_start_day": cold_wave_start_day,
-		"cold_wave_end_day": cold_wave_end_day,
-		"weather_temp_override": weather_temp_override,
-		"facility_states": facility_states.duplicate(true),
-		"patched_breaches": patched_breaches.duplicate(),
-		"radio_listened_day": radio_listened_day,
-		"last_radio_broadcast": last_radio_broadcast.duplicate(true),
-		"market_event_id": market_event_id,
-		"visitor_state": visitor_state.duplicate(true),
-		"completed_event_ids": completed_event_ids.duplicate(),
-		"pending_gifts": pending_gifts.duplicate(true),
-		"away_helper": away_helper.duplicate(true),
-	}
+	return RunStateCodec.encode(self)
 
 
 func from_dict(data: Dictionary) -> bool:
-	if typeof(data) != TYPE_DICTIONARY:
-		return false
-	version = int(data.get("version", SAVE_VERSION))
-	day = maxi(int(data.get("day", 1)), 1)
-	day_minutes = clampf(float(data.get("day_minutes", ShelterConstants.DAY_START_MINUTES)), ShelterConstants.DAY_START_MINUTES, ShelterConstants.DAY_END_MINUTES)
-
-	ceasefire_target_day = maxi(int(data.get("ceasefire_target_day", ShelterConstants.DEFAULT_CEASEFIRE_DAYS)), 2)
-	endless_mode = bool(data.get("endless_mode", false))
-	campaign_outcome = String(data.get("campaign_outcome", ""))
-	var default_cw: Vector2i = WeatherSystem.get_default_cold_wave_window(ceasefire_target_day)
-	cold_wave_start_day = int(data.get("cold_wave_start_day", default_cw.x))
-	cold_wave_end_day = int(data.get("cold_wave_end_day", default_cw.y))
-	weather_temp_override = float(data.get("weather_temp_override", -999.0))
-
-	inventory.clear()
-	var inv_raw: Variant = data.get("inventory", {})
-	if inv_raw is Dictionary:
-		for k in (inv_raw as Dictionary).keys():
-			var amt: int = int(inv_raw[k])
-			if amt > 0:
-				inventory[String(k)] = amt
-
-	survivors.clear()
-	survivor_roster.clear()
-	var surv_raw: Variant = data.get("survivors", {})
-	var roster_raw: Variant = data.get("survivor_roster", [])
-	var ordered_ids: Array[String] = []
-	if roster_raw is Array and not (roster_raw as Array).is_empty():
-		for r_id in (roster_raw as Array):
-			var sid_s: String = String(r_id)
-			if not ordered_ids.has(sid_s):
-				ordered_ids.append(sid_s)
-	else:
-		# Backward compatibility for v1/v2/v3 saves without `survivor_roster`
-		for cfg in ShelterLayoutConfig.get_survivor_configs():
-			ordered_ids.append(String(cfg["id"]))
-		if surv_raw is Dictionary:
-			for k in (surv_raw as Dictionary).keys():
-				var ks: String = String(k)
-				if not ordered_ids.has(ks):
-					ordered_ids.append(ks)
-
-	for sid in ordered_ids:
-		var cfg: Dictionary = ShelterLayoutConfig.get_survivor_config(StringName(sid))
-		var st := SurvivorSurvivalState.new()
-		if not cfg.is_empty():
-			st.init_from_config(cfg, 1)
-		else:
-			st.survivor_id = sid
-		if surv_raw is Dictionary and (surv_raw as Dictionary).has(sid):
-			var sd: Variant = (surv_raw as Dictionary)[sid]
-			if sd is Dictionary:
-				st.from_dict(sd as Dictionary)
-		survivors[sid] = st
-		survivor_roster.append(sid)
-
-	cleared_rubble_ids.clear()
-	var cr_raw: Variant = data.get("cleared_rubble_ids", [])
-	if cr_raw is Array:
-		for id_v in cr_raw:
-			cleared_rubble_ids.append(String(id_v))
-
-	searched_containers.clear()
-	var sc_raw: Variant = data.get("searched_containers", [])
-	if sc_raw is Array:
-		for id_v in sc_raw:
-			searched_containers.append(String(id_v))
-
-	container_loot.clear()
-	var cl_raw: Variant = data.get("container_loot", {})
-	if cl_raw is Dictionary:
-		for cid in (cl_raw as Dictionary).keys():
-			var inner: Variant = cl_raw[cid]
-			if inner is Dictionary:
-				var cleaned: Dictionary = _clean_item_dict(inner as Dictionary)
-				if not cleaned.is_empty():
-					container_loot[String(cid)] = cleaned
-
-	door_states.clear()
-	var ds_raw: Variant = data.get("door_states", {})
-	if ds_raw is Dictionary:
-		for did in (ds_raw as Dictionary).keys():
-			door_states[String(did)] = bool(ds_raw[did])
-
-	built_facilities.clear()
-	var bf_raw: Variant = data.get("built_facilities", {})
-	if bf_raw is Dictionary:
-		for slot_id in (bf_raw as Dictionary).keys():
-			built_facilities[String(slot_id)] = String(bf_raw[slot_id])
-
-	last_morning_report.clear()
-	var mr_raw: Variant = data.get("last_morning_report", [])
-	if mr_raw is Array:
-		for line in mr_raw:
-			last_morning_report.append(String(line))
-
-	# Phase 3A: deserialize visited_locations safely (v1 saves seamlessly default to empty {})
-	visited_locations.clear()
-	var vl_raw: Variant = data.get("visited_locations", {})
-	if vl_raw is Dictionary:
-		for loc_id in (vl_raw as Dictionary).keys():
-			var loc_v: Variant = vl_raw[loc_id]
-			if not (loc_v is Dictionary):
-				continue
-			var ld: Dictionary = loc_v as Dictionary
-			var clean_cleared: Array = []
-			for x in ld.get("cleared_rubble_ids", []):
-				clean_cleared.append(String(x))
-			var clean_searched: Array = []
-			for x in ld.get("searched_containers", []):
-				clean_searched.append(String(x))
-			var clean_ud: Array = []
-			for x in ld.get("unlocked_doors", []):
-				clean_ud.append(String(x))
-			var clean_uc: Array = []
-			for x in ld.get("unlocked_containers", []):
-				clean_uc.append(String(x))
-			var clean_doors: Dictionary = {}
-			var lds_raw: Variant = ld.get("door_states", {})
-			if lds_raw is Dictionary:
-				for did in (lds_raw as Dictionary).keys():
-					clean_doors[String(did)] = bool(lds_raw[did])
-			var clean_loot_map: Dictionary = {}
-			var lcl_raw: Variant = ld.get("container_loot", {})
-			if lcl_raw is Dictionary:
-				for cid in (lcl_raw as Dictionary).keys():
-					var inner_v: Variant = lcl_raw[cid]
-					if inner_v is Dictionary:
-						var cleaned_inner: Dictionary = _clean_item_dict(inner_v as Dictionary)
-						if not cleaned_inner.is_empty():
-							clean_loot_map[String(cid)] = cleaned_inner
-
-			var clean_npcs: Dictionary = {}
-			var lnpc_raw: Variant = ld.get("npcs", {})
-			if lnpc_raw is Dictionary:
-				for nid in (lnpc_raw as Dictionary).keys():
-					var nval: Variant = lnpc_raw[nid]
-					if nval is Dictionary:
-						var nd: Dictionary = nval as Dictionary
-						clean_npcs[String(nid)] = {
-							"alive": bool(nd.get("alive", true)),
-							"hp": float(nd.get("hp", 80.0)),
-							"downed_floor": int(nd.get("downed_floor", 0)),
-							"downed_x": float(nd.get("downed_x", 0.0)),
-							"loot_bundle_id": String(nd.get("loot_bundle_id", "")),
-						}
-
-			var clean_dyn: Dictionary = {}
-			var ldyn_raw: Variant = ld.get("dynamic_loot_bundles", {})
-			if ldyn_raw is Dictionary:
-				for cid in (ldyn_raw as Dictionary).keys():
-					var dval: Variant = ldyn_raw[cid]
-					if dval is Dictionary and clean_loot_map.has(String(cid)):
-						var dd: Dictionary = dval as Dictionary
-						clean_dyn[String(cid)] = {
-							"label": String(dd.get("label", "掉落物资")),
-							"floor": int(dd.get("floor", 0)),
-							"x": float(dd.get("x", 0.0)),
-							"z": float(dd.get("z", -0.38)),
-						}
-
-			visited_locations[String(loc_id)] = {
-				"visited": bool(ld.get("visited", true)),
-				"cleared_rubble_ids": clean_cleared,
-				"searched_containers": clean_searched,
-				"unlocked_doors": clean_ud,
-				"unlocked_containers": clean_uc,
-				"door_states": clean_doors,
-				"container_loot": clean_loot_map,
-				"npcs": clean_npcs,
-				"dynamic_loot_bundles": clean_dyn,
-			}
-
-	# Phase 4: safely deserialize climate, facility runtimes, breaches, visitors, market & queues (v1-v3 safe!)
-	facility_states.clear()
-	var fs_raw: Variant = data.get("facility_states", {})
-	if fs_raw is Dictionary:
-		for fkey in (fs_raw as Dictionary).keys():
-			var fval: Variant = fs_raw[fkey]
-			if fval is Dictionary:
-				facility_states[String(fkey)] = (fval as Dictionary).duplicate(true)
-
-	patched_breaches.clear()
-	var pb_raw: Variant = data.get("patched_breaches", [])
-	if pb_raw is Array:
-		for bid in pb_raw:
-			var bstr: String = String(bid)
-			if not patched_breaches.has(bstr):
-				patched_breaches.append(bstr)
-
-	radio_listened_day = int(data.get("radio_listened_day", 0))
-	var rb_raw: Variant = data.get("last_radio_broadcast", {})
-	last_radio_broadcast = (rb_raw as Dictionary).duplicate(true) if rb_raw is Dictionary else {}
-
-	market_event_id = String(data.get("market_event_id", WeatherSystem.pick_market_event_for_day(day, is_cold_wave_day(), is_cold_wave_day(day + 1))))
-
-	completed_event_ids.clear()
-	var ce_raw: Variant = data.get("completed_event_ids", [])
-	if ce_raw is Array:
-		for cid in ce_raw:
-			var cstr: String = String(cid)
-			if not completed_event_ids.has(cstr):
-				completed_event_ids.append(cstr)
-
-	pending_gifts.clear()
-	var pg_raw: Variant = data.get("pending_gifts", [])
-	if pg_raw is Array:
-		for g_item in pg_raw:
-			if g_item is Dictionary:
-				var gd: Dictionary = g_item as Dictionary
-				pending_gifts.append({
-					"deliver_day": int(gd.get("deliver_day", day + 1)),
-					"source_title": String(gd.get("source_title", "邻居谢礼")),
-					"message": String(gd.get("message", "邻居送来了感谢物资。")),
-					"items": _clean_item_dict(gd.get("items", {}) as Dictionary) if gd.get("items", {}) is Dictionary else {},
-				})
-
-	var ah_raw: Variant = data.get("away_helper", {})
-	if ah_raw is Dictionary and not (ah_raw as Dictionary).is_empty():
-		var ahd: Dictionary = ah_raw as Dictionary
-		away_helper = {
-			"survivor_id": String(ahd.get("survivor_id", "")),
-			"return_minutes": float(ahd.get("return_minutes", ShelterConstants.AWAY_HELPER_RETURN_MINUTES)),
-			"event_title": String(ahd.get("event_title", "邻里互助")),
-			"reward": _clean_item_dict(ahd.get("reward", {}) as Dictionary) if ahd.get("reward", {}) is Dictionary else {},
-			"helper_fatigue_cost": float(ahd.get("helper_fatigue_cost", 24.0)),
-			"helper_hunger_cost": float(ahd.get("helper_hunger_cost", 14.0)),
-			"helper_mood_gain": float(ahd.get("helper_mood_gain", 16.0)),
-			"team_mood_gain": float(ahd.get("team_mood_gain", 6.0)),
-		}
-	else:
-		away_helper = {}
-
-	var vs_raw: Variant = data.get("visitor_state", {})
-	if vs_raw is Dictionary and not (vs_raw as Dictionary).is_empty():
-		var vsd: Dictionary = vs_raw as Dictionary
-		visitor_state = {
-			"day": int(vsd.get("day", day)),
-			"event_id": String(vsd.get("event_id", "")),
-			"status": String(vsd.get("status", "none")),
-			"arrive_minutes": float(vsd.get("arrive_minutes", ShelterConstants.VISITOR_ARRIVE_MINUTES)),
-			"leave_minutes": float(vsd.get("leave_minutes", ShelterConstants.VISITOR_LEAVE_MINUTES)),
-			"answered_by": String(vsd.get("answered_by", "")),
-			"trader_stock": _clean_item_dict(vsd.get("trader_stock", {}) as Dictionary) if vsd.get("trader_stock", {}) is Dictionary else {},
-			"gift_payload": (vsd.get("gift_payload", {}) as Dictionary).duplicate(true) if vsd.get("gift_payload", {}) is Dictionary else {},
-		}
-	else:
-		visitor_state = DayEventDatabase.build_daily_visitor_state(self)
-
-	return true
-
-
-static func _clean_item_dict(raw: Dictionary) -> Dictionary:
-	var cleaned: Dictionary = {}
-	for ik in raw.keys():
-		var amt: int = int(raw[ik])
-		if amt > 0:
-			cleaned[String(ik)] = amt
-	return cleaned
+	return RunStateCodec.restore(self, data)
 
 
 func to_json() -> String:

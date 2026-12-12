@@ -5,6 +5,7 @@ extends Node3D
 ## Supports both direct 3D click picking and projected slot indicators in ShelterHud.
 
 var _ghost_nodes: Dictionary = {} # StringName(slot_id) -> Node3D
+var _facilities: Dictionary[StringName, InteractableBase] = {}
 var _slot_configs: Dictionary = {} # StringName(slot_id) -> Dictionary
 var _active_facility_type: StringName = &""
 var _pulse_time: float = 0.0
@@ -12,8 +13,13 @@ var _ghost_mat: StandardMaterial3D
 var _pad_mat: StandardMaterial3D
 
 
-func setup() -> void:
-	name = "BuildSlotManager"
+var _interactables_root: Node3D
+var _materials: ProceduralMaterials
+
+
+func setup(interactables: Node3D, materials: ProceduralMaterials) -> void:
+	_interactables_root = interactables
+	_materials = materials
 	_slot_configs.clear()
 	for s in ShelterLayoutConfig.get_build_slots():
 		_slot_configs[StringName(s["id"])] = s
@@ -30,6 +36,17 @@ func setup() -> void:
 
 	GameState.placement_mode_started.connect(_on_placement_started)
 	GameState.placement_mode_ended.connect(_on_placement_ended)
+	GameState.facility_built.connect(_spawn_facility_on_slot)
+	var facilities := GameState.run_state.built_facilities
+	for key in facilities:
+		_spawn_facility_on_slot(StringName(key), StringName(facilities[key]))
+
+
+func _exit_tree() -> void:
+	if GameState.placement_mode_started.is_connected(_on_placement_started):
+		GameState.placement_mode_started.disconnect(_on_placement_started)
+		GameState.placement_mode_ended.disconnect(_on_placement_ended)
+		GameState.facility_built.disconnect(_spawn_facility_on_slot)
 
 
 func get_available_slots() -> Array[Dictionary]:
@@ -147,3 +164,80 @@ func _process(delta: float) -> void:
 	_pulse_time += delta * 3.8
 	var pulse: float = 0.34 + 0.16 * sin(_pulse_time)
 	_ghost_mat.albedo_color = Color(0.95, 0.60, 0.22, pulse)
+
+
+func _spawn_facility_on_slot(slot_id: StringName, facility_type: StringName) -> void:
+	if is_instance_valid(_facilities.get(slot_id)):
+		return
+	var slot_cfg: Dictionary = _slot_configs.get(slot_id, {})
+	if slot_cfg.is_empty():
+		return
+
+	var floor_idx: int = int(slot_cfg["floor"])
+	var pos := get_slot_world_pos(slot_id)
+	var mats: ProceduralMaterials = _materials
+
+	match facility_type:
+		&"bed":
+			var bed := preload("res://scenes/interactables/bed.tscn").instantiate() as BedFacility
+			_facilities[slot_id] = bed
+			_interactables_root.add_child(bed)
+			bed.build_bed(slot_id, floor_idx, pos, mats)
+		&"stove":
+			var stove := preload("res://scenes/interactables/stove.tscn").instantiate() as CrudeStove
+			_facilities[slot_id] = stove
+			_interactables_root.add_child(stove)
+			stove.build_stove(slot_id, floor_idx, pos, mats)
+		&"heater":
+			var heater := preload("res://scenes/interactables/heater.tscn").instantiate() as SimpleHeater
+			_facilities[slot_id] = heater
+			_interactables_root.add_child(heater)
+			heater.build_heater(slot_id, floor_idx, pos, mats)
+			GameState.emit_temperature_update()
+		&"rainwater_collector":
+			var collector := preload("res://scenes/interactables/rainwater_collector.tscn").instantiate() as RainwaterCollector
+			_facilities[slot_id] = collector
+			_interactables_root.add_child(collector)
+			collector.build_collector(slot_id, floor_idx, pos, mats)
+		&"radio":
+			var radio := preload("res://scenes/interactables/radio.tscn").instantiate() as RadioFacility
+			_facilities[slot_id] = radio
+			_interactables_root.add_child(radio)
+			radio.build_radio(slot_id, floor_idx, pos, mats)
+
+
+func place_facility_on_slot(slot_id: StringName, recipe_id: StringName, worker: SurvivorAgent = null) -> ConstructionSite:
+	var recipe: Dictionary = RecipeDatabase.get_recipe(recipe_id)
+	if recipe.is_empty() or recipe.get("result_type", &"") != &"facility":
+		return null
+	if not is_slot_available(slot_id):
+		return null
+
+	var agent: SurvivorAgent = worker
+	if agent == null:
+		var sel: Node = GameState.get_selected_survivor()
+		if sel is SurvivorAgent:
+			agent = sel as SurvivorAgent
+	if agent == null:
+		return null
+
+	var cost: Dictionary = recipe["ingredients"]
+	if not GameState.run_state.consume_items(cost):
+		return null
+	GameState.inventory_changed.emit()
+
+	var slot_cfg: Dictionary = _slot_configs.get(slot_id, {})
+	if slot_cfg.is_empty():
+		GameState.run_state.refund_items(cost)
+		return null
+
+	var floor_idx: int = int(slot_cfg["floor"])
+	var pos := get_slot_world_pos(slot_id)
+
+	var site := preload("res://scenes/interactables/construction_site.tscn").instantiate() as ConstructionSite
+	_interactables_root.add_child(site)
+	site.build_site(slot_id, recipe_id, floor_idx, pos, cost, agent.survivor_id)
+
+	GameState.cancel_placement_mode()
+	agent.command_interact_with(site, false)
+	return site

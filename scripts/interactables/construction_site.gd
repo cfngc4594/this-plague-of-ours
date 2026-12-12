@@ -33,13 +33,6 @@ func build_site(
 	var label: String = "建造 %s" % recipe.get("name", "设施")
 	setup_base(site_id, label, &"construction", p_floor, float(recipe.get("duration_sec", 3.5)))
 	position = pos
-	bubble_offset = Vector3(0.0, 1.35, 0.55)
-
-	# Translucent blueprint chalk frame under Visual
-	var ghost_mat := StandardMaterial3D.new()
-	ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ghost_mat.albedo_color = Color(0.92, 0.62, 0.25, 0.38)
 
 	var sz := Vector3(1.52, 0.62, 0.78)
 	match facility_type:
@@ -55,16 +48,9 @@ func build_site(
 			sz = Vector3(0.74, 0.96, 0.48)
 		_:
 			sz = Vector3(0.92, 1.00, 0.68)
-	var mi := MeshInstance3D.new()
-	mi.name = "BlueprintGhost"
-	var box := BoxMesh.new()
-	box.size = sz
-	mi.mesh = box
-	mi.material_override = ghost_mat
-	mi.position = Vector3(0.0, sz.y * 0.5, 0.0)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_visual_root.add_child(mi)
-
+	var ghost: MeshInstance3D = $Visual/BlueprintGhost
+	(ghost.mesh as BoxMesh).size = sz
+	ghost.position.y = sz.y * 0.5
 	register_to_state()
 
 

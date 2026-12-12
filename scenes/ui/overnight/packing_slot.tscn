@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/components/backpack_slot.tscn" id="slot"]
+
+[node name="PackingSlot" instance=ExtResource("slot")]
+custom_minimum_size = Vector2(90, 70)
+compact = true
+
+[node name="ItemName" parent="." index="0"]
+offset_top = 46.0
+offset_right = 88.0
+offset_bottom = 64.0
+theme_override_colors/font_color = Color(0.94, 0.93, 0.90, 1)
+
+[node name="Empty" parent="." index="2"]
+offset_top = 26.0
+offset_right = 90.0
+offset_bottom = 44.0

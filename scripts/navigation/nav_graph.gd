@@ -59,11 +59,8 @@ var unique_edges: Array[NavEdge] = []
 var _next_id: int = 0
 
 ## Per-world floor heights & per-floor horizontal walkable limits
-var floor_levels: Array[float] = [0.0, 3.2]
-var floor_x_bounds: Array[Vector2] = [
-	Vector2(ShelterLayoutConfig.WALKABLE_X_MIN, ShelterLayoutConfig.WALKABLE_X_MAX),
-	Vector2(ShelterLayoutConfig.WALKABLE_X_MIN, ShelterLayoutConfig.WALKABLE_X_MAX),
-]
+var floor_levels: Array[float] = ShelterLayoutConfig.FLOOR_LEVELS.duplicate()
+var floor_x_bounds: Array[Vector2] = ShelterLayoutConfig.get_floor_x_bounds()
 
 ## Currently locked doors blocking horizontal passage:
 ## StringName(door_id) -> {"floor": int, "x": float}
@@ -78,62 +75,16 @@ var ladder_top_id: int = -1
 
 func build_default_shelter_graph() -> void:
 	clear()
-	floor_levels = [0.0, 3.2]
-	floor_x_bounds = [
-		Vector2(ShelterLayoutConfig.WALKABLE_X_MIN, ShelterLayoutConfig.WALKABLE_X_MAX),
-		Vector2(ShelterLayoutConfig.WALKABLE_X_MIN, ShelterLayoutConfig.WALKABLE_X_MAX),
-	]
-
-	# Floor 0 waypoints (sorted left-to-right along X)
-	var f0_x_points: Array[Dictionary] = [
-		{"x": ShelterLayoutConfig.WALKABLE_X_MIN, "tag": &"floor_end"},
-		{"x": -7.3, "tag": &"poi"},
-		{"x": -4.8, "tag": &"poi"},
-		{"x": -3.0, "tag": &"door"},
-		{"x": ShelterLayoutConfig.STAIR_BOTTOM_X, "tag": &"stair_bottom"},
-		{"x": 0.0, "tag": &"floor"},
-		{"x": 3.0, "tag": &"door"},
-		{"x": ShelterLayoutConfig.LADDER_X, "tag": &"ladder_bottom"},
-		{"x": 7.5, "tag": &"poi"},
-		{"x": ShelterLayoutConfig.WALKABLE_X_MAX, "tag": &"floor_end"},
-	]
-	var f0_ids: Array[int] = []
-	for pt in f0_x_points:
-		var nid: int = add_node(Vector3(pt["x"], floor_levels[0], 0.0), 0, pt["tag"])
-		f0_ids.append(nid)
-		if pt["tag"] == &"stair_bottom":
-			stair_bottom_id = nid
-		elif pt["tag"] == &"ladder_bottom":
-			ladder_bottom_id = nid
-
-	for i in range(f0_ids.size() - 1):
-		add_edge(f0_ids[i], f0_ids[i + 1], EdgeType.WALK)
-
-	# Floor 1 waypoints (sorted left-to-right along X)
-	var f1_x_points: Array[Dictionary] = [
-		{"x": ShelterLayoutConfig.WALKABLE_X_MIN, "tag": &"floor_end"},
-		{"x": -7.2, "tag": &"poi"},
-		{"x": -4.6, "tag": &"poi"},
-		{"x": -3.0, "tag": &"door"},
-		{"x": -0.6, "tag": &"floor"},
-		{"x": ShelterLayoutConfig.STAIR_TOP_X, "tag": &"stair_top"},
-		{"x": 3.0, "tag": &"arch"},
-		{"x": ShelterLayoutConfig.LADDER_X, "tag": &"ladder_top"},
-		{"x": 7.4, "tag": &"poi"},
-		{"x": ShelterLayoutConfig.WALKABLE_X_MAX, "tag": &"floor_end"},
-	]
-	var f1_ids: Array[int] = []
-	for pt in f1_x_points:
-		var nid: int = add_node(Vector3(pt["x"], floor_levels[1], 0.0), 1, pt["tag"])
-		f1_ids.append(nid)
-		if pt["tag"] == &"stair_top":
-			stair_top_id = nid
-		elif pt["tag"] == &"ladder_top":
-			ladder_top_id = nid
-
-	for i in range(f1_ids.size() - 1):
-		add_edge(f1_ids[i], f1_ids[i + 1], EdgeType.WALK)
-
+	floor_levels = ShelterLayoutConfig.FLOOR_LEVELS.duplicate()
+	floor_x_bounds = ShelterLayoutConfig.get_floor_x_bounds()
+	var points := ShelterLayoutConfig.get_navigation_points()
+	var connectors := {}
+	for floor_index in points.size():
+		_add_floor_chain(floor_index, points[floor_index], [], connectors)
+	stair_bottom_id = connectors["stair_bottom"]
+	stair_top_id = connectors["stair_top"]
+	ladder_bottom_id = connectors["ladder_bottom"]
+	ladder_top_id = connectors["ladder_top"]
 	add_edge(stair_bottom_id, stair_top_id, EdgeType.STAIR, 1.15)
 	add_edge(ladder_bottom_id, ladder_top_id, EdgeType.LADDER, 1.35)
 
@@ -143,7 +94,7 @@ func build_default_shelter_graph() -> void:
 func build_from_location_config(loc: Dictionary, initial_locked_doors: Dictionary = {}) -> void:
 	clear()
 	floor_levels.clear()
-	for lv in loc.get("floor_levels", [0.0, 3.2]):
+	for lv in loc.get("floor_levels", ShelterLayoutConfig.FLOOR_LEVELS):
 		floor_levels.append(float(lv))
 	floor_x_bounds.clear()
 	for xb in loc.get("floor_x_bounds", []):
@@ -219,24 +170,7 @@ func build_from_location_config(loc: Dictionary, initial_locked_doors: Dictionar
 				continue
 			merged_pts.append(pt)
 
-		var floor_ids: Array[int] = []
-		for pt in merged_pts:
-			var nid: int = add_node(Vector3(float(pt["x"]), floor_levels[f], 0.0), f, pt["tag"])
-			floor_ids.append(nid)
-			var tname: String = String(pt["tag"])
-			if tname.begins_with("stair_") or tname.begins_with("ladder_"):
-				tag_to_node_id[tname] = nid
-
-		for i in range(floor_ids.size() - 1):
-			var na: NavNode = nodes[floor_ids[i]]
-			var nb: NavNode = nodes[floor_ids[i + 1]]
-			var crossing_door: StringName = &""
-			for dinfo in floor_doors[f]:
-				var dx: float = float(dinfo["x"])
-				if na.pos.x < dx and nb.pos.x > dx:
-					crossing_door = dinfo["door_id"]
-					break
-			add_edge(floor_ids[i], floor_ids[i + 1], EdgeType.WALK, 1.0, crossing_door)
+		_add_floor_chain(f, merged_pts, floor_doors[f], tag_to_node_id)
 
 	# Connect stairs & ladders
 	for i in range(stair_defs.size()):
@@ -259,6 +193,27 @@ func build_from_location_config(loc: Dictionary, initial_locked_doors: Dictionar
 
 	# Apply initial locked doors
 	locked_doors = initial_locked_doors.duplicate(true)
+
+
+func _add_floor_chain(floor_idx: int, points: Array, doors: Array, connectors: Dictionary) -> void:
+	var floor_ids: Array[int] = []
+	for pt in points:
+		var nid: int = add_node(Vector3(float(pt["x"]), floor_levels[floor_idx], 0.0), floor_idx, pt["tag"])
+		floor_ids.append(nid)
+		var tname: String = String(pt["tag"])
+		if tname.begins_with("stair_") or tname.begins_with("ladder_"):
+			connectors[tname] = nid
+
+	for i in range(floor_ids.size() - 1):
+		var na: NavNode = nodes[floor_ids[i]]
+		var nb: NavNode = nodes[floor_ids[i + 1]]
+		var crossing_door: StringName = &""
+		for dinfo in doors:
+			var dx: float = float(dinfo["x"])
+			if na.pos.x < dx and nb.pos.x > dx:
+				crossing_door = dinfo["door_id"]
+				break
+		add_edge(floor_ids[i], floor_ids[i + 1], EdgeType.WALK, 1.0, crossing_door)
 
 
 func set_door_locked(door_id: StringName, locked: bool, floor_idx: int = 0, door_x: float = 0.0) -> void:

@@ -1,0 +1,125 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/visual/model_mount.gd" id="1"]
+
+[node name="InteriorDecorVisual" type="Node3D"]
+
+[node name="GroundFloor" type="Node3D" parent="."]
+
+[node name="Pantry01" type="Node3D" parent="GroundFloor"]
+position = Vector3(-4.31, 1.52, -1.98)
+script = ExtResource("1")
+model_path = "res://assets/models/architecture/pantry.glb"
+load_on_ready = true
+
+[node name="Notices02" type="Node3D" parent="GroundFloor"]
+position = Vector3(1.91, 1.85, -1.88)
+scale = Vector3(0.92, 0.86, 1.0)
+script = ExtResource("1")
+model_path = "res://assets/models/architecture/notices.glb"
+load_on_ready = true
+
+[node name="Pantry03" type="Node3D" parent="GroundFloor"]
+position = Vector3(4.30, 1.56, -1.98)
+script = ExtResource("1")
+model_path = "res://assets/models/architecture/pantry.glb"
+load_on_ready = true
+
+[node name="Radiator04" type="Node3D" parent="GroundFloor"]
+position = Vector3(-6.30, 0.0, -1.86)
+script = ExtResource("1")
+model_path = "res://assets/models/props/prop_radiator.glb"
+load_on_ready = true
+
+[node name="Clutter05" type="Node3D" parent="GroundFloor"]
+position = Vector3(-3.65, 0.0, -1.62)
+rotation = Vector3(0, 0.4, 0)
+script = ExtResource("1")
+model_path = "res://assets/models/props/prop_floor_clutter.glb"
+load_on_ready = true
+
+[node name="Crates06" type="Node3D" parent="GroundFloor"]
+position = Vector3(-2.35, 0.0, -1.58)
+rotation = Vector3(0, 0.15, 0)
+scale = Vector3(0.88, 0.88, 0.88)
+script = ExtResource("1")
+model_path = "res://assets/models/props/prop_empty_crates.glb"
+load_on_ready = true
+
+[node name="Clutter07" type="Node3D" parent="GroundFloor"]
+position = Vector3(0.35, 0.0, -1.58)
+rotation = Vector3(0, -0.6, 0)
+script = ExtResource("1")
+model_path = "res://assets/models/props/prop_floor_clutter.glb"
+load_on_ready = true
+
+[node name="Radiator08" type="Node3D" parent="GroundFloor"]
+position = Vector3(7.00, 0.0, -1.86)
+script = ExtResource("1")
+model_path = "res://assets/models/props/prop_radiator.glb"
+load_on_ready = true
+
+[node name="Clutter09" type="Node3D" parent="GroundFloor"]
+position = Vector3(3.55, 0.0, -1.65)
+rotation = Vector3(0, 1.1, 0)
+script = ExtResource("1")
+model_path = "res://assets/models/props/prop_floor_clutter.glb"
+load_on_ready = true
+
+[node name="UpperFloor" type="Node3D" parent="."]
+
+[node name="Line10" type="Node3D" parent="UpperFloor"]
+position = Vector3(5.80, 6.04, -1.72)
+script = ExtResource("1")
+model_path = "res://assets/models/architecture/clothesline.glb"
+load_on_ready = true
+
+[node name="Radiator11" type="Node3D" parent="UpperFloor"]
+position = Vector3(-5.60, 3.2, -1.86)
+script = ExtResource("1")
+model_path = "res://assets/models/props/prop_radiator.glb"
+load_on_ready = true
+
+[node name="Portrait12" type="Node3D" parent="UpperFloor"]
+position = Vector3(-3.85, 5.12, -1.96)
+script = ExtResource("1")
+model_path = "res://assets/models/props/prop_frame_portrait.glb"
+load_on_ready = true
+
+[node name="Sofa13" type="Node3D" parent="UpperFloor"]
+position = Vector3(-2.18, 3.2, -1.52)
+rotation = Vector3(0, 0.04, 0)
+scale = Vector3(0.84, 0.88, 0.86)
+script = ExtResource("1")
+model_path = "res://assets/models/props/prop_broken_sofa.glb"
+load_on_ready = true
+
+[node name="Town14" type="Node3D" parent="UpperFloor"]
+position = Vector3(1.55, 5.08, -1.96)
+scale = Vector3(1.24, 1.12, 1.0)
+script = ExtResource("1")
+model_path = "res://assets/models/props/prop_frame_town.glb"
+load_on_ready = true
+
+[node name="Crates15" type="Node3D" parent="UpperFloor"]
+position = Vector3(3.45, 3.2, -1.64)
+rotation = Vector3(0, -0.25, 0)
+scale = Vector3(0.82, 0.82, 0.82)
+script = ExtResource("1")
+model_path = "res://assets/models/props/prop_empty_crates.glb"
+load_on_ready = true
+
+[node name="TableChair16" type="Node3D" parent="UpperFloor"]
+position = Vector3(7.65, 3.2, -1.54)
+rotation = Vector3(0, -0.06, 0)
+scale = Vector3(0.86, 0.90, 0.86)
+script = ExtResource("1")
+model_path = "res://assets/models/props/prop_wood_table_chair.glb"
+load_on_ready = true
+
+[node name="Frame17" type="Node3D" parent="UpperFloor"]
+position = Vector3(7.47, 4.83, -1.96)
+scale = Vector3(0.76, 0.80, 1.0)
+script = ExtResource("1")
+model_path = "res://assets/models/props/prop_tilted_frame.glb"
+load_on_ready = true

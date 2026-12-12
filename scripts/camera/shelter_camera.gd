@@ -16,6 +16,7 @@ signal floor_clicked(screen_pos: Vector2, is_double_click: bool)
 signal right_clicked(screen_pos: Vector2)
 signal focus_state_changed(focused_node: Node3D)
 
+var _day_center: Vector3
 var _target_pos := Vector3(0.0, 3.85, ShelterConstants.CAMERA_DEFAULT_Z)
 var _is_left_down: bool = false
 var _is_left_dragging: bool = false
@@ -43,13 +44,39 @@ var _focus_target_node: Node3D = null
 
 
 func _ready() -> void:
-	fov = ShelterConstants.CAMERA_FOV
-	near = 0.2
-	far = 140.0
-	rotation = Vector3.ZERO
-	position = _target_pos
+	_day_center = position
+	_target_pos = _day_center
 	GameState.focus_survivor_requested.connect(_on_focus_survivor_requested)
 	GameState.clear_focus_requested.connect(clear_focus)
+
+
+func frame_shelter() -> void:
+	configure_world_bounds(
+		ShelterConstants.WORLD_MIN_X, ShelterConstants.WORLD_MAX_X,
+		ShelterConstants.WORLD_MIN_Y, ShelterConstants.WORLD_MAX_Y,
+		_day_center.z, _day_center, true
+	)
+
+
+func frame_exploration(bounds: Dictionary, scavenger: Node3D) -> void:
+	configure_world_bounds(
+		float(bounds.get("min_x", -12.5)), float(bounds.get("max_x", 12.5)),
+		float(bounds.get("min_y", 0.9)), float(bounds.get("max_y", 6.4)),
+		float(bounds.get("overview_z", 24.5)),
+		Vector3(scavenger.position.x, scavenger.position.y + 1.05, ShelterConstants.CAMERA_NIGHT_DEFAULT_Z),
+		true
+	)
+	focus_on_node(scavenger)
+
+
+func reset_area_input() -> void:
+	clear_focus()
+	_is_left_down = false
+	_is_left_dragging = false
+	_is_right_down = false
+	_is_right_dragging = false
+	_is_mid_dragging = false
+	_last_click_time_sec = -10.0
 
 
 ## Configures clamping bounds and Z-toggle overview distance when switching Day <-> Night worlds.

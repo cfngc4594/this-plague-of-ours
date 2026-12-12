@@ -1,0 +1,92 @@
+class_name ShelterArea
+extends GameplayArea
+
+## Only the shelter has construction slots, a front door and a persistent team.
+@onready var build_slots: BuildSlotManager = $BuildSlotManager
+
+
+func _floor_of(node: Node3D) -> int:
+	return nav_graph.get_floor_index(nav_graph.snap_y_to_floor(node.global_position.y))
+
+
+func populate() -> void:
+	shelter_builder.build_shelter()
+	nav_graph.build_default_shelter_graph()
+	nav_debug.setup(nav_graph)
+	var rs := GameState.run_state
+	var mats := shelter_builder.materials
+	_spawn_doors(ShelterLayoutConfig.get_partition_walls())
+
+	var workshop: SimpleWorkshop = $Interactables/Workshop
+	workshop.build_workshop(ShelterLayoutConfig.WORKSHOP_ID, _floor_of(workshop), workshop.position, mats)
+	var front_door: FrontDoorVisitor = $Interactables/FrontDoor
+	front_door.build_front_door(mats, _floor_of(front_door))
+
+	# Exterior wall breaches (boardable for home defense & insulation)
+	for b_cfg in ShelterLayoutConfig.get_wall_breaches():
+		var bid := StringName(b_cfg["id"])
+		var breach := _props.breach_scene.instantiate() as WallBreach
+		_props.add_child(breach)
+		breach.build_breach(b_cfg, mats, rs.is_breach_patched(bid))
+
+	_spawn_props(ShelterLayoutConfig.get_prop_interactables())
+	build_slots.setup(_props, mats)
+	GameState.survivor_recruited.connect(_on_survivor_recruited)
+	GameState.away_helper_changed.connect(_on_away_helper_changed)
+
+	# Restore the entire living roster, including recruits and away helpers.
+	for sid in rs.get_roster_ids():
+		var cfg: Dictionary = ShelterLayoutConfig.get_survivor_config(sid)
+		if cfg.is_empty():
+			continue
+		var st: SurvivorSurvivalState = rs.get_survivor_state(sid)
+		if st != null and not st.is_alive:
+			continue
+		var agent := _spawn_survivor(cfg)
+		if rs.is_survivor_away_helping(sid):
+			agent.visible = false
+	_sync_away_helper_selection()
+
+
+func _exit_tree() -> void:
+	if GameState.survivor_recruited.is_connected(_on_survivor_recruited):
+		GameState.survivor_recruited.disconnect(_on_survivor_recruited)
+	if GameState.away_helper_changed.is_connected(_on_away_helper_changed):
+		GameState.away_helper_changed.disconnect(_on_away_helper_changed)
+
+
+func _on_survivor_recruited(survivor_id: StringName) -> void:
+	if GameState.is_night_scavenge_active():
+		return
+	if GameState.get_survivor(survivor_id) != null:
+		return
+	var cfg: Dictionary = ShelterLayoutConfig.get_survivor_config(survivor_id)
+	if cfg.is_empty():
+		return
+	var point: Marker3D = $ArrivalPoints/Recruit
+	_spawn_survivor(cfg, {"floor": _floor_of(point), "x": point.global_position.x, "facing": 1.0})
+
+
+func _on_away_helper_changed(away_dict: Dictionary) -> void:
+	var away_sid := StringName(String(away_dict.get("survivor_id", "")))
+	for s in GameState.get_all_survivors():
+		if not (s is SurvivorAgent):
+			continue
+		var ag := s as SurvivorAgent
+		var is_away: bool = (away_sid != &"" and ag.survivor_id == away_sid)
+		if is_away:
+			ag.interrupt_current_task(false)
+			ag.visible = false
+		elif not ag.visible:
+			ag.return_from_helping($ArrivalPoints/ReturningHelper.global_position)
+	_sync_away_helper_selection()
+
+
+func _sync_away_helper_selection() -> void:
+	if GameState.run_state == null:
+		return
+	if GameState.selected_survivor_id != &"" and GameState.run_state.is_survivor_away_helping(GameState.selected_survivor_id):
+		for s in GameState.get_all_survivors():
+			if s is SurvivorAgent and not GameState.run_state.is_survivor_away_helping((s as SurvivorAgent).survivor_id):
+				GameState.select_survivor((s as SurvivorAgent).survivor_id)
+				return

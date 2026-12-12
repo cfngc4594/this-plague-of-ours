@@ -293,3 +293,15 @@ static func get_weapon_stats(weapon_id: StringName) -> Dictionary:
 
 static func get_category_label(cat: StringName) -> String:
 	return CATEGORY_LABELS.get(cat, String(cat))
+
+
+## Normalize inventory, loot and gift quantities at data boundaries.
+static func clean_counts(raw: Variant) -> Dictionary:
+	var cleaned: Dictionary = {}
+	if not raw is Dictionary:
+		return cleaned
+	for ik in raw.keys():
+		var amt: int = int(raw[ik])
+		if amt > 0:
+			cleaned[String(ik)] = amt
+	return cleaned

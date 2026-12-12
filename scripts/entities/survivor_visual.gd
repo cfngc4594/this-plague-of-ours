@@ -9,12 +9,10 @@ extends Node3D
 ## - Mounts real `.glb` melee weapons (`weapon_knife.glb`, `weapon_crowbar.glb`, `weapon_shovel.glb`)
 ##   precisely onto the right-hand `BoneAttachment3D`.
 
-const CHARACTER_GLB_MAP: Dictionary = {
-	&"pavle": "res://assets/models/characters/survivor_pavle.glb",
+@export var character_models: Dictionary[StringName, String] = {
 	&"katia": "res://assets/models/characters/survivor_katia.glb",
 	&"bruno": "res://assets/models/characters/survivor_bruno.glb",
 }
-const DEFAULT_CHARACTER_GLB: String = "res://assets/models/characters/survivor_pavle.glb"
 
 const WEAPON_GLB_MAP: Dictionary = {
 	&"knife": "res://assets/models/props/weapon_knife.glb",
@@ -40,6 +38,7 @@ var _weapon_meshes: Dictionary = {} # StringName -> Node3D
 var _selection_ring: MeshInstance3D
 var _ring_mat: StandardMaterial3D
 var _night_fill_light: OmniLight3D
+var _fill_energy: float
 var _silhouette_mats: Array[Material] = []
 
 var _anim_phase: float = 0.0
@@ -53,47 +52,13 @@ var _equipped_weapon_id: StringName = &"fists"
 
 
 func build(coat_color: Color, accent_color: Color, survivor_id: StringName = &"") -> void:
-	for c in get_children():
-		remove_child(c)
-		c.queue_free()
-	_silhouette_mats.clear()
-	_weapon_meshes.clear()
-	_night_fill_light = null
-	_travel_pack = null
-	_rig_adapter = null
-	_use_skeletal_rig = false
-
-	# Ground selection ring (bright warm-white ring when active survivor)
-	_ring_mat = StandardMaterial3D.new()
-	_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ring_mat.albedo_color = Color(0.95, 0.92, 0.84, 0.78)
-	_ring_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-
-	_selection_ring = MeshInstance3D.new()
-	_selection_ring.name = "SelectionRing"
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.30
-	torus.outer_radius = 0.37
-	torus.rings = 24
-	torus.ring_segments = 6
-	_selection_ring.mesh = torus
-	_selection_ring.material_override = _ring_mat
-	_selection_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_selection_ring.position = Vector3(0.0, 0.025, 0.0)
-	_selection_ring.scale = Vector3(1.0, 0.25, 1.0)
-	add_child(_selection_ring)
-
-	# Rig root rotates around Y so +Z local is the survivor's forward direction
-	_rig_root = Node3D.new()
-	_rig_root.name = "RigRoot"
-	add_child(_rig_root)
-
-	var glb_path: String = String(CHARACTER_GLB_MAP.get(survivor_id, DEFAULT_CHARACTER_GLB))
-	_rig_adapter = CharacterRigAdapter.new()
-	_rig_adapter.name = "RigAdapter"
-	_rig_root.add_child(_rig_adapter)
-
+	_selection_ring = $SelectionRing
+	_ring_mat = _selection_ring.material_override
+	_night_fill_light = $NightHeroFillLight
+	_fill_energy = _night_fill_light.light_energy
+	_rig_root = $RigRoot
+	_rig_adapter = $RigRoot/RigAdapter
+	var glb_path: String = character_models.get(survivor_id, _rig_adapter.model_path)
 	var overrides: Dictionary = {
 		"Char_Coat": coat_color,
 		"Char_Accent": accent_color,
@@ -108,13 +73,7 @@ func build(coat_color: Color, accent_color: Color, survivor_id: StringName = &""
 			_travel_pack.visible = _night_boost_enabled
 		_silhouette_mats = _rig_adapter.collect_tint_materials(["Char_Skin", "Char_Coat", "Char_Accent"])
 		var hand_socket: Node3D = _rig_adapter.get_weapon_socket()
-		if hand_socket != null:
-			_weapon_mount = hand_socket
-		else:
-			_weapon_mount = Node3D.new()
-			_weapon_mount.name = "WeaponMount"
-			_weapon_mount.position = Vector3(-0.22, 0.84, 0.08)
-			_rig_root.add_child(_weapon_mount)
+		_weapon_mount = hand_socket if hand_socket != null else $RigRoot/FallbackSocket
 		_build_weapon_props()
 	else:
 		_rig_adapter.queue_free()
@@ -199,21 +158,9 @@ func _apply_night_visibility_style() -> void:
 			ProceduralMaterials.set_material_emission(m, base_c.lerp(Color(0.76, 0.84, 0.90), 0.25), 0.16)
 		else:
 			ProceduralMaterials.set_material_emission(m, Color.BLACK, 0.0)
-	if _night_boost_enabled:
-		if _night_fill_light == null or not is_instance_valid(_night_fill_light):
-			_night_fill_light = OmniLight3D.new()
-			_night_fill_light.name = "NightHeroFillLight"
-			_night_fill_light.position = Vector3(0.0, 1.38, 1.05)
-			_night_fill_light.light_color = Color(0.84, 0.92, 0.96)
-			_night_fill_light.light_energy = 0.78
-			_night_fill_light.omni_range = 4.6
-			_night_fill_light.omni_attenuation = 1.55
-			_night_fill_light.shadow_enabled = false
-			add_child(_night_fill_light)
-		_night_fill_light.visible = true
-		_night_fill_light.light_energy = 0.16 if _is_hidden_in_shadow else 0.78
-	elif is_instance_valid(_night_fill_light):
-		_night_fill_light.visible = false
+	if _night_fill_light != null:
+		_night_fill_light.visible = _night_boost_enabled
+		_night_fill_light.light_energy = 0.16 if _is_hidden_in_shadow else _fill_energy
 	if _ring_mat != null:
 		if _is_hidden_in_shadow:
 			_ring_mat.albedo_color = Color(0.45, 0.56, 0.68, 0.42)

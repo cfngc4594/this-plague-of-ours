@@ -1,0 +1,139 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/ui/overnight/assignment.tscn" id="assignment"]
+[ext_resource type="PackedScene" path="res://scenes/ui/overnight/city_map.tscn" id="city_map"]
+[ext_resource type="PackedScene" path="res://scenes/ui/overnight/packing.tscn" id="packing"]
+[ext_resource type="PackedScene" path="res://scenes/ui/overnight/morning_report.tscn" id="morning_report"]
+[ext_resource type="Script" path="res://scripts/ui/components/modal_shell.gd" id="shell"]
+[ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="1_nmqi6"]
+[ext_resource type="Script" path="res://scripts/ui/overnight_panel.gd" id="2_74d3q"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="3_5wc5r"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="4_ourum"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_bj1ds"]
+content_margin_left = 26.0
+content_margin_top = 20.0
+content_margin_right = 26.0
+content_margin_bottom = 20.0
+
+[node name="OvernightPanel" type="Control" unique_id=2075009662]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_nmqi6")
+script = ExtResource("2_74d3q")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=625571984]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.015, 0.018, 0.024, 0.86)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1324226207]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=664146646]
+custom_minimum_size = Vector2(980, 580)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+script = ExtResource("shell")
+margins = Vector2(72, 56)
+min_extent = Vector2(680, 460)
+max_extent = Vector2(1020, 620)
+
+[node name="Card" type="PanelContainer" parent="Center/ModalShell" unique_id=1048618215]
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxEmpty_bj1ds")
+script = ExtResource("3_5wc5r")
+border_width = 6.5
+
+[node name="Content" type="VBoxContainer" parent="Center/ModalShell/Card" unique_id=1453645436]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Center/ModalShell/Card/Content" unique_id=1989629928]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+autowrap_mode = 3
+
+[node name="SubtitleLabel" type="Label" parent="Center/ModalShell/Card/Content" unique_id=99885075]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.8, 0.79, 0.76, 1)
+autowrap_mode = 3
+
+[node name="Divider" type="HSeparator" parent="Center/ModalShell/Card/Content" unique_id=492390607]
+layout_mode = 2
+
+[node name="ContentRoot" type="VBoxContainer" parent="Center/ModalShell/Card/Content" unique_id=1823974870]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="Assignment" parent="Center/ModalShell/Card/Content/ContentRoot" instance=ExtResource("assignment")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="CityMap" parent="Center/ModalShell/Card/Content/ContentRoot" instance=ExtResource("city_map")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Packing" parent="Center/ModalShell/Card/Content/ContentRoot" instance=ExtResource("packing")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="MorningReport" parent="Center/ModalShell/Card/Content/ContentRoot" instance=ExtResource("morning_report")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="Actions" type="HBoxContainer" parent="Center/ModalShell" unique_id=529554378]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="BackButton" type="Button" parent="Center/ModalShell/Actions" unique_id=639302130]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(168, 40)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PaperButton"
+text = "返回白天"
+script = ExtResource("4_ourum")
+
+[node name="ConfirmButton" type="Button" parent="Center/ModalShell/Actions" unique_id=1436171476]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"AccentButton"
+text = "确认过夜"
+script = ExtResource("4_ourum")

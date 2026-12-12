@@ -9,43 +9,26 @@ var _card_order: Array[StringName] = []
 
 
 func setup() -> void:
-	name = "SurvivorSwitcherPanel"
-	anchor_left = 1.0
-	anchor_top = 1.0
-	anchor_right = 1.0
-	anchor_bottom = 1.0
-	offset_left = -786.0
-	offset_top = -160.0
-	offset_right = -18.0
-	offset_bottom = -12.0
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-
 	GameState.survivor_registered.connect(_on_survivor_registered)
 	GameState.selected_survivor_changed.connect(_on_selected_changed)
 	GameState.survivor_state_changed.connect(_on_survivor_state_changed)
 	GameState.survival_stats_changed.connect(_on_survival_stats_changed)
 	GameState.away_helper_changed.connect(_on_away_helper_changed)
 
-	for s in GameState.get_all_survivors():
-		_on_survivor_registered(s)
-	_on_selected_changed(GameState.selected_survivor_id)
+	rebuild_from_state()
 
 
 func clear_cards() -> void:
-	for k in _cards.keys():
-		var c: Node = _cards[k]
-		if is_instance_valid(c):
-			if c.get_parent() != null:
-				c.get_parent().remove_child(c)
-			c.queue_free()
+	for card in _cards.values():
+		DynamicControls.discard(card)
 	_cards.clear()
 	_card_order.clear()
 
 
 func rebuild_from_state() -> void:
 	clear_cards()
-	for s in GameState.get_all_survivors():
-		_on_survivor_registered(s)
+	for survivor in GameState.get_all_survivors():
+		_on_survivor_registered(survivor)
 	_on_selected_changed(GameState.selected_survivor_id)
 
 
@@ -57,12 +40,12 @@ func _on_survivor_registered(survivor: Node) -> void:
 		return
 
 	var idx: int = _card_order.size()
-	var card := SurvivorCard.new()
-	card.setup(agent, idx + 1)
+	var card := preload("res://scenes/ui/survivor_card.tscn").instantiate() as SurvivorCard
 	card.card_clicked.connect(_on_card_clicked)
 	card.card_double_clicked.connect(_on_card_double_clicked)
 	card.bio_toggled.connect(_on_bio_toggled)
 	add_child(card)
+	card.setup(agent, idx + 1)
 
 	_cards[agent.survivor_id] = card
 	_card_order.append(agent.survivor_id)

@@ -1,7 +1,8 @@
+@tool
 class_name ShelterLayoutConfig
 extends RefCounted
 
-## Static layout specification for the 2-story, 5-room greybox shelter.
+## Static layout specification for the 2-story shelter with 6 room bays.
 ## Total interior span: X in [-8.6, +8.6] (17.2m wide), 2 floors (Y = 0.0 and Y = 3.2).
 
 const HOUSE_X_MIN: float = -8.6
@@ -14,13 +15,50 @@ const FLOOR_LEVELS: Array[float] = [0.0, 3.2]
 ## Staircase connects Floor 0 G_Center to Floor 1 U_Hall
 const STAIR_BOTTOM_X: float = -1.6
 const STAIR_TOP_X: float = 1.6
-const STAIR_BOTTOM_Y: float = 0.0
-const STAIR_TOP_Y: float = 3.2
+const STAIR_BOTTOM_Y: float = FLOOR_LEVELS[0]
+const STAIR_TOP_Y: float = FLOOR_LEVELS[1]
 
 ## Vertical ladder connects Floor 0 G_Right to Floor 1 U_Hall
 const LADDER_X: float = 5.4
-const LADDER_BOTTOM_Y: float = 0.0
-const LADDER_TOP_Y: float = 3.2
+const LADDER_BOTTOM_Y: float = FLOOR_LEVELS[0]
+const LADDER_TOP_Y: float = FLOOR_LEVELS[1]
+
+static func get_floor_x_bounds() -> Array[Vector2]:
+	var bounds: Array[Vector2] = []
+	for _level in FLOOR_LEVELS:
+		bounds.append(Vector2(WALKABLE_X_MIN, WALKABLE_X_MAX))
+	return bounds
+
+
+## Left-to-right waypoint order is stable for existing paths and saved positions.
+static func get_navigation_points() -> Array[Array]:
+	return [
+		[
+			{"x": WALKABLE_X_MIN, "tag": &"floor_end"},
+			{"x": -7.3, "tag": &"poi"},
+			{"x": -4.8, "tag": &"poi"},
+			{"x": -3.0, "tag": &"door"},
+			{"x": STAIR_BOTTOM_X, "tag": &"stair_bottom"},
+			{"x": 0.0, "tag": &"floor"},
+			{"x": 3.0, "tag": &"door"},
+			{"x": LADDER_X, "tag": &"ladder_bottom"},
+			{"x": 7.5, "tag": &"poi"},
+			{"x": WALKABLE_X_MAX, "tag": &"floor_end"},
+		],
+		[
+			{"x": WALKABLE_X_MIN, "tag": &"floor_end"},
+			{"x": -7.2, "tag": &"poi"},
+			{"x": -4.6, "tag": &"poi"},
+			{"x": -3.0, "tag": &"door"},
+			{"x": -0.6, "tag": &"floor"},
+			{"x": STAIR_TOP_X, "tag": &"stair_top"},
+			{"x": 3.0, "tag": &"arch"},
+			{"x": LADDER_X, "tag": &"ladder_top"},
+			{"x": 7.4, "tag": &"poi"},
+			{"x": WALKABLE_X_MAX, "tag": &"floor_end"},
+		],
+	]
+
 
 ## Room bay chunks (each chunk builds separate MeshInstance3D nodes so GL Compatibility
 ## never exceeds per-mesh dynamic light limits).
@@ -163,7 +201,8 @@ static func get_open_archways() -> Array[Dictionary]:
 		},
 	]
 
-## Built-in Simple Workshop location
+## Original coordinates remain available to compatibility callers. The two
+## fixed instances and their editable transforms live in shelter.tscn.
 const WORKSHOP_ID: StringName = &"workshop_main"
 const WORKSHOP_FLOOR: int = 0
 const WORKSHOP_X: float = 1.85
@@ -404,3 +443,10 @@ static func get_survivor_config(survivor_id: StringName) -> Dictionary:
 		if StringName(cfg["id"]) == survivor_id:
 			return cfg
 	return {}
+
+
+static func get_survivor_display_name(survivor_id: StringName) -> String:
+	var cfg: Dictionary = ShelterLayoutConfig.get_survivor_config(survivor_id)
+	if not cfg.is_empty():
+		return String(cfg["display_name"])
+	return String(survivor_id)

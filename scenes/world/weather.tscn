@@ -1,0 +1,158 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/visual/weather_atmosphere.gd" id="1_jaw0h"]
+[ext_resource type="Texture2D" path="res://assets/textures/lamp_halo.png" id="2_c4b3b"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kqtrg"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.86, 0.92, 0.98, 0.76)
+albedo_texture = ExtResource("2_c4b3b")
+billboard_mode = 1
+
+[sub_resource type="QuadMesh" id="QuadMesh_fgeho"]
+material = SubResource("StandardMaterial3D_kqtrg")
+size = Vector2(0.13, 0.13)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_w4hk4"]
+transparency = 1
+blend_mode = 1
+cull_mode = 2
+depth_draw_mode = 2
+shading_mode = 0
+albedo_color = Color(0.92, 0.86, 0.76, 0.24)
+albedo_texture = ExtResource("2_c4b3b")
+billboard_mode = 1
+
+[sub_resource type="QuadMesh" id="QuadMesh_j4h5y"]
+material = SubResource("StandardMaterial3D_w4hk4")
+size = Vector2(0.055, 0.055)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_iy5bc"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.88, 0.92, 0.96, 0.55)
+albedo_texture = ExtResource("2_c4b3b")
+billboard_mode = 1
+
+[sub_resource type="QuadMesh" id="QuadMesh_rerfa"]
+material = SubResource("StandardMaterial3D_iy5bc")
+size = Vector2(0.105, 0.105)
+
+[sub_resource type="Gradient" id="Gradient_7bwg3"]
+offsets = PackedFloat32Array(0, 0.18, 0.76, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.42, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_y2nfa"]
+gradient = SubResource("Gradient_7bwg3")
+width = 4
+height = 32
+fill_to = Vector2(0, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3l6l8"]
+transparency = 1
+cull_mode = 2
+depth_draw_mode = 2
+shading_mode = 0
+albedo_color = Color(0.72, 0.84, 0.87, 0.38)
+albedo_texture = SubResource("GradientTexture2D_y2nfa")
+
+[sub_resource type="QuadMesh" id="QuadMesh_tq3uu"]
+material = SubResource("StandardMaterial3D_3l6l8")
+size = Vector2(0.019, 0.27)
+
+[node name="WeatherAtmosphere" type="Node3D" unique_id=199774047]
+script = ExtResource("1_jaw0h")
+
+[node name="Visual" type="Node3D" parent="." unique_id=23396085]
+
+[node name="ColdWaveSnow" type="Node3D" parent="Visual" unique_id=235985673]
+visible = false
+
+[node name="ColdWaveSnowBack" type="CPUParticles3D" parent="Visual/ColdWaveSnow" unique_id=1076918611]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.2, -7.2)
+emitting = false
+amount = 156
+lifetime = 5.4
+preprocess = 3.6
+mesh = SubResource("QuadMesh_fgeho")
+emission_shape = 3
+emission_box_extents = Vector3(17.5, 0.8, 1.7)
+direction = Vector3(-0.35, -1, 0)
+spread = 14.0
+gravity = Vector3(-0.45, -1.35, 0)
+initial_velocity_min = 1.1
+initial_velocity_max = 2.2
+scale_amount_min = 0.75
+scale_amount_max = 1.45
+
+[node name="ColdWaveSnowPorch" type="CPUParticles3D" parent="Visual/ColdWaveSnow" unique_id=997832440]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.4, 8.8, -0.5)
+emitting = false
+amount = 44
+lifetime = 4.2
+preprocess = 1.5
+mesh = SubResource("QuadMesh_fgeho")
+emission_shape = 3
+emission_box_extents = Vector3(2.8, 0.6, 1.4)
+direction = Vector3(-0.3, -1, 0)
+spread = 12.0
+gravity = Vector3(-0.35, -1.25, 0)
+initial_velocity_min = 0.9
+initial_velocity_max = 1.7
+scale_amount_min = 0.7
+scale_amount_max = 1.25
+
+[node name="IndoorDustMotes" type="CPUParticles3D" parent="Visual" unique_id=907363846]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, -0.3)
+amount = 44
+lifetime = 8.5
+preprocess = 3.0
+mesh = SubResource("QuadMesh_j4h5y")
+emission_shape = 3
+emission_box_extents = Vector3(8, 2.8, 1.4)
+direction = Vector3(0.15, 0.25, 0)
+spread = 180.0
+gravity = Vector3(0, -0.025, 0)
+initial_velocity_min = 0.03
+initial_velocity_max = 0.1
+scale_amount_min = 0.65
+scale_amount_max = 1.45
+
+[node name="OvercastFlurry" type="CPUParticles3D" parent="Visual" unique_id=1606861263]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 11.4, -6.6)
+amount = 80
+lifetime = 6.2
+preprocess = 4.4
+mesh = SubResource("QuadMesh_rerfa")
+emission_shape = 3
+emission_box_extents = Vector3(17.5, 1, 1.4)
+direction = Vector3(-0.42, -1, 0)
+spread = 16.0
+gravity = Vector3(-0.28, -0.85, 0)
+initial_velocity_min = 0.75
+initial_velocity_max = 1.45
+scale_amount_min = 0.65
+scale_amount_max = 1.25
+
+[node name="NightRain" type="CPUParticles3D" parent="Visual" unique_id=249649501]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3, 14.2, -5)
+visible = false
+cast_shadow = 0
+emitting = false
+amount = 480
+lifetime = 1.95
+preprocess = 1.95
+mesh = SubResource("QuadMesh_tq3uu")
+emission_shape = 3
+emission_box_extents = Vector3(21, 0.45, 1.5)
+particle_flag_align_y = true
+direction = Vector3(-0.28734788, -0.95782626, 0)
+spread = 1.5
+gravity = Vector3(-0.5, -1.5, 0)
+initial_velocity_min = 6.7
+initial_velocity_max = 8.8
+scale_amount_min = 0.65
+scale_amount_max = 1.32

@@ -1,0 +1,189 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="1_hhyxa"]
+[ext_resource type="Script" path="res://scripts/ui/new_run_dialog.gd" id="2_omtei"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="3_awrq8"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="4_msvia"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_18wg2"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ok0fo"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.12, 0.125, 0.135, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.91, 0.5, 0.15, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mhfwf"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.12, 0.125, 0.135, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.68, 0.67, 0.64, 0.38)
+
+[node name="NewRunDialog" type="Control" unique_id=1390230408]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_hhyxa")
+script = ExtResource("2_omtei")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=471067710]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.015, 0.018, 0.024, 0.8)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=442340451]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=553311452]
+custom_minimum_size = Vector2(620, 340)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Card" type="PanelContainer" parent="Center/ModalShell" unique_id=1155626161]
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxEmpty_18wg2")
+script = ExtResource("3_awrq8")
+
+[node name="Content" type="VBoxContainer" parent="Center/ModalShell/Card" unique_id=1224371946]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/ModalShell/Card/Content" unique_id=912217692]
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+text = "NEW RUN  ·  选择战局时长"
+
+[node name="Description" type="Label" parent="Center/ModalShell/Card/Content" unique_id=1566900045]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.8, 0.79, 0.76, 1)
+text = "选择本局停火目标天数（熬过目标日次日黎明触发停火结局回忆录，胜利后可进入无尽生存模式）。"
+autowrap_mode = 3
+
+[node name="HSeparator" type="HSeparator" parent="Center/ModalShell/Card/Content" unique_id=1127207749]
+layout_mode = 2
+
+[node name="Standard" type="PanelContainer" parent="Center/ModalShell/Card/Content" unique_id=1064697401]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_ok0fo")
+
+[node name="Row" type="HBoxContainer" parent="Center/ModalShell/Card/Content/Standard" unique_id=202722527]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Description" type="VBoxContainer" parent="Center/ModalShell/Card/Content/Standard/Row" unique_id=883924054]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="Title" type="Label" parent="Center/ModalShell/Card/Content/Standard/Row/Description" unique_id=349200253]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+text = "标准战局  ·  12 天停火（推荐）"
+
+[node name="Details" type="Label" parent="Center/ModalShell/Card/Content/Standard/Row/Description" unique_id=1801589144]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.82, 0.81, 0.78, 1)
+text = "完整体验寒潮周期（第 5~9 天）、多次流浪商人换物、邻居抉择、第 3 人入队与夜间三档拾荒节奏。"
+autowrap_mode = 3
+
+[node name="StartStandard" type="Button" parent="Center/ModalShell/Card/Content/Standard/Row" unique_id=1765982190]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(126, 36)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"AccentButton"
+text = "开始 12 天局"
+script = ExtResource("4_msvia")
+
+[node name="Quick" type="PanelContainer" parent="Center/ModalShell/Card/Content" unique_id=1762725353]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_mhfwf")
+
+[node name="Row" type="HBoxContainer" parent="Center/ModalShell/Card/Content/Quick" unique_id=1255588327]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Description" type="VBoxContainer" parent="Center/ModalShell/Card/Content/Quick/Row" unique_id=1993480223]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="Title" type="Label" parent="Center/ModalShell/Card/Content/Quick/Row/Description" unique_id=198059513]
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.95, 0.94, 0.9, 1)
+text = "快速体验  ·  6 天停火"
+
+[node name="Details" type="Label" parent="Center/ModalShell/Card/Content/Quick/Row/Description" unique_id=676061101]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.82, 0.81, 0.78, 1)
+text = "紧凑战局节奏：第 3 天新成员入队、第 3~5 天寒潮降临，适合快速通关体验完整结局照片墙。"
+autowrap_mode = 3
+
+[node name="StartQuick" type="Button" parent="Center/ModalShell/Card/Content/Quick/Row" unique_id=998138794]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(126, 36)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PaperButton"
+text = "开始 6 天局"
+script = ExtResource("4_msvia")
+
+[node name="Actions" type="HBoxContainer" parent="Center/ModalShell" unique_id=385198466]
+layout_mode = 2
+alignment = 1
+
+[node name="CancelButton" type="Button" parent="Center/ModalShell/Actions" unique_id=2018511690]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 36)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PaperButton"
+text = "取消  CANCEL"
+script = ExtResource("4_msvia")

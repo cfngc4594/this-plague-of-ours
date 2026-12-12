@@ -12,18 +12,21 @@ func build_bundle(p_source_id: StringName, p_label: String, p_floor: int, pos: V
 	var bundle_id := StringName("loot_%s" % String(p_source_id))
 	setup_base(bundle_id, p_label, &"loot_bundle", p_floor, 0.1)
 	position = pos
-	bubble_offset = Vector3(0.0, 0.95, 0.45)
 
-	var glb_inst: Node3D = ModelLibrary.instantiate_model("res://assets/models/props/loot_bundle.glb")
+	var glb_inst: Node3D = $Visual/ModelMount.instantiate_model()
 	if glb_inst != null:
 		glb_inst.name = "LootBundleModel"
-		_visual_root.add_child(glb_inst)
 	else:
 		_add_box("SalvageCrate", Vector3(0.58, 0.28, 0.46), Vector3(-0.08, 0.14, 0.0), mats.wood_stairs)
 		_add_box("ClothPack", Vector3(0.38, 0.22, 0.36), Vector3(0.24, 0.11, 0.06), mats.cabinet_mat, Vector3(0.0, 0.35, 0.0))
 
 	GameState.container_loot_changed.connect(_on_container_loot_changed)
 	register_to_state()
+
+
+func _exit_tree() -> void:
+	if GameState.container_loot_changed.is_connected(_on_container_loot_changed):
+		GameState.container_loot_changed.disconnect(_on_container_loot_changed)
 
 
 func _add_box(node_name: String, size: Vector3, pos: Vector3, mat: Material, rot: Vector3 = Vector3.ZERO) -> void:

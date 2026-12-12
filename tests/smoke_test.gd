@@ -53,6 +53,7 @@ func _run_all_tests() -> void:
 	print("=== Phase 1 + Phase 2 + Phase 3A + Phase 3B + Phase 4 + Phase 5 Headless Automated Smoke Test Suite ===")
 	SaveManager.delete_save(TMP_SAVE_PATH)
 	AudioManager.delete_settings(TMP_SETTINGS_PATH)
+	AudioManager.settings_path = TMP_SETTINGS_PATH
 
 	# Ensure deterministic fresh Day 1 boot regardless of user's personal save file
 	ShelterMain.skip_autoload_on_boot = true
@@ -1425,7 +1426,7 @@ func _run_all_tests() -> void:
 	var orig_vols: Dictionary = AudioManager.bus_volumes.duplicate(true)
 	var orig_muted: bool = AudioManager.is_muted
 
-	_assert(main.shelter_hud.audio_settings_panel != null and main.shelter_hud._audio_btn != null, "HUD created top-right Audio button and AudioSettingsPanel popover")
+	_assert(main.shelter_hud.audio_settings_panel != null and main.shelter_hud.controls._audio_btn != null, "HUD created top-right Audio button and AudioSettingsPanel popover")
 	main.shelter_hud.audio_settings_panel.open_panel()
 	_assert(main.shelter_hud.audio_settings_panel.is_panel_open(), "AudioSettingsPanel opens cleanly")
 
@@ -1438,6 +1439,8 @@ func _run_all_tests() -> void:
 	_assert(AudioManager.is_muted and AudioServer.is_bus_mute(AudioServer.get_bus_index(AudioManager.BUS_MASTER)), "Pressing KEY_M mutes Master bus immediately")
 	main._unhandled_key_input(m_ev)
 	_assert(not AudioManager.is_muted and not AudioServer.is_bus_mute(AudioServer.get_bus_index(AudioManager.BUS_MASTER)), "Pressing KEY_M again unmutes Master bus cleanly")
+
+	_assert(FileAccess.file_exists(TMP_SETTINGS_PATH), "Mute shortcut persists to the isolated audio settings path")
 
 	# Write custom volumes & mute state to isolated TMP_SETTINGS_PATH, mutate memory, then reload & assert exact match!
 	AudioManager.set_bus_volume(AudioManager.BUS_MASTER, 0.72, false)
@@ -1630,7 +1633,7 @@ func _run_all_tests() -> void:
 			card_layout_ok = false
 			push_error("SurvivorCard %s vertical overflow: min_h=%.1f > avail_h=%.1f" % [String(cid), min_h, avail_h])
 	_assert(card_layout_ok, "All SurvivorCard Polaroid layouts fit 3 warning tags + status with ZERO vertical overflow and clip_contents enabled")
-	_assert(not main.shelter_hud._hint_panel.visible, "Top-right controls hint starts collapsed so sky & attic roof stay unobstructed")
+	_assert(not main.shelter_hud.controls._hint_panel.visible, "Top-right controls hint starts collapsed so sky & attic roof stay unobstructed")
 
 	# Verify clean teardown produces ZERO orphan nodes after repeated Day <-> Night transitions
 	main.queue_free()

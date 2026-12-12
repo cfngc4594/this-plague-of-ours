@@ -1,0 +1,214 @@
+extends Node
+
+## Optional native renderer check. Pass a new, absolute output folder after --.
+## Use --fixed-fps 30 for comparable animation frames. No external dependencies.
+const MAIN := preload("res://scenes/main.tscn")
+var _folder: String
+var _errors := 0
+var _images := 0
+
+
+func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	if DisplayServer.get_name() == "headless" or args.is_empty() or not args[0].is_absolute_path():
+		push_error("Run with a graphics driver and pass an absolute PNG output directory after --")
+		get_tree().quit(2)
+		return
+	_folder = args[0]
+	if DirAccess.make_dir_recursive_absolute(_folder) != OK or not DirAccess.get_files_at(_folder).is_empty():
+		push_error("Choose a new or empty output directory for visual checks")
+		get_tree().quit(2)
+		return
+	_run.call_deferred()
+
+
+func _check(ok: bool, message: String) -> void:
+	if not ok:
+		push_error(message)
+		_errors += 1
+
+
+func _snap(label: String, target: Control, frames := 5) -> void:
+	for i in frames:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	_check(target.is_visible_in_tree() and target.size.x > 0 and target.size.y > 0, label + " not visible")
+	var bounds := get_viewport().get_visible_rect().grow(1.0)
+	var shell := target.find_child("ModalShell", true, false) as Control
+	if shell != null:
+		_check(bounds.encloses(shell.get_global_rect()), label + " extends past the viewport")
+	var image := get_viewport().get_texture().get_image()
+	_check(image.save_png(_folder.path_join(label + ".png")) == OK, label + " could not be saved")
+	print(label, " ", image.get_size())
+	_images += 1
+
+
+func _check_bar(bar: Control, first: String, second: String) -> void:
+	var top: Control = bar.get_node("TimeStrip")
+	var a: Control = bar.get_node(first)
+	var b: Control = bar.get_node(second)
+	_check(a.position.y >= top.position.y + top.size.y and b.position.y >= a.position.y + a.size.y,
+		String(bar.name) + " action ribbons overlap the clock or each other")
+
+
+func _run() -> void:
+	seed(21)
+	ShelterMain.skip_autoload_on_boot = true
+	AudioManager.settings_path = "user://visual_check_%d.cfg" % OS.get_process_id()
+	var main := MAIN.instantiate() as ShelterMain
+	main.active_save_path = "user://visual_check_%d.json" % OS.get_process_id()
+	# Use a synthetic slot so that the load button has a known state.
+	_check(SaveManager.save_run(GameState.run_state, main.active_save_path), "Could not initialize test slot")
+	add_child(main)
+	var hud := main.shelter_hud
+	var ov := hud.overnight_panel
+	GameState.night_raid_roll_override = 1.0
+
+	await _snap("day", hud._day_top_bar, 18)
+	_check_bar(hud._day_top_bar, "Inventory", "EndDay")
+	hud.open_inventory_panel()
+	await _snap("inventory", hud.inventory_panel)
+	hud.close_non_overnight_modals()
+	GameState.workshop_panel_requested.emit(ShelterLayoutConfig.WORKSHOP_ID)
+	await _snap("crafting", hud.crafting_panel)
+	hud.close_non_overnight_modals()
+	hud.audio_settings_panel.open_panel()
+	await _snap("audio", hud.audio_settings_panel)
+	hud.close_non_overnight_modals()
+	GameState.force_trigger_daily_visitor("trader_franko")
+	GameState.trade_panel_requested.emit()
+	await _snap("trade", hud.trade_panel)
+	hud.close_non_overnight_modals()
+	GameState.force_trigger_daily_visitor("neighbor_mother_meds")
+	GameState.visitor_event_panel_requested.emit("neighbor_mother_meds")
+	await _snap("visitor", hud.visitor_event_panel)
+	hud.close_non_overnight_modals()
+	hud.new_run_dialog.open_panel()
+	await _snap("new_run", hud.new_run_dialog)
+	hud.close_non_overnight_modals()
+
+	GameState.request_end_day(false)
+	await _snap("assign", ov)
+	var roster := ov.get_node("%Assignment").get_node("%Roster")
+	roster.get_child(0).get_node("%Guard").pressed.emit()
+	roster.get_child(1).get_node("%Scavenge").pressed.emit()
+	var confirm: Button = ov.get_node("%ConfirmButton")
+	confirm.pressed.emit()
+	await _snap("map", ov)
+	ov.get_node("%CityMap").get_node("%Locations").get_child(1).get_node("%Select").pressed.emit()
+	confirm.pressed.emit()
+	await _snap("packing", ov)
+	confirm.pressed.emit()
+	await _snap("night", hud._night_top_bar, 18)
+	_check(GameState.get_active_location_id() == &"ruined_grocery", "Expected the same map on every run")
+	_check_bar(hud._night_top_bar, "Backpack", "Exit")
+	hud.open_night_backpack_panel()
+	await _snap("backpack", hud.night_loot_panel)
+	hud.close_non_overnight_modals()
+	main.complete_night_evacuation(false, false)
+	await _snap("morning", ov)
+	ov.close_panel()
+	hud.epilogue_panel.show_epilogue(true, GameState.run_state)
+	await _snap("epilogue", hud.epilogue_panel)
+
+	main.start_new_run()
+	GameState.loot_panel_requested.emit(&"cabinet_g_left", "储物柜")
+	await _snap("loot", hud.loot_panel)
+	hud.close_non_overnight_modals()
+	GameState.listen_to_radio(&"katia")
+	await _snap("radio", hud.radio_panel)
+	hud.close_non_overnight_modals()
+	GameState.run_state.day = GameState.run_state.cold_wave_start_day
+	main.environment.sync_from_state()
+	GameState.emit_time_update()
+	GameState.emit_temperature_update()
+	await _snap("cold_wave", hud._day_top_bar, 18)
+
+	GameState.request_end_day(false)
+	roster.get_child(0).get_node("%Guard").pressed.emit()
+	roster.get_child(1).get_node("%Scavenge").pressed.emit()
+	confirm.pressed.emit()
+	ov.get_node("%CityMap").get_node("%Locations").get_child(0).get_node("%Select").pressed.emit()
+	confirm.pressed.emit()
+	var stock := ov.get_node("%Packing").get_node("%Items")
+	stock.get_child(0).get_node("%Add").pressed.emit()
+	stock.get_child(0).get_node("%Add").pressed.emit()
+	await _snap("packing_occupied", ov)
+	confirm.pressed.emit()
+	_check(GameState.active_location_id == &"abandoned_house" and GameState.night_backpack.get_used_slots() > 0,
+		"Expected packed items in the abandoned house")
+	GameState.night_loot_panel_requested.emit(&"ah_cab_hall", "客厅旧木柜")
+	await _snap("night_loot", hud.night_loot_panel)
+	hud.close_non_overnight_modals()
+	hud.open_night_backpack_panel()
+	await _snap("backpack_occupied", hud.night_loot_panel)
+	hud.close_non_overnight_modals()
+
+	await _check_populated_shelter(main)
+	await _check_clinic(main)
+
+	SaveManager.delete_save(main.active_save_path)
+	AudioManager.delete_settings(AudioManager.settings_path)
+	main.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	print("=== Visual check: %d PNG files, %d failures ===" % [_images, _errors])
+	get_tree().quit(1 if _errors else 0)
+
+
+func _check_populated_shelter(main: ShelterMain) -> void:
+	var hud := main.shelter_hud
+	var run := RunState.create_new_run()
+	run.add_survivor_to_roster(&"bruno")
+	run.set_slot_facility(&"slot_g_left", &"bed")
+	run.set_slot_facility(&"slot_g_right", &"stove")
+	run.set_slot_facility(&"slot_u_left", &"heater")
+	run.set_slot_facility(&"slot_u_center", &"rainwater_collector")
+	run.set_slot_facility(&"slot_u_east", &"radio")
+	run.set_facility_state(&"slot_u_left", {"fuel": 3.0})
+	main.rebuild_world_from_run_state(run)
+	GameState.select_survivor(&"bruno")
+	await _snap("built", hud._day_top_bar, 14)
+	_check(hud._switcher_panel.get_child_count() == 3, "Expected three survivor cards")
+	GameState.start_placement_mode(&"bed")
+	await _snap("placement", hud._slot_badges_root)
+	GameState.cancel_placement_mode()
+	GameState.stove_panel_requested.emit(&"stove_slot_g_right")
+	await _snap("stove", hud.crafting_panel)
+	hud.close_non_overnight_modals()
+	hud.open_inventory_panel()
+	await _snap("inventory_three", hud.inventory_panel)
+	hud.close_non_overnight_modals()
+	var memorial := RunState.create_new_run()
+	for id in memorial.get_roster_ids():
+		var st := memorial.get_survivor_state(id)
+		st.is_alive = false
+		st.history["died_day"] = 1
+	hud.epilogue_panel.show_epilogue(false, memorial)
+	await _snap("defeat", hud.epilogue_panel)
+	hud.epilogue_panel.close_panel()
+
+
+func _check_clinic(main: ShelterMain) -> void:
+	var hud := main.shelter_hud
+	main.rebuild_world_from_run_state(RunState.create_new_run())
+	var roles := {&"pavle": &"scavenge", &"katia": &"guard"}
+	_check(main.enter_night_scavenge(&"pavle", &"occupied_clinic", roles, BackpackInventory.new(8)), "Enter clinic")
+	await _snap("clinic", hud._night_top_bar, 18)
+	var actor := GameState.get_survivor(&"pavle") as SurvivorAgent
+	var npc := GameState.get_npc(&"oc_npc_guard_1") as NightNpcAgent
+	var door := GameState.get_interactable(&"oc_door_f0_west") as InteriorDoor
+	actor.position = Vector3(-3.42, 0.0, 0.0)
+	main.room_fog_manager.recompute_visibility()
+	hud.action_choice_popup.open_for_interactable(door)
+	await _snap("door_choices", hud.action_choice_popup.get_node("%Panel"), 22)
+	npc.position = Vector3(0.4, 0.0, 0.0)
+	npc.ai_state = NightNpcAgent.AiState.PATROL
+	npc.refresh_fog_visibility()
+	_check(not npc.is_visible_in_fog, "Guard hidden behind the door")
+	hud.action_choice_popup.get_node("%Choices").get_child(2).pressed_action.emit()
+	await _snap("peek", hud._night_top_bar, 7)
+	_check(actor.is_peeking() and npc.is_visible_in_fog and npc.get_visual_node().visible, "Peek reveals the corridor")
+	actor.interrupt_current_task(false)
+	await _snap("remembered", hud._night_top_bar, 10)
+	_check(not npc.is_visible_in_fog and not npc.get_visual_node().visible, "Ending peek restores the fog")

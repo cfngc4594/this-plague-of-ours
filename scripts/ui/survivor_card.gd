@@ -1,3 +1,4 @@
+@tool
 class_name SurvivorCard
 extends Control
 
@@ -11,8 +12,6 @@ signal card_clicked(survivor_id: StringName)
 signal card_double_clicked(survivor_id: StringName)
 signal bio_toggled(survivor_id: StringName)
 
-const CARD_W: float = 248.0
-const CARD_H: float = 136.0
 const BORDER_PAD: float = 6.0
 
 var survivor_id: StringName = &""
@@ -27,16 +26,17 @@ var _portrait_tex: Texture2D = null
 
 var _is_hovered: bool = false
 var _last_click_sec: float = -10.0
-var _inner_clip: Control
-var _vbox: VBoxContainer
-var _name_label: Label
-var _sub_label: Label
-var _tags_box: VBoxContainer
-var _status_label: Label
-var _bio_btn: Button
-var _bio_popover: PanelContainer
-var _bio_content: VBoxContainer
 var _bio_open: bool = false
+
+@onready var _inner_clip: Control = %InnerClip
+@onready var _vbox: VBoxContainer = %Details
+@onready var _name_label: Label = %NameLabel
+@onready var _sub_label: Label = %SubtitleLabel
+@onready var _tags_box: VBoxContainer = %TagsBox
+@onready var _status_label: Label = %StatusLabel
+@onready var _bio_btn: Button = %BioButton
+@onready var _bio_popover: PanelContainer = %BioPopover
+@onready var _bio_content: VBoxContainer = %BioContent
 
 
 func setup(survivor: SurvivorAgent, p_hotkey_index: int) -> void:
@@ -52,125 +52,20 @@ func setup(survivor: SurvivorAgent, p_hotkey_index: int) -> void:
 		_portrait_tex = ModelLibrary.get_portrait_by_style(portrait_style)
 
 	name = "Card_%s" % String(survivor_id)
-	custom_minimum_size = Vector2(CARD_W, CARD_H)
-	size = Vector2(CARD_W, CARD_H)
-	pivot_offset = Vector2(CARD_W * 0.5, CARD_H * 0.5)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-
-	_build_labels()
-	_build_bio_popover()
+	_name_label.text = display_name
+	_sub_label.text = subtitle
+	_bio_btn.text = "详情 [%d]" % hotkey_index
+	_refresh_text_colors()
 	refresh_survival_tags()
+	queue_redraw()
 
+
+func _ready() -> void:
+	if Engine.is_editor_hint():
+		return
+	_bio_btn.pressed.connect(toggle_bio_popover)
 	mouse_entered.connect(func() -> void: _is_hovered = true; queue_redraw())
 	mouse_exited.connect(func() -> void: _is_hovered = false; queue_redraw())
-
-
-func _build_labels() -> void:
-	# Strictly clipped inner photographic frame so text can NEVER overflow onto the white Polaroid border
-	_inner_clip = Control.new()
-	_inner_clip.name = "InnerClip"
-	_inner_clip.position = Vector2(BORDER_PAD, BORDER_PAD)
-	_inner_clip.size = Vector2(CARD_W - BORDER_PAD * 2.0, CARD_H - BORDER_PAD * 2.0)
-	_inner_clip.clip_contents = true
-	_inner_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_inner_clip)
-
-	_vbox = VBoxContainer.new()
-	_vbox.position = Vector2(9.0, 4.0)
-	_vbox.size = Vector2(116.0, _inner_clip.size.y - 8.0)
-	_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vbox.add_theme_constant_override("separation", -1)
-	_inner_clip.add_child(_vbox)
-
-	_name_label = Label.new()
-	_name_label.text = display_name
-	_name_label.clip_text = true
-	_name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_name_label.add_theme_font_size_override("font_size", 15)
-	_name_label.add_theme_color_override("font_color", Color(0.96, 0.95, 0.92))
-	_name_label.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.85))
-	_name_label.add_theme_constant_override("shadow_offset_x", 1)
-	_name_label.add_theme_constant_override("shadow_offset_y", 1)
-	_vbox.add_child(_name_label)
-
-	_sub_label = Label.new()
-	_sub_label.text = subtitle
-	_sub_label.clip_text = true
-	_sub_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_sub_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_sub_label.add_theme_font_size_override("font_size", 10)
-	_sub_label.add_theme_color_override("font_color", Color(0.76, 0.75, 0.72))
-	_vbox.add_child(_sub_label)
-
-	# ref_02 style stacked burnt-orange survival warning tags (compact separation -> zero overflow!)
-	_tags_box = VBoxContainer.new()
-	_tags_box.add_theme_constant_override("separation", -3)
-	_tags_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vbox.add_child(_tags_box)
-
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vbox.add_child(spacer)
-
-	_status_label = Label.new()
-	_status_label.text = status_text
-	_status_label.clip_text = true
-	_status_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_status_label.add_theme_font_size_override("font_size", 10)
-	_vbox.add_child(_status_label)
-
-	# Clean borderless top-right "详情 [N]" text button (authentic ref_01 / ref_02 "Bio" look, no dark box over forehead!)
-	_bio_btn = Button.new()
-	_bio_btn.text = "详情 [%d]" % hotkey_index
-	_bio_btn.position = Vector2(_inner_clip.size.x - 68.0, 3.0)
-	_bio_btn.size = Vector2(64.0, 18.0)
-	_bio_btn.alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_bio_btn.focus_mode = Control.FOCUS_NONE
-	_bio_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_bio_btn.add_theme_font_size_override("font_size", 10)
-	_bio_btn.add_theme_color_override("font_color", Color(0.92, 0.91, 0.88, 0.86))
-	_bio_btn.add_theme_color_override("font_hover_color", ShelterConstants.COLOR_ACCENT_ORANGE)
-	_bio_btn.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.90))
-	var empty_sb := StyleBoxEmpty.new()
-	var hover_sb := StyleBoxFlat.new()
-	hover_sb.bg_color = Color(0.04, 0.04, 0.05, 0.45)
-	hover_sb.content_margin_left = 3
-	hover_sb.content_margin_right = 3
-	_bio_btn.add_theme_stylebox_override("normal", empty_sb)
-	_bio_btn.add_theme_stylebox_override("hover", hover_sb)
-	_bio_btn.add_theme_stylebox_override("pressed", hover_sb)
-	_bio_btn.pressed.connect(func() -> void: toggle_bio_popover())
-	_inner_clip.add_child(_bio_btn)
-
-	_refresh_text_colors()
-
-
-func _build_bio_popover() -> void:
-	_bio_popover = PanelContainer.new()
-	_bio_popover.visible = false
-	_bio_popover.position = Vector2(6.0, -168.0)
-	_bio_popover.custom_minimum_size = Vector2(236.0, 156.0)
-	_bio_popover.z_index = 20
-	_bio_popover.mouse_filter = Control.MOUSE_FILTER_STOP
-
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.065, 0.075, 0.94)
-	sb.border_color = Color(0.86, 0.85, 0.81, 0.80)
-	sb.set_border_width_all(2)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 8
-	sb.content_margin_bottom = 8
-	_bio_popover.add_theme_stylebox_override("panel", sb)
-	add_child(_bio_popover)
-
-	_bio_content = VBoxContainer.new()
-	_bio_content.add_theme_constant_override("separation", 4)
-	_bio_popover.add_child(_bio_content)
 
 
 func toggle_bio_popover() -> void:
@@ -190,9 +85,7 @@ func close_bio_popover() -> void:
 func refresh_survival_tags() -> void:
 	if _tags_box == null or GameState.run_state == null:
 		return
-	for c in _tags_box.get_children():
-		_tags_box.remove_child(c)
-		c.queue_free()
+	DynamicControls.clear(_tags_box)
 
 	var st: SurvivorSurvivalState = GameState.run_state.get_survivor_state(survivor_id)
 	if st == null:
@@ -228,9 +121,7 @@ func refresh_survival_tags() -> void:
 func _refresh_bio_content() -> void:
 	if _bio_content == null or GameState.run_state == null:
 		return
-	for c in _bio_content.get_children():
-		_bio_content.remove_child(c)
-		c.queue_free()
+	DynamicControls.clear(_bio_content)
 
 	var st: SurvivorSurvivalState = GameState.run_state.get_survivor_state(survivor_id)
 	if st == null:
@@ -299,6 +190,8 @@ func _refresh_text_colors() -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
+	if Engine.is_editor_hint():
+		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:

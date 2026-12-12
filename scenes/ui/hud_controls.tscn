@@ -1,0 +1,255 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/hud_controls.gd" id="controls"]
+[ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="1_t1med"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_uxvbf"]
+content_margin_left = 5.0
+content_margin_right = 5.0
+bg_color = Color(0.04, 0.045, 0.055, 0.52)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.75, 0.74, 0.7, 0.22)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_en56p"]
+content_margin_left = 5.0
+content_margin_right = 5.0
+bg_color = Color(0.08, 0.09, 0.11, 0.82)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.91, 0.5, 0.15, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_avb8r"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.05, 0.055, 0.065, 0.86)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.65, 0.65, 0.63, 0.3)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tsydo"]
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
+bg_color = Color(0.06, 0.065, 0.075, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.91, 0.5, 0.15, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8nf3v"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.06, 0.065, 0.075, 0.82)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.91, 0.5, 0.15, 1)
+
+[node name="HudControls" type="Control" unique_id=1778073181]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("1_t1med")
+script = ExtResource("controls")
+
+[node name="TopRightBar" type="MarginContainer" parent="." unique_id=1305201715]
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -640.0
+offset_top = 12.0
+offset_right = -14.0
+offset_bottom = 145.0
+mouse_filter = 2
+
+[node name="OuterList" type="VBoxContainer" parent="TopRightBar" unique_id=1932526284]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Actions" type="HBoxContainer" parent="TopRightBar/OuterList" unique_id=33290766]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 2
+
+[node name="CharcoalButton" type="Button" parent="TopRightBar/OuterList/Actions" unique_id=383399034]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 22)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_uxvbf")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_en56p")
+theme_override_styles/hover = SubResource("StyleBoxFlat_en56p")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_uxvbf")
+theme_override_colors/font_color = Color(0.9, 0.89, 0.86, 0.84)
+theme_override_colors/font_hover_color = Color(1, 0.98, 0.94, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.55, 0.55, 0.48)
+theme_override_font_sizes/font_size = 10
+text = "炭笔 [C]: 开"
+
+[node name="NavButton" type="Button" parent="TopRightBar/OuterList/Actions" unique_id=198424476]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 22)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_uxvbf")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_en56p")
+theme_override_styles/hover = SubResource("StyleBoxFlat_en56p")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_uxvbf")
+theme_override_colors/font_color = Color(0.9, 0.89, 0.86, 0.84)
+theme_override_colors/font_hover_color = Color(1, 0.98, 0.94, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.55, 0.55, 0.48)
+theme_override_font_sizes/font_size = 10
+text = "路点 [V]: 关"
+
+[node name="AudioButton" type="Button" parent="TopRightBar/OuterList/Actions" unique_id=1110591280]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 22)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_uxvbf")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_en56p")
+theme_override_styles/hover = SubResource("StyleBoxFlat_en56p")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_uxvbf")
+theme_override_colors/font_color = Color(0.9, 0.89, 0.86, 0.84)
+theme_override_colors/font_hover_color = Color(1, 0.98, 0.94, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.55, 0.55, 0.48)
+theme_override_font_sizes/font_size = 10
+text = "音频 [M]: 开"
+
+[node name="LoadButton" type="Button" parent="TopRightBar/OuterList/Actions" unique_id=1229762997]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 22)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_uxvbf")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_en56p")
+theme_override_styles/hover = SubResource("StyleBoxFlat_en56p")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_uxvbf")
+theme_override_colors/font_color = Color(0.9, 0.89, 0.86, 0.84)
+theme_override_colors/font_hover_color = Color(1, 0.98, 0.94, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.55, 0.55, 0.48)
+theme_override_font_sizes/font_size = 10
+text = "读档"
+
+[node name="NewButton" type="Button" parent="TopRightBar/OuterList/Actions" unique_id=1293557250]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 22)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_uxvbf")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_en56p")
+theme_override_styles/hover = SubResource("StyleBoxFlat_en56p")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_uxvbf")
+theme_override_colors/font_color = Color(0.9, 0.89, 0.86, 0.84)
+theme_override_colors/font_hover_color = Color(1, 0.98, 0.94, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.55, 0.55, 0.48)
+theme_override_font_sizes/font_size = 10
+text = "重开"
+
+[node name="HintButton" type="Button" parent="TopRightBar/OuterList/Actions" unique_id=1350249211]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 22)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_uxvbf")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_en56p")
+theme_override_styles/hover = SubResource("StyleBoxFlat_en56p")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_uxvbf")
+theme_override_colors/font_color = Color(0.9, 0.89, 0.86, 0.84)
+theme_override_colors/font_hover_color = Color(1, 0.98, 0.94, 1)
+theme_override_colors/font_disabled_color = Color(0.55, 0.55, 0.55, 0.48)
+theme_override_font_sizes/font_size = 10
+text = "键位 [H]"
+
+[node name="HintPanel" type="PanelContainer" parent="TopRightBar/OuterList" unique_id=1117591244]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_avb8r")
+
+[node name="HintList" type="VBoxContainer" parent="TopRightBar/OuterList/HintPanel" unique_id=889407153]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="HintLabel" type="Label" parent="TopRightBar/OuterList/HintPanel/HintList" unique_id=1780198694]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.84, 0.83, 0.8, 0.9)
+
+[node name="NavLegend" type="Label" parent="TopRightBar/OuterList/HintPanel/HintList" unique_id=614392669]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.95, 0.74, 0.34, 0.95)
+text = "路点图例: 绿=平地  红=锁门阻断  黄=斜梯  粉=竖梯  白/橙=实时路径"
+
+[node name="PlacementBanner" type="PanelContainer" parent="." unique_id=1384232240]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -240.0
+offset_top = -62.0
+offset_right = 240.0
+offset_bottom = -20.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_tsydo")
+
+[node name="PlacementLabel" type="Label" parent="PlacementBanner" unique_id=1731444299]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.96, 0.94, 0.9, 1)
+horizontal_alignment = 1
+
+[node name="FocusBadge" type="PanelContainer" parent="." unique_id=1489073669]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -155.0
+offset_top = 12.0
+offset_right = 155.0
+offset_bottom = 40.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_8nf3v")
+
+[node name="FollowText" type="Label" parent="FocusBadge" unique_id=386761266]
+layout_mode = 2
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+text = "镜头跟随中 · 拖拽/WASD 或按 F / ESC 解除"
+horizontal_alignment = 1

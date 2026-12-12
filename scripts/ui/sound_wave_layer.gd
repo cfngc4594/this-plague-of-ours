@@ -19,9 +19,6 @@ var total_player_waves_emitted: int = 0
 
 func setup(p_camera: Camera3D) -> void:
 	_camera = p_camera
-	name = "SoundWaveLayer"
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	GameState.noise_emitted.connect(_on_noise_emitted)
 
 

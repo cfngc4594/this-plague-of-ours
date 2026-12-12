@@ -1,3 +1,4 @@
+@tool
 class_name ChalkIcons
 extends RefCounted
 
@@ -26,7 +27,7 @@ const _SC_PROBE_CHARS: Array[int] = [0x5E87, 0x6742, 0x8FDC, 0x7A33, 0x64AC, 0x6
 
 static var _cached_bundled_font: FontFile = null
 static var _cached_ui_font: Font = null
-static var _cached_ui_theme: Theme = null
+static var _ui_theme: Theme = preload("res://scenes/ui/chalk_theme.tres")
 
 
 ## Returns the bundled open-source Simplified Chinese FontFile (Noto Sans SC subset, SIL OFL 1.1).
@@ -100,7 +101,7 @@ static func get_ui_font() -> Font:
 	return _cached_ui_font
 
 
-static func _play_ui_click() -> void:
+static func play_ui_click() -> void:
 	var loop: MainLoop = Engine.get_main_loop()
 	if loop is SceneTree:
 		var am: Node = (loop as SceneTree).root.get_node_or_null("AudioManager")
@@ -109,34 +110,10 @@ static func _play_ui_click() -> void:
 
 
 static func get_ui_theme() -> Theme:
-	if _cached_ui_theme != null:
-		return _cached_ui_theme
-	var t := Theme.new()
-	t.default_font = get_ui_font()
-	_cached_ui_theme = t
-	return _cached_ui_theme
-
-
-## Creates a responsive PanelContainer that dynamically draws the weathered off-white torn-paper
-## chalkboard frame around its layout-driven content (never clips or overflows!).
-static func make_chalk_board_panel(border_w: float = 6.0, pad_h: int = 20, pad_v: int = 16) -> PanelContainer:
-	var panel := _ResponsiveChalkPanel.new()
-	panel.border_width = border_w
-	panel.clip_contents = true
-	var sb := StyleBoxEmpty.new()
-	sb.content_margin_left = float(pad_h)
-	sb.content_margin_right = float(pad_h)
-	sb.content_margin_top = float(pad_v)
-	sb.content_margin_bottom = float(pad_v)
-	panel.add_theme_stylebox_override("panel", sb)
-	return panel
-
-
-class _ResponsiveChalkPanel extends PanelContainer:
-	var border_width: float = 6.0
-
-	func _draw() -> void:
-		ChalkIcons.draw_chalk_card(self, Rect2(Vector2.ZERO, size), border_width)
+	# The editor uses the bundled font. Add platform fallbacks only in game.
+	if not Engine.is_editor_hint():
+		_ui_theme.default_font = get_ui_font()
+	return _ui_theme
 
 
 # Fixed-size HUD stocks. Bake fibres, torn edges and dust once, so ticking the
@@ -268,78 +245,21 @@ static func draw_corner_brackets(ci: CanvasItem, rect: Rect2, color: Color, arm:
 
 ## Builds a ref_03 style weathered off-white paper button ("EXIT" / "MAKE" style).
 static func make_paper_button(text: String, accent_text: bool = false, min_size := Vector2(124.0, 38.0)) -> Button:
-	var btn := Button.new()
-	btn.text = text
-	btn.custom_minimum_size = min_size
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.add_theme_font_size_override("font_size", 15)
-
-	var text_col := Color(0.08, 0.08, 0.09) if not accent_text else Color(0.55, 0.22, 0.04)
-	btn.add_theme_color_override("font_color", text_col)
-	btn.add_theme_color_override("font_hover_color", Color(0.02, 0.02, 0.03))
-	btn.add_theme_color_override("font_disabled_color", Color(0.45, 0.44, 0.42, 0.72))
-
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.89, 0.88, 0.84, 0.98)
-	normal.border_color = Color(0.18, 0.17, 0.16, 0.65)
-	normal.set_border_width_all(2)
-	normal.content_margin_left = 14
-	normal.content_margin_right = 14
-	normal.content_margin_top = 6
-	normal.content_margin_bottom = 6
-
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.98, 0.97, 0.93, 1.0)
-	hover.border_color = ShelterConstants.COLOR_ACCENT_ORANGE
-
-	var disabled := normal.duplicate() as StyleBoxFlat
-	disabled.bg_color = Color(0.32, 0.32, 0.31, 0.72)
-	disabled.border_color = Color(0.22, 0.22, 0.22, 0.65)
-
-	btn.add_theme_stylebox_override("normal", normal)
-	btn.add_theme_stylebox_override("hover", hover)
-	btn.add_theme_stylebox_override("pressed", hover)
-	btn.add_theme_stylebox_override("disabled", disabled)
-	btn.pressed.connect(_play_ui_click)
-	return btn
+	return _button(text, &"AccentButton" if accent_text else &"PaperButton", min_size)
 
 
-## Builds a sleek dark charcoal inline action button (used inside modal rows & top-right tools).
 static func make_dark_button(text: String, min_size := Vector2(78.0, 28.0)) -> Button:
-	var btn := Button.new()
-	btn.text = text
-	btn.custom_minimum_size = min_size
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.add_theme_font_size_override("font_size", 12)
-	btn.add_theme_color_override("font_color", Color(0.92, 0.91, 0.88))
-	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.92))
-	btn.add_theme_color_override("font_disabled_color", Color(0.50, 0.50, 0.49, 0.65))
+	return _button(text, &"DarkButton", min_size)
 
-	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.10, 0.105, 0.115, 0.90)
-	normal.border_color = Color(0.76, 0.75, 0.72, 0.42)
-	normal.set_border_width_all(1)
-	normal.content_margin_left = 8
-	normal.content_margin_right = 8
-	normal.content_margin_top = 4
-	normal.content_margin_bottom = 4
 
-	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.20, 0.205, 0.22, 0.96)
-	hover.border_color = ShelterConstants.COLOR_ACCENT_ORANGE
-
-	var disabled := normal.duplicate() as StyleBoxFlat
-	disabled.bg_color = Color(0.08, 0.08, 0.09, 0.55)
-	disabled.border_color = Color(0.35, 0.35, 0.35, 0.25)
-
-	btn.add_theme_stylebox_override("normal", normal)
-	btn.add_theme_stylebox_override("hover", hover)
-	btn.add_theme_stylebox_override("pressed", hover)
-	btn.add_theme_stylebox_override("disabled", disabled)
-	btn.pressed.connect(_play_ui_click)
-	return btn
+static func _button(text: String, variation: StringName, min_size: Vector2) -> Button:
+	var button := preload("res://scripts/ui/components/chalk_button.gd").new()
+	button.theme_type_variation = variation
+	button.text = text
+	button.custom_minimum_size = min_size
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	return button
 
 
 ## Draws any item, station, or world icon cleanly scaled by `radius`.

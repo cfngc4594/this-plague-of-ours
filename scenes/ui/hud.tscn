@@ -1,0 +1,159 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/shelter_hud.gd" id="hud"]
+[ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="theme"]
+[ext_resource type="Script" path="res://scripts/ui/sound_wave_layer.gd" id="waves"]
+[ext_resource type="Script" path="res://scripts/ui/world_toast_layer.gd" id="toasts"]
+[ext_resource type="Script" path="res://scripts/ui/survivor_switcher_panel.gd" id="switcher"]
+[ext_resource type="PackedScene" path="res://scenes/ui/action_choice_popup.tscn" id="action_choice_popup"]
+[ext_resource type="PackedScene" path="res://scenes/ui/day_hud.tscn" id="day_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/night_hud.tscn" id="night_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud_controls.tscn" id="hud_controls"]
+[ext_resource type="PackedScene" path="res://scenes/ui/loot_panel.tscn" id="loot_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/night_loot_panel.tscn" id="night_loot_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/inventory_panel.tscn" id="inventory_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/crafting_panel.tscn" id="crafting_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/overnight_panel.tscn" id="overnight_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/trade_panel.tscn" id="trade_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/visitor_event_panel.tscn" id="visitor_event_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/radio_panel.tscn" id="radio_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/epilogue_panel.tscn" id="epilogue_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/new_run_dialog.tscn" id="new_run_dialog"]
+[ext_resource type="PackedScene" path="res://scenes/ui/audio_settings_panel.tscn" id="audio_settings_panel"]
+
+[node name="HUD" type="CanvasLayer"]
+layer = 10
+script = ExtResource("hud")
+
+[node name="HudRoot" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("theme")
+
+[node name="SoundWaveLayer" type="Control" parent="HudRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("waves")
+
+[node name="WorldBubbles" type="Control" parent="HudRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="NpcBubbles" type="Control" parent="HudRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ActionChoicePopup" parent="HudRoot" instance=ExtResource("action_choice_popup")]
+visible = false
+z_index = 40
+
+[node name="BuildSlotBadges" type="Control" parent="HudRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="WorldToastLayer" type="Control" parent="HudRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("toasts")
+
+[node name="DayHUD" parent="HudRoot" instance=ExtResource("day_hud")]
+layout_mode = 0
+offset_top = 10.0
+offset_right = 465.0
+offset_bottom = 270.0
+
+[node name="NightHUD" parent="HudRoot" instance=ExtResource("night_hud")]
+layout_mode = 0
+offset_top = 10.0
+offset_right = 465.0
+offset_bottom = 270.0
+visible = false
+
+[node name="SurvivorSwitcher" type="Control" parent="HudRoot"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -786.0
+offset_top = -160.0
+offset_right = -18.0
+offset_bottom = -12.0
+mouse_filter = 2
+script = ExtResource("switcher")
+
+[node name="Controls" parent="HudRoot" instance=ExtResource("hud_controls")]
+
+[node name="ModalsRoot" type="Control" parent="HudRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+z_index = 100
+
+[node name="LootPanel" parent="HudRoot/ModalsRoot" instance=ExtResource("loot_panel")]
+visible = false
+
+[node name="NightLootPanel" parent="HudRoot/ModalsRoot" instance=ExtResource("night_loot_panel")]
+visible = false
+
+[node name="InventoryPanel" parent="HudRoot/ModalsRoot" instance=ExtResource("inventory_panel")]
+visible = false
+
+[node name="CraftingPanel" parent="HudRoot/ModalsRoot" instance=ExtResource("crafting_panel")]
+visible = false
+
+[node name="OvernightPanel" parent="HudRoot/ModalsRoot" instance=ExtResource("overnight_panel")]
+visible = false
+
+[node name="TradePanel" parent="HudRoot/ModalsRoot" instance=ExtResource("trade_panel")]
+visible = false
+
+[node name="VisitorEventPanel" parent="HudRoot/ModalsRoot" instance=ExtResource("visitor_event_panel")]
+visible = false
+
+[node name="RadioPanel" parent="HudRoot/ModalsRoot" instance=ExtResource("radio_panel")]
+visible = false
+
+[node name="EpiloguePanel" parent="HudRoot/ModalsRoot" instance=ExtResource("epilogue_panel")]
+visible = false
+
+[node name="NewRunDialog" parent="HudRoot/ModalsRoot" instance=ExtResource("new_run_dialog")]
+visible = false
+
+[node name="AudioSettingsPanel" parent="HudRoot/ModalsRoot" instance=ExtResource("audio_settings_panel")]
+visible = false

@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/overnight/assignment_row.gd" id="view"]
+[ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="theme"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="button"]
+
+[sub_resource type="StyleBoxFlat" id="Card"]
+resource_local_to_scene = true
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.11, 0.115, 0.125, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.75, 0.74, 0.70, 0.25)
+
+[node name="AssignmentRow" type="PanelContainer"]
+size_flags_horizontal = 3
+theme = ExtResource("theme")
+script = ExtResource("view")
+theme_override_styles/panel = SubResource("Card")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Details" type="VBoxContainer" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Survivor" type="Label" parent="Row/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.95, 0.94, 0.91, 1)
+
+[node name="Status" type="Label" parent="Row/Details"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.74, 0.73, 0.70, 1)
+autowrap_mode = 3
+
+[node name="SleepBed" type="Button" parent="Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(72, 32)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"DarkButton"
+text = "睡床"
+script = ExtResource("button")
+
+[node name="SleepFloor" type="Button" parent="Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(72, 32)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"DarkButton"
+text = "睡地板"
+script = ExtResource("button")
+
+[node name="Guard" type="Button" parent="Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(72, 32)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"DarkButton"
+text = "守夜"
+script = ExtResource("button")
+
+[node name="Scavenge" type="Button" parent="Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(88, 32)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"DarkButton"
+text = "外出拾荒"
+script = ExtResource("button")

@@ -49,6 +49,11 @@ func setup(nav_graph: NavGraph) -> void:
 	GameState.nav_debug_toggled.connect(_on_nav_debug_toggled)
 
 
+func _exit_tree() -> void:
+	if GameState.nav_debug_toggled.is_connected(_on_nav_debug_toggled):
+		GameState.nav_debug_toggled.disconnect(_on_nav_debug_toggled)
+
+
 func rebuild_for_graph(nav_graph: NavGraph) -> void:
 	_nav_graph = nav_graph
 	_rebuild_static_graph()

@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interactables/interior_door.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/visual/model_mount.gd" id="2_mount"]
+
+[node name="InteriorDoor" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="DoorHingePivot" type="Node3D" parent="Visual"]
+position = Vector3(0, 0, -0.61)
+
+[node name="DoorLeaf" type="Node3D" parent="Visual/DoorHingePivot"]
+script = ExtResource("2_mount")
+model_path = "res://assets/models/props/interior_door.glb"
+
+[node name="LockVisual" type="Node3D" parent="Visual/DoorHingePivot"]
+visible = false
+script = ExtResource("2_mount")
+model_path = "res://assets/models/props/padlock_bar.glb"
+
+[node name="RightInteractionPoint" type="Marker3D" parent="."]
+position = Vector3(0.62, 0, 0)
+
+[node name="InteractionPoint" type="Marker3D" parent="."]
+position = Vector3(-0.62, 0, 0)
+
+[node name="BubbleAnchor" type="Marker3D" parent="."]
+position = Vector3(0.0, 1.32, 0.72)

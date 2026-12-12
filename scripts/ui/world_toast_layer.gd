@@ -17,12 +17,14 @@ var _hover_screen_pos := Vector2.ZERO
 func setup(p_camera: Camera3D, p_font: Font = null) -> void:
 	_camera = p_camera
 	_font = p_font if p_font != null else ChalkIcons.get_ui_font()
-	name = "WorldToastLayer"
-	set_anchors_preset(Control.PRESET_FULL_RECT)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-
 	GameState.world_toast_requested.connect(_on_toast_requested)
 	GameState.floor_click_feedback.connect(_on_floor_click_feedback)
+
+
+func clear_feedback() -> void:
+	_toasts.clear()
+	_ripples.clear()
+	set_hover_tooltip(false, "", Vector2.ZERO)
 
 
 func set_hover_tooltip(active: bool, text: String, screen_pos: Vector2) -> void:

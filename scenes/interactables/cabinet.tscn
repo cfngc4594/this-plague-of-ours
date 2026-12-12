@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interactables/scavenge_cabinet.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/visual/model_mount.gd" id="2_mount"]
+
+[node name="ScavengeCabinet" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="ModelMount" type="Node3D" parent="Visual"]
+script = ExtResource("2_mount")
+model_path = "res://assets/models/props/scavenge_cabinet.glb"
+
+[node name="InteractionPoint" type="Marker3D" parent="."]
+position = Vector3(0, 0, 0)
+
+[node name="BubbleAnchor" type="Marker3D" parent="."]
+position = Vector3(0.0, 1.15, 0.65)

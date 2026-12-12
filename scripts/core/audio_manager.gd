@@ -80,6 +80,8 @@ var bus_volumes: Dictionary = {
 	&"Ambience": 0.72,
 	&"Music": 0.56,
 }
+## Override before driving UI/shortcuts in tests to keep automatic writes isolated.
+var settings_path: String = DEFAULT_SETTINGS_PATH
 var is_muted: bool = false
 
 var current_ambience_id: StringName = &""
@@ -134,7 +136,7 @@ func _ready() -> void:
 		_web_unlocked = true
 		_unlock_fade_envelope = 1.0
 
-	load_settings(DEFAULT_SETTINGS_PATH)
+	load_settings(settings_path)
 	_apply_all_bus_states()
 	preload_catalog()
 	_connect_game_state_signals()
@@ -377,7 +379,7 @@ func set_bus_volume(bus_name: StringName, linear_val: float, auto_save: bool = t
 	bus_volumes[bus_name] = clamped
 	_apply_bus_volume(bus_name)
 	if auto_save:
-		save_settings(DEFAULT_SETTINGS_PATH)
+		save_settings(settings_path)
 	settings_changed.emit()
 
 
@@ -387,7 +389,7 @@ func set_muted(muted: bool, auto_save: bool = true) -> void:
 	if master_idx >= 0:
 		AudioServer.set_bus_mute(master_idx, is_muted)
 	if auto_save:
-		save_settings(DEFAULT_SETTINGS_PATH)
+		save_settings(settings_path)
 	settings_changed.emit()
 
 

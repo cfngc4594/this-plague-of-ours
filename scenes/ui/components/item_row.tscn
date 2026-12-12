@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="button"]
+[ext_resource type="Script" path="res://scripts/ui/components/item_icon.gd" id="icon"]
+[ext_resource type="Script" path="res://scripts/ui/components/item_row.gd" id="row"]
+[ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="theme"]
+
+[sub_resource type="StyleBoxFlat" id="Row"]
+resource_local_to_scene = true
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.11, 0.115, 0.125, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.75, 0.74, 0.70, 0.25)
+
+[node name="ItemRow" type="PanelContainer"]
+size_flags_horizontal = 3
+theme = ExtResource("theme")
+theme_override_styles/panel = SubResource("Row")
+script = ExtResource("row")
+
+[node name="Line" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Icon" type="Control" parent="Line"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("icon")
+radius = 13.0
+ink = Color(0.95, 0.94, 0.91, 1)
+
+[node name="Count" type="Label" parent="Line"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+theme_override_colors/font_color = Color(0.95, 0.94, 0.91, 1)
+text = "木头   x3"
+vertical_alignment = 1
+
+[node name="Add" type="Button" parent="Line"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(88, 28)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"DarkButton"
+text = "拿取 1 个"
+script = ExtResource("button")

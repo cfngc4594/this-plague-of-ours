@@ -15,13 +15,11 @@ func build_collector(p_slot_id: StringName, p_floor: int, pos: Vector3, mats: Pr
 	var cid := StringName("rain_%s" % String(p_slot_id))
 	setup_base(cid, "雨水收集器", &"rainwater_collector", p_floor, ShelterConstants.RAIN_FILTER_DURATION)
 	position = pos
-	bubble_offset = Vector3(0.0, 1.52, 0.58)
 
 	# Stage 6 low-poly .glb Rainwater Collector (timber frame + hooped barrel + galvanized funnel)
-	var glb_inst: Node3D = ModelLibrary.instantiate_model("res://assets/models/facilities/rainwater_collector.glb")
+	var glb_inst: Node3D = $Visual/ModelMount.instantiate_model()
 	if glb_inst != null:
 		glb_inst.name = "RainwaterCollectorModel"
-		_visual_root.add_child(glb_inst)
 	else:
 		var barrel := MeshInstance3D.new()
 		barrel.name = "WaterBarrel"
@@ -51,36 +49,8 @@ func build_collector(p_slot_id: StringName, p_floor: int, pos: Vector3, mats: Pr
 		funnel.position = Vector3(0.0, 1.12, 0.0)
 		_visual_root.add_child(funnel)
 
-	# Dynamic filter mesh disc sitting inside funnel & rising clean water surface inside barrel top
-	var filter_mat := StandardMaterial3D.new()
-	filter_mat.albedo_color = Color(0.82, 0.80, 0.74)
-	filter_mat.roughness = 0.90
-	_filter_disc = MeshInstance3D.new()
-	_filter_disc.name = "FilterDisc"
-	var fdisc := CylinderMesh.new()
-	fdisc.top_radius = 0.26
-	fdisc.bottom_radius = 0.26
-	fdisc.height = 0.05
-	fdisc.radial_segments = 12
-	_filter_disc.mesh = fdisc
-	_filter_disc.material_override = filter_mat
-	_filter_disc.position = Vector3(0.0, 1.18, 0.02)
-	_visual_root.add_child(_filter_disc)
-
-	var water_mat := StandardMaterial3D.new()
-	water_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	water_mat.albedo_color = Color(0.42, 0.74, 0.92, 0.92)
-	_water_level_mesh = MeshInstance3D.new()
-	_water_level_mesh.name = "WaterSurface"
-	var wcyl := CylinderMesh.new()
-	wcyl.top_radius = 0.30
-	wcyl.bottom_radius = 0.30
-	wcyl.height = 0.04
-	wcyl.radial_segments = 12
-	_water_level_mesh.mesh = wcyl
-	_water_level_mesh.material_override = water_mat
-	_water_level_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_visual_root.add_child(_water_level_mesh)
+	_filter_disc = $Visual/FilterDisc
+	_water_level_mesh = $Visual/WaterSurface
 
 	GameState.facility_runtime_changed.connect(_on_runtime_changed)
 	_sync_visuals()
@@ -135,7 +105,7 @@ func _sync_visuals() -> void:
 		_filter_disc.visible = collecting
 	if _water_level_mesh != null:
 		_water_level_mesh.visible = (ready > 0 or (collecting and p > 0.05))
-		_water_level_mesh.position = Vector3(0.0, lerpf(0.24, 0.84, clampf(p, 0.0, 1.0)), 0.0)
+		_water_level_mesh.position.y = lerpf(0.24, 0.84, clampf(p, 0.0, 1.0))
 
 
 func can_interact() -> bool:

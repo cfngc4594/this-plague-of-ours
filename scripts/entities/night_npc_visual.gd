@@ -8,8 +8,7 @@ extends Node3D
 ##   precisely onto the right-hand `BoneAttachment3D`.
 ## - Supports smooth skeletal transitions (Idle, Walk, Run, Climb, Attack, Downed) + red hit flash.
 
-const RAIDER_GLB: String = "res://assets/models/characters/npc_raider.glb"
-const SQUATTER_GLB: String = "res://assets/models/characters/npc_squatter.glb"
+@export_file("*.glb") var squatter_model := "res://assets/models/characters/npc_squatter.glb"
 
 const WEAPON_GLB_MAP: Dictionary = {
 	&"knife": "res://assets/models/props/weapon_knife.glb",
@@ -40,23 +39,9 @@ var _attack_swing_timer: float = 0.0
 
 
 func build(coat_color: Color, accent_color: Color, faction: StringName, weapon_id: StringName) -> void:
-	for c in get_children():
-		remove_child(c)
-		c.queue_free()
-	_tint_mats.clear()
-	_base_colors.clear()
-	_rig_adapter = null
-	_use_skeletal_rig = false
-
-	_rig_root = Node3D.new()
-	_rig_root.name = "RigRoot"
-	add_child(_rig_root)
-
-	var glb_path: String = RAIDER_GLB if faction == &"hostile" else SQUATTER_GLB
-	_rig_adapter = CharacterRigAdapter.new()
-	_rig_adapter.name = "RigAdapter"
-	_rig_root.add_child(_rig_adapter)
-
+	_rig_root = $RigRoot
+	_rig_adapter = $RigRoot/RigAdapter
+	var glb_path := _rig_adapter.model_path if faction == &"hostile" else squatter_model
 	var overrides: Dictionary = {
 		"Char_Coat": coat_color,
 		"Char_Accent": accent_color,
@@ -68,13 +53,7 @@ func build(coat_color: Color, accent_color: Color, faction: StringName, weapon_i
 		for m in _tint_mats:
 			_base_colors.append(ProceduralMaterials.get_material_albedo(m))
 		var hand_socket: Node3D = _rig_adapter.get_weapon_socket()
-		if hand_socket != null:
-			_weapon_mount = hand_socket
-		else:
-			_weapon_mount = Node3D.new()
-			_weapon_mount.name = "WeaponMount"
-			_weapon_mount.position = Vector3(-0.22, 0.84, 0.08)
-			_rig_root.add_child(_weapon_mount)
+		_weapon_mount = hand_socket if hand_socket != null else $RigRoot/FallbackSocket
 		_build_weapon_prop(weapon_id)
 	else:
 		_rig_adapter.queue_free()

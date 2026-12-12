@@ -19,19 +19,13 @@ var _work_sfx_timer: float = 0.0
 func build_rubble(p_id: StringName, p_label: String, p_floor: int, pos: Vector3, mats: ProceduralMaterials) -> void:
 	setup_base(p_id, p_label, &"rubble", p_floor, ShelterConstants.RUBBLE_CLEAR_DURATION)
 	position = pos
-	bubble_offset = Vector3(0.0, 1.25, 0.55)
 
-	_debris_group = Node3D.new()
-	_debris_group.name = "DebrisCluster"
-	_visual_root.add_child(_debris_group)
-
-	var glb_inst: Node3D = ModelLibrary.instantiate_model("res://assets/models/props/rubble_pile.glb")
+	_debris_group = $Visual/DebrisCluster
+	var glb_inst: Node3D = $Visual/DebrisCluster/ModelMount.instantiate_model()
 	if glb_inst != null:
 		glb_inst.name = "RubbleModel"
 		# Deterministic subtle yaw variation per rubble ID so adjacent piles look uniquely organic
-		var h: int = abs(String(p_id).hash())
-		glb_inst.rotation.y = float(h % 360) * (PI / 180.0)
-		_debris_group.add_child(glb_inst)
+		PropLayout.orient_rubble(glb_inst, p_id)
 	else:
 		var blocks: Array[Dictionary] = [
 			{"size": Vector3(1.15, 0.42, 0.92), "pos": Vector3(0.0, 0.21, 0.0), "rot": Vector3(0.0, 0.15, 0.06), "mat": mats.rubble_mat},

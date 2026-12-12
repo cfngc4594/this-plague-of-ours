@@ -1,0 +1,157 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/modal_shell.gd" id="shell"]
+[ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="1_06xn6"]
+[ext_resource type="Script" path="res://scripts/ui/visitor_event_panel.gd" id="2_kr5bv"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="3_i7vt8"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="4_yanam"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_hqsxi"]
+content_margin_left = 24.0
+content_margin_top = 18.0
+content_margin_right = 24.0
+content_margin_bottom = 18.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_18ri3"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.9, 0.89, 0.85, 1)
+
+[node name="VisitorEventPanel" type="Control" unique_id=1387575122 node_paths=PackedStringArray("transient_lists")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_06xn6")
+script = ExtResource("2_kr5bv")
+transient_lists = [NodePath("Center/ModalShell/Card/Scroll/Content/DynamicBox")]
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=673315388]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.024, 0.03, 0.78)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1290734560]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=735382914]
+custom_minimum_size = Vector2(720, 440)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+script = ExtResource("shell")
+margins = Vector2(120, 120)
+min_extent = Vector2(580, 380)
+max_extent = Vector2(760, 490)
+
+[node name="Card" type="PanelContainer" parent="Center/ModalShell" unique_id=968486857]
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxEmpty_hqsxi")
+script = ExtResource("3_i7vt8")
+border_width = 6.5
+
+[node name="Scroll" type="ScrollContainer" parent="Center/ModalShell/Card" unique_id=710672154]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Content" type="VBoxContainer" parent="Center/ModalShell/Card/Scroll" unique_id=909532604]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Center/ModalShell/Card/Scroll/Content" unique_id=1466943880]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="PortraitFrame" type="PanelContainer" parent="Center/ModalShell/Card/Scroll/Content/Header" unique_id=517122816]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 78)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_18ri3")
+
+[node name="PortraitRect" type="TextureRect" parent="Center/ModalShell/Card/Scroll/Content/Header/PortraitFrame" unique_id=1831679653]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(70, 70)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Introduction" type="VBoxContainer" parent="Center/ModalShell/Card/Scroll/Content/Header" unique_id=187924218]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="Title" type="Label" parent="Center/ModalShell/Card/Scroll/Content/Header/Introduction" unique_id=1815634973]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
+autowrap_mode = 3
+
+[node name="VisitorLabel" type="Label" parent="Center/ModalShell/Card/Scroll/Content/Header/Introduction" unique_id=2092886672]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.76, 0.75, 0.72, 1)
+
+[node name="HSeparator" type="HSeparator" parent="Center/ModalShell/Card/Scroll/Content" unique_id=1644798951]
+layout_mode = 2
+
+[node name="BodyLabel" type="Label" parent="Center/ModalShell/Card/Scroll/Content" unique_id=1266328490]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.94, 0.93, 0.89, 1)
+autowrap_mode = 3
+
+[node name="DynamicBox" type="VBoxContainer" parent="Center/ModalShell/Card/Scroll/Content" unique_id=23559426]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Actions" type="HBoxContainer" parent="Center/ModalShell" unique_id=363018385]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="DeclineButton" type="Button" parent="Center/ModalShell/Actions" unique_id=264740776]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 40)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PaperButton"
+text = "婉言拒绝"
+script = ExtResource("4_yanam")
+
+[node name="AcceptButton" type="Button" parent="Center/ModalShell/Actions" unique_id=643604980]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 40)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"AccentButton"
+text = "答应请求"
+script = ExtResource("4_yanam")

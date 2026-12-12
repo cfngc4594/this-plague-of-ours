@@ -7,6 +7,8 @@ extends InteractableBase
 ##   unlocking persists to visited_locations, opens the doors, and immediately opens the Loot Panel.
 ## - Unlocked cabinets search normally and open Daytime LootPanel or Night Dual-Column LootPanel.
 
+@export_file("*.glb") var medicine_model := "res://assets/models/props/medicine_cabinet.glb"
+
 var is_searched: bool = false
 var is_locked: bool = false
 
@@ -32,22 +34,16 @@ func build_cabinet(
 ) -> void:
 	setup_base(p_id, p_label, &"cabinet", p_floor, ShelterConstants.CABINET_SEARCH_DURATION)
 	position = pos
-	bubble_offset = Vector3(0.0, 1.15, 0.65)
 	_searched_mat = mats.cabinet_searched_mat
 	is_locked = starts_locked
 	is_searched = false if is_locked else starts_searched
 	_open_anim = 1.0 if is_searched else 0.0
 
-	var id_str: String = String(p_id).to_lower()
-	var is_med: bool = p_label.contains("药") or id_str.contains("med") or id_str.contains("pharm") or id_str.contains("oc_")
-	var glb_path: String = "res://assets/models/props/medicine_cabinet.glb" if is_med else "res://assets/models/props/scavenge_cabinet.glb"
-	var glb_inst: Node3D = ModelLibrary.instantiate_model(glb_path)
+	var is_med := PropLayout.is_medicine_cabinet(p_id, p_label)
+	var glb_inst: Node3D = $Visual/ModelMount.instantiate_model(medicine_model if is_med else "")
 	if glb_inst != null:
 		glb_inst.name = "CabinetModel"
-		var seed_id := id_str.hash()
-		glb_inst.rotation.y = deg_to_rad(float(seed_id % 21) - 10.0)
-		glb_inst.scale = Vector3(0.88 + 0.045 * (seed_id % 4), 0.88 + 0.05 * (seed_id % 5), 1.0)
-		_visual_root.add_child(glb_inst)
+		PropLayout.orient_cabinet(glb_inst, p_id, is_locked)
 		_left_door_pivot = glb_inst.find_child("DoorL", true, false) as Node3D
 		_right_door_pivot = glb_inst.find_child("DoorR", true, false) as Node3D
 		_lock_visual = glb_inst.find_child("LockVisual", true, false) as Node3D
@@ -55,8 +51,6 @@ func build_cabinet(
 		if is_searched:
 			for gm in _glb_tint_mats:
 				ProceduralMaterials.set_material_albedo(gm, ProceduralMaterials.get_material_albedo(gm).darkened(0.28))
-		if _lock_visual != null:
-			_lock_visual.visible = is_locked
 	else:
 		var body_mat: Material = _searched_mat if is_searched else mats.cabinet_mat
 		var dark_inside: Material = mats.cut_black

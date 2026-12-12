@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/shelter_builder.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/world/building/rooms.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/world/building/structure.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/world/building/exterior.gd" id="4"]
+[ext_resource type="Shader" path="res://shaders/district.gdshader" id="5"]
+[ext_resource type="Texture2D" path="res://assets/textures/winter_district.png" id="6"]
+
+[sub_resource type="QuadMesh" id="City"]
+size = Vector2(96, 28)
+
+[sub_resource type="ShaderMaterial" id="Skyline"]
+resource_local_to_scene = true
+shader = ExtResource("5")
+shader_parameter/district = ExtResource("6")
+shader_parameter/night = false
+
+[node name="ShelterWorld" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Rooms" type="Node3D" parent="."]
+script = ExtResource("2")
+
+[node name="Structure" type="Node3D" parent="."]
+script = ExtResource("3")
+
+[node name="Exterior" type="Node3D" parent="."]
+script = ExtResource("4")
+
+[node name="WinterDistrict" type="MeshInstance3D" parent="."]
+position = Vector3(0, 13.1, -11.5)
+mesh = SubResource("City")
+cast_shadow = 0
+material_override = SubResource("Skyline")

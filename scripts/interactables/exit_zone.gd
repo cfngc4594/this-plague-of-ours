@@ -9,14 +9,12 @@ extends InteractableBase
 func build_exit(p_id: StringName, p_label: String, exit_x: float, mats: ProceduralMaterials) -> void:
 	setup_base(p_id, p_label, &"exit_zone", 0, ShelterConstants.EXIT_EVAC_DURATION)
 	position = Vector3(exit_x, 0.0, 0.0)
-	bubble_offset = Vector3(0.0, 1.55, 0.45)
 
 	# Stage 6 low-poly .glb Night Exit Signpost + Sandbags (with safe fallback)
-	var glb_inst: Node3D = ModelLibrary.instantiate_model("res://assets/models/props/exit_signpost.glb")
+	var glb_inst: Node3D = $Visual/ModelMount.instantiate_model()
 	if glb_inst != null:
 		glb_inst.name = "ExitSignpostModel"
 		glb_inst.scale.x = -1.0 if exit_x < 0.0 else 1.0
-		_visual_root.add_child(glb_inst)
 	else:
 		var sign_glow := StandardMaterial3D.new()
 		sign_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

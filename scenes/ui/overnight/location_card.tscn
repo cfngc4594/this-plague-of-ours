@@ -1,0 +1,82 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/overnight/location_card.gd" id="view"]
+[ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="theme"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="button"]
+
+[sub_resource type="StyleBoxFlat" id="Card"]
+resource_local_to_scene = true
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.10, 0.105, 0.115, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.65, 0.64, 0.62, 0.32)
+
+[node name="LocationCard" type="PanelContainer"]
+size_flags_horizontal = 3
+theme = ExtResource("theme")
+script = ExtResource("view")
+theme_override_styles/panel = SubResource("Card")
+
+[node name="Info" type="VBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Header" type="HBoxContainer" parent="Info"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Info/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.95, 0.94, 0.90, 1)
+autowrap_mode = 3
+
+[node name="Select" type="Button" parent="Info/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(78, 26)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"DarkButton"
+text = "选择此处"
+script = ExtResource("button")
+
+[node name="Danger" type="Label" parent="Info"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+autowrap_mode = 3
+
+[node name="LootBias" type="Label" parent="Info"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.93, 0.86, 0.72, 1)
+autowrap_mode = 3
+
+[node name="Description" type="Label" parent="Info"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+theme_override_colors/font_color = Color(0.76, 0.75, 0.72, 1)
+autowrap_mode = 3
+
+[node name="Progress" type="Label" parent="Info"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 11
+autowrap_mode = 3

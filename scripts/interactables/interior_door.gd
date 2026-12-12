@@ -15,7 +15,8 @@ var left_room_id: String = ""
 var right_room_id: String = ""
 
 var _hinge_pivot: Node3D
-var _lock_visual: Node3D
+var _closed_angle: float
+var _lock_visual: ModelMount
 var _open_anim: float = 0.0
 var _peeking_room_id: String = ""
 var _work_noise_timer: float = 0.0
@@ -36,7 +37,6 @@ func build_door(
 	setup_base(p_id, p_label, &"door", p_floor, ShelterConstants.DOOR_TOGGLE_DURATION)
 	var fy: float = GameState.get_floor_y(p_floor)
 	position = Vector3(wall_x, fy, 0.0)
-	bubble_offset = Vector3(0.0, 1.32, 0.72)
 
 	is_locked = starts_locked
 	is_open = false if is_locked else starts_open
@@ -47,15 +47,11 @@ func build_door(
 	var door_w: float = ShelterConstants.DOORWAY_Z_HALF * 2.0 - 0.14
 	var door_h: float = ShelterConstants.DOORWAY_HEIGHT - 0.08
 
-	_hinge_pivot = Node3D.new()
-	_hinge_pivot.name = "DoorHingePivot"
-	_hinge_pivot.position = Vector3(0.0, 0.0, -ShelterConstants.DOORWAY_Z_HALF + 0.07)
-	_visual_root.add_child(_hinge_pivot)
-
-	var door_glb: Node3D = ModelLibrary.instantiate_model("res://assets/models/props/interior_door.glb")
+	_hinge_pivot = $Visual/DoorHingePivot
+	_closed_angle = _hinge_pivot.rotation.y
+	var door_glb: Node3D = $Visual/DoorHingePivot/DoorLeaf.instantiate_model()
 	if door_glb != null:
 		door_glb.name = "DoorLeafModel"
-		_hinge_pivot.add_child(door_glb)
 	else:
 		var panel := MeshInstance3D.new()
 		panel.name = "DoorLeaf"
@@ -76,14 +72,10 @@ func build_door(
 		_hinge_pivot.add_child(handle)
 
 	# Heavy steel padlock + cross latch (visible only while locked, strictly under Visual)
-	_lock_visual = Node3D.new()
-	_lock_visual.name = "LockVisual"
-	_hinge_pivot.add_child(_lock_visual)
-
-	var lock_glb: Node3D = ModelLibrary.instantiate_model("res://assets/models/props/padlock_bar.glb")
+	_lock_visual = $Visual/DoorHingePivot/LockVisual
+	var lock_glb: Node3D = _lock_visual.instantiate_model()
 	if lock_glb != null:
 		lock_glb.name = "PadlockModel"
-		_lock_visual.add_child(lock_glb)
 	else:
 		var lock_mat := StandardMaterial3D.new()
 		lock_mat.albedo_color = Color(0.74, 0.44, 0.18)
@@ -115,11 +107,8 @@ func build_door(
 
 ## Stand slightly to the left or right of the doorway depending on approach side
 func get_interaction_stand_point(from_pos: Vector3) -> Vector3:
-	var fy: float = GameState.get_floor_y(floor_index)
-	var xb: Vector2 = GameState.get_floor_x_bounds(floor_index)
-	var side: float = -0.62 if from_pos.x <= global_position.x else 0.62
-	var target_x: float = clampf(global_position.x + side, xb.x, xb.y)
-	return Vector3(target_x, fy, ShelterConstants.PLAY_Z)
+	var marker: Marker3D = _stand_point if from_pos.x <= global_position.x else $RightInteractionPoint
+	return _project_stand_point(marker)
 
 
 func is_continuous_action() -> bool:
@@ -376,5 +365,4 @@ func _process(delta: float) -> void:
 func _apply_hinge_angle() -> void:
 	if _hinge_pivot != null:
 		# Swing right-side partition doors into +X room & left-side doors into -X room so open doors never block center facilities!
-		var swing_sign: float = 1.0 if position.x > 0.0 else -1.0
-		_hinge_pivot.rotation.y = swing_sign * _open_anim * 1.48
+		_hinge_pivot.rotation.y = _closed_angle + _open_anim * PropLayout.door_swing(position.x)

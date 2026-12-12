@@ -1,0 +1,137 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansSC-Regular-Subset.otf" id="1_fbv8b"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_gjj5k"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.32, 0.32, 0.31, 0.72)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.22, 0.22, 0.22, 0.65)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ivxye"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.98, 0.97, 0.93, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.91, 0.5, 0.15, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ykb1f"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.89, 0.88, 0.84, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.18, 0.17, 0.16, 0.65)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pol0v"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.08, 0.08, 0.09, 0.55)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.35, 0.35, 0.35, 0.25)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hvja3"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.2, 0.205, 0.22, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.91, 0.5, 0.15, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hmb2j"]
+content_margin_left = 8.0
+content_margin_top = 4.0
+content_margin_right = 8.0
+content_margin_bottom = 4.0
+bg_color = Color(0.1, 0.105, 0.115, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.76, 0.75, 0.72, 0.42)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ClockSpeed"]
+content_margin_left = 4.0
+content_margin_right = 4.0
+bg_color = Color(0.76, 0.74, 0.70, 0.85)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.25, 0.24, 0.23, 0.55)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_CurrentSpeed"]
+content_margin_left = 4.0
+content_margin_right = 4.0
+bg_color = Color(0.14, 0.14, 0.15, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.91, 0.5, 0.15, 1)
+
+[resource]
+default_font = ExtResource("1_fbv8b")
+AccentButton/base_type = &"Button"
+AccentButton/colors/font_color = Color(0.55, 0.22, 0.04, 1)
+AccentButton/colors/font_disabled_color = Color(0.45, 0.44, 0.42, 0.72)
+AccentButton/colors/font_hover_color = Color(0.02, 0.02, 0.03, 1)
+AccentButton/font_sizes/font_size = 15
+AccentButton/styles/disabled = SubResource("StyleBoxFlat_gjj5k")
+AccentButton/styles/hover = SubResource("StyleBoxFlat_ivxye")
+AccentButton/styles/normal = SubResource("StyleBoxFlat_ykb1f")
+AccentButton/styles/pressed = SubResource("StyleBoxFlat_ivxye")
+DarkButton/base_type = &"Button"
+DarkButton/colors/font_color = Color(0.92, 0.91, 0.88, 1)
+DarkButton/colors/font_disabled_color = Color(0.5, 0.5, 0.49, 0.65)
+DarkButton/colors/font_hover_color = Color(1, 0.98, 0.92, 1)
+DarkButton/font_sizes/font_size = 12
+DarkButton/styles/disabled = SubResource("StyleBoxFlat_pol0v")
+DarkButton/styles/hover = SubResource("StyleBoxFlat_hvja3")
+DarkButton/styles/normal = SubResource("StyleBoxFlat_hmb2j")
+DarkButton/styles/pressed = SubResource("StyleBoxFlat_hvja3")
+PaperButton/base_type = &"Button"
+PaperButton/colors/font_color = Color(0.08, 0.08, 0.09, 1)
+PaperButton/colors/font_disabled_color = Color(0.45, 0.44, 0.42, 0.72)
+PaperButton/colors/font_hover_color = Color(0.02, 0.02, 0.03, 1)
+PaperButton/font_sizes/font_size = 15
+PaperButton/styles/disabled = SubResource("StyleBoxFlat_gjj5k")
+PaperButton/styles/hover = SubResource("StyleBoxFlat_ivxye")
+PaperButton/styles/normal = SubResource("StyleBoxFlat_ykb1f")
+PaperButton/styles/pressed = SubResource("StyleBoxFlat_ivxye")
+ClockSpeed/base_type = &"Button"
+ClockSpeed/font_sizes/font_size = 11
+ClockSpeed/colors/font_color = Color(0.14, 0.14, 0.15, 1)
+ClockSpeed/styles/normal = SubResource("StyleBoxFlat_ClockSpeed")
+ClockSpeed/styles/hover = SubResource("StyleBoxFlat_ClockSpeed")
+ClockSpeed/styles/pressed = SubResource("StyleBoxFlat_ClockSpeed")
+CurrentSpeed/base_type = &"Button"
+CurrentSpeed/font_sizes/font_size = 11
+CurrentSpeed/colors/font_color = Color(0.96, 0.95, 0.92, 1)
+CurrentSpeed/styles/normal = SubResource("StyleBoxFlat_CurrentSpeed")
+CurrentSpeed/styles/hover = SubResource("StyleBoxFlat_CurrentSpeed")
+CurrentSpeed/styles/pressed = SubResource("StyleBoxFlat_CurrentSpeed")

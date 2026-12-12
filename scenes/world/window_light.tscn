@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://shaders/window_dust.gdshader" id="1"]
+
+[sub_resource type="QuadMesh" id="Shaft"]
+size = Vector2(3.8, 2.75)
+
+[sub_resource type="ShaderMaterial" id="Dust"]
+resource_local_to_scene = true
+shader = ExtResource("1")
+
+[node name="WindowLight" type="Node3D"]
+
+[node name="WindowBounce" type="OmniLight3D" parent="."]
+position = Vector3(0, 1.65, -1.29)
+light_color = Color(0.65, 0.80, 1, 1)
+light_energy = 0.64
+omni_range = 3.4
+omni_attenuation = 1.4
+
+[node name="WindowLightShaft" type="MeshInstance3D" parent="."]
+position = Vector3(-0.45, 1.34, -0.75)
+mesh = SubResource("Shaft")
+material_override = SubResource("Dust")
+cast_shadow = 0

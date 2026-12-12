@@ -67,9 +67,7 @@ func setup(loc: Dictionary, scavenger: Node3D) -> void:
 		_explored[rid] = true # Exterior streets are always partially known
 
 	# 2. Register all interior room bays and create lightweight unshaded fog curtains
-	var fog_visual := Node3D.new()
-	fog_visual.name = "Visual"
-	add_child(fog_visual)
+	var fog_visual: Node3D = $Visual
 
 	for bay in loc.get("room_bays", []):
 		var rid: String = String(bay["id"])

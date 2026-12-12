@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interactables/rubble_pile.gd" id="1_main"]
+[ext_resource type="Script" path="res://scripts/visual/model_mount.gd" id="2_mount"]
+
+[node name="RubblePile" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="DebrisCluster" type="Node3D" parent="Visual"]
+
+[node name="ModelMount" type="Node3D" parent="Visual/DebrisCluster"]
+script = ExtResource("2_mount")
+model_path = "res://assets/models/props/rubble_pile.glb"
+
+[node name="InteractionPoint" type="Marker3D" parent="."]
+position = Vector3(0, 0, 0)
+
+[node name="BubbleAnchor" type="Marker3D" parent="."]
+position = Vector3(0.0, 1.25, 0.55)

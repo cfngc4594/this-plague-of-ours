@@ -13,13 +13,11 @@ func build_bed(p_slot_id: StringName, p_floor: int, pos: Vector3, mats: Procedur
 	var bed_id := StringName("bed_%s" % String(p_slot_id))
 	setup_base(bed_id, "简易木床", &"bed", p_floor, 10.0)
 	position = pos
-	bubble_offset = Vector3(0.0, 1.25, 0.55)
 
 	# Stage 6 low-poly .glb Bed with sculpted mattress, pillow & draped blanket (safe fallback)
-	var glb_inst: Node3D = ModelLibrary.instantiate_model("res://assets/models/facilities/bed_facility.glb")
+	var glb_inst: Node3D = $Visual/ModelMount.instantiate_model()
 	if glb_inst != null:
 		glb_inst.name = "BedModel"
-		_visual_root.add_child(glb_inst)
 	else:
 		var mattress_mat := StandardMaterial3D.new()
 		mattress_mat.albedo_color = Color(0.56, 0.54, 0.50)

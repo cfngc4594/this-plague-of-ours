@@ -1,0 +1,18 @@
+extends VBoxContainer
+
+## Bounds are per panel, in logical viewport pixels. The authored minimum
+## size remains visible in the editor even without a running viewport.
+@export var margins := Vector2(72, 56)
+@export var min_extent := Vector2(700, 450)
+@export var max_extent := Vector2(980, 590)
+
+
+func _ready() -> void:
+	get_viewport().size_changed.connect(_fit_viewport)
+	_fit_viewport()
+
+
+func _fit_viewport() -> void:
+	var extent := get_viewport_rect().size
+	if extent.x > 10.0 and extent.y > 10.0:
+		custom_minimum_size = (extent - margins).clamp(min_extent, max_extent)

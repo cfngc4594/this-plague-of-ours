@@ -16,13 +16,11 @@ var _work_sfx_timer: float = 0.0
 func build_workshop(p_id: StringName, p_floor: int, pos: Vector3, mats: ProceduralMaterials) -> void:
 	setup_base(p_id, "简易工作台", &"workshop", p_floor, 2.5)
 	position = pos
-	bubble_offset = Vector3(0.0, 1.48, 0.58)
 
 	# Stage 6 low-poly .glb Simple Workshop (with safe fallback)
-	var glb_inst: Node3D = ModelLibrary.instantiate_model("res://assets/models/facilities/simple_workshop.glb")
+	var glb_inst: Node3D = $Visual/ModelMount.instantiate_model()
 	if glb_inst != null:
 		glb_inst.name = "WorkshopModel"
-		_visual_root.add_child(glb_inst)
 	else:
 		_add_box("TableTop", Vector3(1.42, 0.09, 0.72), Vector3(0.0, 0.88, 0.0), mats.wood_stairs)
 		_add_box("LowerShelf", Vector3(1.26, 0.05, 0.56), Vector3(0.0, 0.28, 0.0), mats.wood_dark)

@@ -15,13 +15,11 @@ func build_radio(p_slot_id: StringName, p_floor: int, pos: Vector3, mats: Proced
 	var rid := StringName("radio_%s" % String(p_slot_id))
 	setup_base(rid, "收音机", &"radio", p_floor, ShelterConstants.RADIO_TUNE_DURATION)
 	position = pos
-	bubble_offset = Vector3(0.0, 1.38, 0.52)
 
 	# Stage 6 low-poly .glb Vintage Wartime Radio & side table (safe fallback)
-	var glb_inst: Node3D = ModelLibrary.instantiate_model("res://assets/models/facilities/radio_facility.glb")
+	var glb_inst: Node3D = $Visual/ModelMount.instantiate_model()
 	if glb_inst != null:
 		glb_inst.name = "RadioModel"
-		_visual_root.add_child(glb_inst)
 		var dm: Material = ModelLibrary.find_material_by_prefix(glb_inst, "Dial_Glow")
 		if dm is StandardMaterial3D:
 			_dial_mat = dm as StandardMaterial3D

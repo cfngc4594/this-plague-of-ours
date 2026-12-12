@@ -93,9 +93,7 @@ func setup(config: Dictionary, nav_graph: NavGraph, persisted_state: Dictionary 
 	var fy: float = GameState.get_floor_y(spawn_floor)
 	position = Vector3(_nav_graph.clamp_x_for_floor(spawn_x, spawn_floor), fy, ShelterConstants.PLAY_Z)
 
-	_visual = NightNpcVisual.new()
-	_visual.name = "Visual"
-	add_child(_visual)
+	_visual = $Visual
 	_visual.build(
 		config.get("coat_color", Color(0.24, 0.20, 0.20)),
 		config.get("accent_color", Color(0.80, 0.28, 0.20)),
@@ -161,7 +159,7 @@ func get_state_label() -> String:
 
 
 func get_bubble_world_pos() -> Vector3:
-	return global_position + Vector3(0.0, 2.02, 0.42)
+	return $BubbleAnchor.global_position
 
 
 func get_visual_node() -> NightNpcVisual:

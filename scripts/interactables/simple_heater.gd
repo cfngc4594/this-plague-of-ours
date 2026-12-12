@@ -16,13 +16,11 @@ func build_heater(p_slot_id: StringName, p_floor: int, pos: Vector3, mats: Proce
 	var hid := StringName("heater_%s" % String(p_slot_id))
 	setup_base(hid, "简易暖炉", &"heater", p_floor, ShelterConstants.HEATER_FUEL_DURATION)
 	position = pos
-	bubble_offset = Vector3(0.0, 1.50, 0.58)
 
 	# Stage 6 low-poly .glb Cast-Iron Ribbed Heater (bind dynamic glowing Ember_Glow slot)
-	var glb_inst: Node3D = ModelLibrary.instantiate_model("res://assets/models/facilities/simple_heater.glb")
+	var glb_inst: Node3D = $Visual/ModelMount.instantiate_model()
 	if glb_inst != null:
 		glb_inst.name = "SimpleHeaterModel"
-		_visual_root.add_child(glb_inst)
 		var em_mat: Material = ModelLibrary.find_material_by_prefix(glb_inst, "Ember_Glow")
 		if em_mat is StandardMaterial3D:
 			_ember_mat = em_mat as StandardMaterial3D

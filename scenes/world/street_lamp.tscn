@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/visual/model_mount.gd" id="1"]
+
+[sub_resource type="QuadMesh" id="Halo"]
+size = Vector2(3.45, 3.45)
+
+[node name="StreetLamp" type="Node3D"]
+
+[node name="Fixture" type="Node3D" parent="."]
+position = Vector3(0, 0, -1.55)
+script = ExtResource("1")
+model_path = "res://assets/models/architecture/exterior_streetlamp.glb"
+cast_shadows = false
+
+[node name="Halo" type="MeshInstance3D" parent="."]
+position = Vector3(0, 4.56, -1.45)
+mesh = SubResource("Halo")
+visible = false
+cast_shadow = 0
+
+[node name="Light" type="OmniLight3D" parent="."]
+position = Vector3(0, 3.3, -0.45)
+light_color = Color(0.76, 0.92, 0.86, 1)
+light_energy = 3.65
+omni_range = 7.2
+omni_attenuation = 1.25
