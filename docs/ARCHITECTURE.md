@@ -207,3 +207,11 @@ web_dir="$(mktemp -d)"
 "$GODOT" --headless --path . --export-release Web "$web_dir/index.html"
 python3 -m http.server 8080 --bind 127.0.0.1 --directory "$web_dir"
 ```
+
+## 自动发布
+
+推送到 `main` 后，[Publish game](../.github/workflows/publish.yml) 使用 Godot 4.7.2 运行测试并导出网页和 APK。构建完成时，只有仍指向 `main` 最新提交的构建才会部署到 GitHub Pages 并发布 Android 版本。也可以在 [Actions](https://github.com/cfngc4594/this-plague-of-ours/actions/workflows/publish.yml) 中选择 `main` 手动构建。
+
+Android 导出预设生成未签名的 APK。独立的签名任务从仅允许 `main` 部署的 `android-release` 环境读取 `ANDROID_KEYSTORE_BASE64`（Base64 编码的 PKCS#12 密钥库，别名 `release`）和 `ANDROID_KEYSTORE_PASSWORD`。请单独备份密钥库和密码，勿提交到仓库。
+
+工作流用运行编号作为 Android 版本号，发布标签为 `android-<编号>`。为保证覆盖安装，请沿用原包名和签名密钥，并在更换工作流时确保版本号继续递增。

@@ -1,15 +1,30 @@
 # 围城余生 · This Plague of Ours
 
-[在线游玩](https://cfngc4594.github.io/this-plague-of-ours/) · [下载最新版 APK](https://github.com/cfngc4594/this-plague-of-ours/releases/latest/download/this-plague-of-ours.apk) · [历史版本](https://github.com/cfngc4594/this-plague-of-ours/releases)
+**[在线游玩](https://cfngc4594.github.io/this-plague-of-ours/)**　·　**[下载 Android 版 APK](https://github.com/cfngc4594/this-plague-of-ours/releases/latest/download/this-plague-of-ours.apk)**　·　[历史版本](https://github.com/cfngc4594/this-plague-of-ours/releases)
 
-Android 版支持 Android 7.0 及以上的 ARM 设备（32 位和 64 位）。更新时直接安装新版 APK，即可保留本机存档。网页和 Android 应用各自保存游戏进度。
+在这款单人生存游戏里，你要和卡蒂娅、帕夫洛一起，把一栋漏风的老屋变成庇护所，熬过停火前的 12 天。
 
-## 开发与发布
+[![第 1 天，卡蒂娅的手记《一扇能锁上的门》](docs/screenshots/opening.webp)](https://cfngc4594.github.io/this-plague-of-ours/)
 
-使用 Godot 4.7.2 打开 `project.godot`。项目结构与测试方法见[架构文档](docs/ARCHITECTURE.md)。
+## 天黑前，先搭一张床
 
-推送到 `main` 后，[Publish game](https://github.com/cfngc4594/this-plague-of-ours/actions/workflows/publish.yml) 会运行测试，导出网页和 APK。构建成功后，GitHub Pages 部署网页，GitHub Releases 发布签名 APK。也可以在 Actions 中选择 `main` 手动构建。
+白天，清理瓦砾，搭床生火，让生病的人歇一会儿。入夜后，你得决定谁留下守夜，谁冒雨去废弃老宅翻找物资。
 
-工作流用运行编号作为 Android 版本号，发布标签为 `android-<编号>`。请保留工作流文件名、应用包名和签名密钥，确保后续版本可覆盖安装。
+<p align="center">
+  <img src="docs/screenshots/shelter.webp" width="49%" alt="白天的庇护所，三名幸存者在两层老屋里安顿下来">
+  <img src="docs/screenshots/night.webp" width="49%" alt="夜间拾荒实录，帕夫洛攀上卸货台，跳过断口，抵达储物柜后原路返回">
+</p>
 
-Android 导出预设生成未签名的 APK。签名任务从仅允许 `main` 部署的 `android-release` 环境读取 `ANDROID_KEYSTORE_BASE64`（Base64 编码的 PKCS#12 密钥库，别名 `release`）和 `ANDROID_KEYSTORE_PASSWORD`。请单独备份密钥库和密码，勿提交到仓库。
+## 最后一份药，留给谁？
+
+卡蒂娅还在发烧。邻街的母亲敲响了门，她的女儿也烧了一夜。如果把药给了她，今晚要不要冒险去一趟诊所？
+
+<p align="center">
+  <img src="docs/screenshots/conversation.webp" width="32%" alt="帕夫洛在窗边安慰卡蒂娅">
+  <img src="docs/screenshots/visitor.webp" width="32%" alt="邻居来借药，你可以答应或婉拒">
+  <img src="docs/screenshots/map.webp" width="32%" alt="夜间拾荒地图，可前往废弃老宅、荒废杂货铺或占领诊所">
+</p>
+
+网页版和 Android 版各自保存进度。Android 版支持 Android 7.0 及以上的 ARM 设备。
+
+[开发文档](docs/ARCHITECTURE.md)
