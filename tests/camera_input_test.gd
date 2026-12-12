@@ -23,6 +23,7 @@ func _check(ok: bool, what: String) -> void:
 func _run() -> void:
 	var slot := "user://camera_test_%d.json" % OS.get_process_id()
 	var audio := "user://camera_test_%d.cfg" % OS.get_process_id()
+	ShelterMain.skip_autoload_on_boot = true
 	AudioManager.settings_path = audio
 	var main := MAIN.instantiate() as ShelterMain
 	main.active_save_path = slot

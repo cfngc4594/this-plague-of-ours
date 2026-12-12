@@ -56,6 +56,7 @@ func _run_all_tests() -> void:
 	AudioManager.settings_path = TMP_SETTINGS_PATH
 
 	# Ensure deterministic fresh Day 1 boot regardless of user's personal save file
+	ShelterMain.skip_autoload_on_boot = true
 
 	var packed: PackedScene = load("res://scenes/main.tscn")
 	_assert(packed != null, "Main scene res://scenes/main.tscn loads cleanly")

@@ -3,6 +3,8 @@ extends Node3D
 
 ## Persistent composition root and compatibility API. Area-specific references
 ## are resolved on access so callers cannot accidentally retain the previous map.
+static var skip_autoload_on_boot := false
+
 @onready var world_root: WorldRoot = $WorldRoot
 @onready var shelter_camera: ShelterCamera = $CameraRig
 @onready var environment: AreaEnvironment = $Environment
@@ -45,7 +47,7 @@ var weather_atmosphere: WeatherAtmosphere:
 func _ready() -> void:
 	charcoal_overlay.setup(shelter_camera)
 	game_flow.active_save_path = active_save_path
-	game_flow.start(world_root, environment, shelter_camera, shelter_hud)
+	game_flow.start(world_root, environment, shelter_camera, shelter_hud, skip_autoload_on_boot)
 
 
 func enter_night_scavenge(

@@ -38,8 +38,6 @@ func _boot() -> void:
 	_main.active_save_path = _slot
 	add_child(_main)
 	_main.game_flow.set_process(false)
-	_check(_main.shelter_hud.story.is_panel_open(), "Boot opens the story before loading")
-	_check(_main.reload_from_save(), "Load the saved session manually")
 	GameState.night_raid_roll_override = 1.0
 
 
@@ -53,6 +51,7 @@ func _shutdown() -> void:
 func _run() -> void:
 	seed(21)
 	AudioManager.settings_path = _slot + ".cfg"
+	ShelterMain.skip_autoload_on_boot = false
 	# Plain campaign saves without a running expedition still open at home.
 	var day := RunState.create_new_run()
 	day.day = 3
