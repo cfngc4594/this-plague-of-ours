@@ -6,7 +6,7 @@ extends Node3D
 ## - Current room + rooms connected via open archways or currently OPEN doors are VISIBLE (clear).
 ## - Peeking through a closed door temporarily reveals the adjacent room (and records it as explored).
 ## - Previously explored rooms that are now out of sight stay dimmed (EXPLORED_DIM) for silhouette memory.
-## - Unexplored rooms stay masked behind a pitch-black curtain (UNEXPLORED), hiding internal bubbles.
+## - Unexplored rooms stay masked behind an opaque charcoal curtain (UNEXPLORED), hiding internal bubbles.
 
 enum RoomVis {
 	UNEXPLORED = 0,
@@ -14,7 +14,7 @@ enum RoomVis {
 	VISIBLE = 2,
 }
 
-const ALPHA_UNEXPLORED: float = 0.995
+const ALPHA_UNEXPLORED: float = 1.0
 const ALPHA_EXPLORED_DIM: float = 0.56
 const ALPHA_VISIBLE: float = 0.0
 
@@ -91,7 +91,12 @@ func setup(loc: Dictionary, scavenger: Node3D) -> void:
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.albedo_color = Color(0.008, 0.010, 0.014, ALPHA_UNEXPLORED)
+		# Keep unseen interiors fully masked, with a dry wash just visible
+		# against the solid black cuts. The RGB texture does not affect alpha.
+		mat.albedo_texture = preload("res://assets/textures/grunge_plaster.png")
+		mat.albedo_color = Color(0.055, 0.078, 0.072, ALPHA_UNEXPLORED)
+		mat.uv1_scale = Vector3(1.84, 1.0, 1.0)
+		mat.uv1_offset = Vector3(float(rid.hash() % 27) / 27.0, 0.0, 0.0)
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		mat.render_priority = 6
 

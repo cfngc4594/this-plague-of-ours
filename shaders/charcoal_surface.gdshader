@@ -1,113 +1,123 @@
 shader_type spatial;
-render_mode diffuse_lambert, specular_schlick_ggx;
-
-// 3D World-Space Charcoal Cross-Hatching Surface Shader (WebGL2 / GL Compatibility safe).
-// Projects weathered grunge & 3-tier hand-drawn charcoal strokes directly onto 3D geometry
-// via triplanar world coordinates (or local coordinates for moving/skinned characters),
-// so hatching stays physically anchored to walls, furniture, and coats during pan & zoom.
+render_mode diffuse_lambert, specular_disabled;
 
 uniform vec4 u_albedo_color : source_color = vec4(0.36, 0.34, 0.31, 1.0);
 uniform sampler2D u_grunge_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D u_hatch_light : filter_linear_mipmap, repeat_enable;
 uniform sampler2D u_hatch_mid : filter_linear_mipmap, repeat_enable;
 uniform sampler2D u_hatch_dark : filter_linear_mipmap, repeat_enable;
-
 uniform float u_roughness : hint_range(0.0, 1.0) = 0.88;
 uniform float u_metallic : hint_range(0.0, 1.0) = 0.0;
-uniform float u_grunge_scale : hint_range(0.05, 4.0) = 0.42;
-uniform float u_hatch_scale : hint_range(0.1, 6.0) = 0.72;
-uniform float u_charcoal_strength : hint_range(0.0, 1.0) = 0.85;
-uniform float u_use_object_space : hint_range(0.0, 1.0) = 0.0;
+uniform float u_grunge_scale = 0.42;
+uniform float u_hatch_scale = 0.72;
+uniform float u_charcoal_strength = 0.85;
+uniform float u_use_object_space = 0.0;
+uniform vec3 u_emission_color : source_color = vec3(0.0);
+uniform float u_emission_energy = 0.0;
 
-uniform vec3 u_emission_color : source_color = vec3(0.0, 0.0, 0.0);
-uniform float u_emission_energy : hint_range(0.0, 4.0) = 0.0;
+// Per-bay coordinates join the four pieces around each real window opening.
+// w selects the finish. 0 = prop, 1 = plaster, 2 = paper, 3 = tiled dado,
+// 4 = boards, 5 = tile floor. xyz = left edge, floor level, bay width.
+uniform vec4 u_bay = vec4(0.0);
+uniform sampler2D u_masonry : source_color, filter_linear_mipmap, repeat_disable;
+uniform float u_variation = 0.0;
+uniform bool u_wet_road = false;
 
-varying vec3 v_sample_pos;
-varying vec3 v_sample_norm;
+varying vec3 v_pos;
+varying vec3 v_normal;
 
-// Clean triplanar texture sample (uses 3-axis weights so vertical walls, floors, and props never stretch)
-float sample_triplanar_r(sampler2D tex, vec3 pos, vec3 norm, float scale) {
-	vec3 w = abs(norm);
-	w = max(w - vec3(0.15), vec3(0.0001));
-	w /= (w.x + w.y + w.z);
-	vec3 p = pos * scale;
-	float sx = texture(tex, p.zy).r;
-	float sy = texture(tex, p.xz).r;
-	float sz = texture(tex, p.xy).r;
-	return sx * w.x + sy * w.y + sz * w.z;
+float random_cell(vec2 p) {
+	vec3 a = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
+	a += dot(a, a.yzx + 33.33);
+	return fract((a.x + a.y) * a.z);
 }
 
 void vertex() {
-	vec3 world_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec3 world_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
-	v_sample_pos = mix(world_p, VERTEX, u_use_object_space);
-	v_sample_norm = normalize(mix(world_n, NORMAL, u_use_object_space));
+	v_pos = mix((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, VERTEX, u_use_object_space);
+	v_normal = mix(MODEL_NORMAL_MATRIX * NORMAL, NORMAL, u_use_object_space);
+}
+
+float seam(vec2 grid, float width) {
+	vec2 f = abs(fract(grid - 0.5) - 0.5);
+	vec2 aa = max(fwidth(grid) * 0.42, vec2(0.001));
+	vec2 mask = smoothstep(vec2(width) - aa, vec2(width) + aa, f);
+	return mask.x * mask.y;
 }
 
 void fragment() {
-	float grunge = sample_triplanar_r(u_grunge_tex, v_sample_pos, v_sample_norm, u_grunge_scale);
-	// Secondary large-scale mottled grime so walls never look flat or evenly painted
-	float macro_grunge = sample_triplanar_r(u_grunge_tex, v_sample_pos + vec3(3.7, 1.9, 2.3), v_sample_norm, u_grunge_scale * 0.36);
-	float combined_grunge = clamp(grunge * 0.68 + macro_grunge * 0.32, 0.0, 1.0);
-
-	// Architectural room-height soot & crevice AO for static interior geometry (ref_01 / ref_02 chiaroscuro!)
-	float room_ao = 1.0;
-	if (u_use_object_space < 0.5 && abs(v_sample_pos.x) < 8.85 && v_sample_pos.y > -0.15 && v_sample_pos.y < 6.55 && v_sample_pos.z > -2.35 && v_sample_pos.z < 2.15) {
-		float local_y = mod(max(v_sample_pos.y, 0.0), 3.2);
-		// Smoky soot darkening near ceiling rafters & dusty baseboard grime near floor
-		float ceil_soot = smoothstep(2.35, 3.18, local_y);
-		float floor_dust = smoothstep(0.42, 0.0, local_y);
-		// Subtle vertical corner darkening near main wall bays (-8.6, -3.0, +3.0, +8.6)
-		float d_w0 = abs(v_sample_pos.x + 8.6);
-		float d_w1 = abs(v_sample_pos.x + 3.0);
-		float d_w2 = abs(v_sample_pos.x - 3.0);
-		float d_w3 = abs(v_sample_pos.x - 8.6);
-		float min_wall_d = min(min(d_w0, d_w1), min(d_w2, d_w3));
-		float corner_ao = smoothstep(0.90, 0.05, min_wall_d) * 0.24;
-		room_ao = clamp(1.0 - ceil_soot * 0.34 - floor_dust * 0.14 - corner_ao, 0.54, 1.0);
+	vec3 n = normalize(v_normal);
+	vec3 p = v_pos;
+	// Use the dominant face for fibrous details, triplanar blend for stains.
+	vec3 w = max(abs(n) - 0.15, 0.0001);
+	w /= dot(w, vec3(1.0));
+	vec3 q = p * u_grunge_scale;
+	float wear = dot(w, vec3(texture(u_grunge_tex, q.zy).r,
+		texture(u_grunge_tex, q.xz).r, texture(u_grunge_tex, q.xy).r));
+	vec2 plane = w.x > w.z ? p.zy : p.xy;
+	if (w.y > max(w.x, w.z)) { plane = p.xz; }
+	vec2 hatch = plane * u_hatch_scale;
+	float light_hatch = texture(u_hatch_light, hatch).r;
+	float mid_hatch = texture(u_hatch_mid, hatch * 1.13).r;
+	float dark_hatch = texture(u_hatch_dark, hatch * 1.21).r;
+	float grain = mix(0.62, 1.24, wear);
+	vec3 color = u_albedo_color.rgb;
+	float ao = 1.0;
+	float kind = u_bay.w;
+	if (kind > 0.5) {
+		vec2 local = p.xy - u_bay.xy;
+		float side = min(local.x, u_bay.z - local.x);
+		float y = local.y;
+		ao = mix(0.46, 1.0, smoothstep(0.0, 0.90, side));
+		if (kind < 3.5) {
+			vec2 st = vec2(local.x / u_bay.z, 1.0 - y / 3.2);
+			if (u_variation > 0.5) { st.x = 1.0 - st.x; }
+			st.x = st.x * (0.75 + 0.24 * u_variation) + 0.19 * (1.0 - u_variation);
+			vec3 plaster = texture(u_masonry, st).rgb;
+			color *= clamp((plaster - 0.57) * 1.96 + 0.81, 0.24, 1.26);
+			ao *= mix(0.34, 1.0, smoothstep(0.0, 0.75, y));
+			ao *= mix(1.0, 0.32, smoothstep(2.17, 3.05, y));
+			if (kind == 2.0) {
+				float band = smoothstep(0.36, 0.44, abs(fract(p.x * 4.5) - 0.5));
+				color *= mix(vec3(0.67, 0.72, 0.69), vec3(1.0), band * 0.62 + wear * 0.38);
+			} else if (kind == 3.0 && y < 1.37) {
+				vec2 tiles = local * 5.1;
+				color *= vec3(0.71, 0.86, 0.88) * (0.72 + 0.40 * random_cell(floor(tiles)));
+				color *= mix(0.28, 1.18, seam(tiles, 0.037));
+			}
+		} else {
+			vec2 grid = p.xz / vec2(0.19, 1.78);
+			grid.y += random_cell(vec2(floor(grid.x), 0.0));
+			if (kind == 5.0) { grid = p.xz * 2.65; }
+			color *= (0.82 + 0.49 * random_cell(floor(grid))) * mix(0.45, 1.03, seam(grid, 0.016));
+			if (kind == 5.0) { color *= 1.25 - mod(floor(grid.x) + floor(grid.y), 2.0) * 0.54; }
+			ao *= mix(0.30, 1.0, smoothstep(-2.0, -1.16, p.z)) * (1.0 - 0.63 * smoothstep(0.94, 2.0, p.z));
+			if (n.y < -0.5) { ao *= 0.56; }
+		}
 	}
-
-	// Dry-charcoal shading anchored to downward surfaces, ceiling soot & crevices (stays visible in ambient shadows!)
-	float h_light = sample_triplanar_r(u_hatch_light, v_sample_pos, v_sample_norm, u_hatch_scale);
-	float h_mid = sample_triplanar_r(u_hatch_mid, v_sample_pos, v_sample_norm, u_hatch_scale * 1.08);
-	float crevice = clamp((0.56 - v_sample_norm.y * 0.24) + (1.0 - room_ao) * 0.95, 0.0, 1.0);
-	float ambient_stroke = mix(h_light, h_mid, smoothstep(0.45, 0.95, crevice));
-	float ambient_hatch = mix(1.0, mix(0.62, 1.0, ambient_stroke), crevice * u_charcoal_strength * 0.52);
-
-	vec3 base_col = u_albedo_color.rgb * mix(0.56, 1.15, combined_grunge) * room_ao * ambient_hatch;
-	ALBEDO = clamp(base_col, vec3(0.0), vec3(1.0));
-	ROUGHNESS = clamp(u_roughness + (1.0 - combined_grunge) * 0.10, 0.12, 1.0);
+	float depth = clamp(0.4 - n.y * 0.34 + (1.0 - ao), 0.0, 1.0);
+	float ink = mix(light_hatch, mid_hatch, smoothstep(0.2, 0.65, depth));
+	ink = mix(ink, dark_hatch, smoothstep(0.61, 1.0, depth));
+	color *= grain * ao * mix(1.0, ink, 0.48 * u_charcoal_strength);
+	vec3 puddles = vec3(0.0);
+	if (u_wet_road && n.y > 0.9) {
+		// Wet cobbles with interrupted streaks of reflected lamplight.
+		vec2 stone = p.xz / vec2(0.52, 0.35);
+		stone.x += mod(floor(stone.y), 2.0) * 0.5;
+		float joints = seam(stone, 0.048);
+		float rough = texture(u_grunge_tex, p.xz * vec2(0.32, 0.98)).r;
+		color *= mix(0.36, 0.71 + random_cell(floor(stone)) * 0.38, joints);
+		float gleam = exp(-abs(abs(p.x) - 10.5 + (rough - 0.55) * 0.9) * 1.9);
+		puddles = vec3(0.45, 0.58, 0.55) * smoothstep(0.55, 0.79, rough) * (0.12 + gleam * 0.74);
+	}
+	ALBEDO = color;
+	ROUGHNESS = u_roughness;
 	METALLIC = u_metallic;
-	EMISSION = u_emission_color * u_emission_energy;
+	// Soft bounced light on moving bodies keeps the outline distinct when
+	// entering an unlit passage. Static scenery still reaches deep black.
+	EMISSION = puddles + u_emission_color * u_emission_energy + color * u_use_object_space * 0.21;
 }
 
 void light() {
-	float ndotl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
-	float lit_val = ndotl * ATTENUATION;
-
-	// Bold 3-tier world-space hand-drawn charcoal cross-hatching across lamplight pools & shadow falloff:
-	//   Bright hot-spot (> 0.78): clean illuminated plaster/wood
-	//   Midtone zone (0.34..0.82): crisp diagonal charcoal strokes (hatch_light)
-	//   Shadow zone  (0.12..0.44): opposing cross-hatching (hatch_mid)
-	//   Deep shadow  (< 0.20):     dense gritty charcoal shadow (hatch_dark)
-	float hatch_mult = 1.0;
-	if (u_charcoal_strength > 0.01 && lit_val < 0.86) {
-		float w_light = smoothstep(0.84, 0.34, lit_val);
-		float w_mid = smoothstep(0.46, 0.14, lit_val);
-		float w_dark = smoothstep(0.22, 0.03, lit_val);
-
-		float hl = sample_triplanar_r(u_hatch_light, v_sample_pos, v_sample_norm, u_hatch_scale);
-		float hm = sample_triplanar_r(u_hatch_mid, v_sample_pos, v_sample_norm, u_hatch_scale * 1.05);
-		float hd = sample_triplanar_r(u_hatch_dark, v_sample_pos, v_sample_norm, u_hatch_scale * 1.14);
-
-		float strokes = 1.0;
-		strokes = mix(strokes, hl, w_light * 0.74);
-		strokes = mix(strokes, min(strokes, hm), w_mid * 0.80);
-		strokes = mix(strokes, min(strokes, hd), w_dark * 0.68);
-
-		hatch_mult = mix(1.0, clamp(strokes, 0.14, 1.0), u_charcoal_strength);
-	}
-
-	vec3 diffuse_contrib = (LIGHT_COLOR / 3.14159265) * lit_val * hatch_mult;
-	DIFFUSE_LIGHT += diffuse_contrib;
+	float diffuse = max(dot(NORMAL, LIGHT), 0.0);
+	DIFFUSE_LIGHT += LIGHT_COLOR * (ATTENUATION * diffuse / PI);
 }

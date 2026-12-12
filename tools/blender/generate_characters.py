@@ -26,7 +26,7 @@ import os
 import sys
 import bpy
 import bmesh
-from mathutils import Euler, Matrix, Vector
+from mathutils import Euler, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common_utils import apply_box_uvs, export_glb, get_material, reset_scene
@@ -101,140 +101,322 @@ class SkinnedCharBuilder:
         self.name = name
         self.bm = bmesh.new()
         self.materials = []
-        self._mat_index = {}
-        # Map BMVert -> dict[bone_name, weight]
-        self.weights = {}
+        # Keep weights ON the BMesh. Python BMVert handles can change when an
+        # operation reallocates the mesh, silently dropping earlier assignments.
+        self.deform = self.bm.verts.layers.deform.verify()
+        self.bones = {bone[0]: index for index, bone in enumerate(BONE_DEFS)}
 
-    def mat_idx(self, mat) -> int:
-        if mat.name not in self._mat_index:
-            self._mat_index[mat.name] = len(self.materials)
+    def face(self, verts, mat, smooth=True):
+        if mat not in self.materials:
             self.materials.append(mat)
-        return self._mat_index[mat.name]
+        face = self.bm.faces.new(verts)
+        face.material_index = self.materials.index(mat)
+        face.smooth = smooth
+        return face
 
-    def _tag(self, verts, faces, mat, bone_weights):
-        idx = self.mat_idx(mat)
-        for f in faces:
-            f.material_index = idx
-        for v in verts:
-            self.weights[v] = dict(bone_weights)
+    def loft(self, sections, sides, mat, weights, *, bands=None, caps=True, warp=None):
+        """Contoured cross sections in millimetres, bottom to top.
 
-    def add_tapered_limb(self, p0, p1, rx0, ry0, rx1, ry1, segments, mat, w0, w1, cap0=True, cap1=True, mid_bulge=1.0):
-        """Creates a smooth 3-ring contoured anatomical segment between p0 and p1 with interpolated bone weights."""
-        v0 = Vector(p0)
-        v1 = Vector(p1)
-        axis = (v1 - v0)
-        length = axis.length
-        if length < 1e-5:
-            return
-        d = axis.normalized()
-        ref = Vector((0.0, -1.0, 0.0)) if abs(d.y) < 0.85 else Vector((0.0, 0.0, 1.0))
-        right = ref.cross(d).normalized()
-        fwd = d.cross(right).normalized()
-
+        Each section is (z, x, y, half_width, half_depth, optional oblique cut).
+        The first vertex always faces forward. Shared rings keep bent joints
+        closed and let the weight gradient follow the bend of a sleeve.
+        """
         rings = []
-        ring_t = (0.0, 0.5, 1.0)
-        for t in ring_t:
-            center = v0.lerp(v1, t)
-            bulge = mid_bulge if abs(t - 0.5) < 0.1 else 1.0
-            rx = (rx0 * (1.0 - t) + rx1 * t) * bulge
-            ry = (ry0 * (1.0 - t) + ry1 * t) * bulge
+        for i, (z, x, y, rx, ry, *tilt) in enumerate(sections):
             ring = []
-            for s in range(segments):
-                ang = (2.0 * math.pi * s) / segments
-                pt = center + right * (math.cos(ang) * rx) + fwd * (math.sin(ang) * ry)
-                v = self.bm.verts.new(pt)
-                ring.append(v)
-                # Blend weights cleanly from w0 -> w1
-                bw = {}
-                for k, val in w0.items():
-                    bw[k] = bw.get(k, 0.0) + val * (1.0 - t)
-                for k, val in w1.items():
-                    bw[k] = bw.get(k, 0.0) + val * t
-                self.weights[v] = bw
+            for j in range(sides):
+                a = math.tau * j / sides
+                sx, sy = math.sin(a), -math.cos(a)
+                point = Vector((x + rx * sx, y + ry * sy, z + (tilt[0] * sx if tilt else 0)))
+                if warp:
+                    warp(point, i, sx, sy)
+                vert = self.bm.verts.new(point * .001)
+                blend = weights(i, sx, sy) if callable(weights) else weights
+                if isinstance(blend, str):
+                    blend = {blend: 1.0}
+                total = sum(blend.values())
+                assert total > 0 and len(blend) <= 4
+                for bone, amount in blend.items():
+                    if amount > 0:
+                        vert[self.deform][self.bones[bone]] = amount / total
+                ring.append(vert)
+            if rings:
+                prev = rings[-1]
+                surface = (bands or {}).get(i, mat)
+                for j in range(sides):
+                    self.face([prev[j-1], prev[j], ring[j], ring[j-1]], surface)
             rings.append(ring)
-
-        faces = []
-        for r_i in range(len(rings) - 1):
-            r_a, r_b = rings[r_i], rings[r_i + 1]
-            for s in range(segments):
-                sn = (s + 1) % segments
-                faces.append(self.bm.faces.new((r_a[s], r_a[sn], r_b[sn], r_b[s])))
-        if cap0:
-            faces.append(self.bm.faces.new(list(reversed(rings[0]))))
-        if cap1:
-            faces.append(self.bm.faces.new(rings[-1]))
-
-        idx = self.mat_idx(mat)
-        for f in faces:
-            f.material_index = idx
-
-    def add_box(self, size, pos, rot=(0, 0, 0), mat=None, bone_weights=None):
-        ret = bmesh.ops.create_cube(self.bm, size=1.0)
-        verts = ret["verts"]
-        bmesh.ops.scale(self.bm, vec=Vector(size), verts=verts)
-        m = Matrix.Translation(Vector(pos)) @ Euler(rot, "XYZ").to_matrix().to_4x4()
-        bmesh.ops.transform(self.bm, matrix=m, verts=verts)
-        faces = list({f for v in verts for f in v.link_faces})
-        self._tag(verts, faces, mat, bone_weights or {"Hips": 1.0})
-        return verts
-
-    def add_sculpted_head(self, center, rx, ry, rz, mat, bone_weights):
-        ret = bmesh.ops.create_icosphere(self.bm, subdivisions=2, radius=1.0)
-        verts = ret["verts"]
-        for v in verts:
-            x, y, z = v.co.x, v.co.y, v.co.z
-            # Taper lower jaw slightly for realistic human head silhouette
-            jaw_taper = 0.78 if z < -0.2 else 1.0
-            v.co.x = x * rx * jaw_taper
-            v.co.y = y * ry * (0.92 if z < -0.3 else 1.0)
-            v.co.z = z * rz
-            # Subtle brow & chin contour on forward face (-Y)
-            if y < -0.35 and -0.2 < z < 0.25 and abs(x) < 0.25:
-                v.co.y -= 0.015  # subtle nose bridge
-            v.co += Vector(center)
-        faces = list({f for v in verts for f in v.link_faces})
-        self._tag(verts, faces, mat, bone_weights)
-        return verts
+        if caps:
+            self.face(rings[0][::-1], mat, False)
+            self.face(rings[-1], mat, False)
 
     def finalize_skinned_mesh(self, arm_obj):
+        # A mirrored sleeve flips winding on one side.
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        self.bm.normal_update()
         apply_box_uvs(self.bm, scale=2.2)
-
-        # Preserve vertex weight lookup by vertex index before converting to Mesh
-        self.bm.verts.ensure_lookup_table()
-        vert_weights_by_idx = []
-        for v in self.bm.verts:
-            vert_weights_by_idx.append(self.weights.get(v, {"Hips": 1.0}))
-
         mesh = bpy.data.meshes.new(self.name)
         self.bm.to_mesh(mesh)
         self.bm.free()
-
         for m in self.materials:
             mesh.materials.append(m)
-        mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
         mesh.update()
-
         obj = bpy.data.objects.new(self.name, mesh)
         bpy.context.scene.collection.objects.link(obj)
         obj.parent = arm_obj
-
-        # Create vertex groups for every bone and assign normalized deterministic weights
-        vgroups = {}
-        for bname, _, _, _ in BONE_DEFS:
-            vgroups[bname] = obj.vertex_groups.new(name=bname)
-        for vi, bw in enumerate(vert_weights_by_idx):
-            total = sum(bw.values())
-            if total <= 1e-6:
-                vgroups["Hips"].add([vi], 1.0, "REPLACE")
-                continue
-            for bname, w in bw.items():
-                if w > 0.001 and bname in vgroups:
-                    vgroups[bname].add([vi], w / total, "REPLACE")
-
+        for name, index in self.bones.items():
+            group = obj.vertex_groups.new(name=name)
+            assert group.index == index
+        assert all(abs(sum(influence.weight for influence in v.groups) - 1.0) < .001 for v in mesh.vertices)
         mod = obj.modifiers.new(name="Armature", type="ARMATURE")
         mod.object = arm_obj
         return obj
+
+
+def blend(a, b, t):
+    return {a: 1.0 - t, b: t}
+
+
+def sculpt_head(cb, style, skin, hair, hat, accent, dark):
+    # A recessed jaw hinge, sloped forehead, brow ridge, lips and chin. The
+    # side-on camera sees these changes of plane even in a backlit silhouette.
+    female = style == "long_hair"
+    cb.loft([(1440, 0, 10, 55, 56), (1515, 0, 3, 48, 53),
+             (1580, 0, -5, 50, 65)], 7, skin,
+            lambda i, *_: blend("Neck", "Head", (0, .35, .9)[i]))
+    jaw = 48 if female else 56
+    cb.loft([
+        (1521, 0, -73, 24, 25), (1535, 0, -60, jaw-11, 47),
+        (1558, 0, -45, jaw, 61), (1594, 0, -20, 75, 85),
+        (1610, 0, -12, 77, 87), (1630, 0, -11, 78, 98),
+        (1663, 0, -8, 77, 96), (1708, 0, -3, 69, 77),
+        (1730, 0, -2, 40, 50),
+    ], 12, skin, "Head")
+    cb.loft([(1572, 0, -101, 14, 10), (1584, 0, -110, 17, 24),
+             (1628, 0, -101, 8, 10)], 5, skin, "Head")
+    for side in (-1, 1):
+        cb.loft([(1578, 72*side, -4, 9, 12), (1612, 76*side, 0, 12, 19),
+                 (1630, 71*side, 2, 8, 12)], 5, skin, "Head")
+        # A narrow dark plane in each eye socket, widening into a spectacle rim.
+        low = 1601 if style == "beard_glasses" else 1610
+        cb.loft([(low, 36*side, -92, 21, 8, side*2),
+                 (1623, 34*side, -95, 31, 14, side*5)], 5, dark, "Head")
+    cb.loft([(1551, 0, -103, 18, 4), (1556, 0, -104, 21, 5)], 4, dark, "Head")
+
+    def hairline(p, i, x, y):
+        # Push hair away from the face, lower over the nape and temples.
+        if i == 0:
+            p.z += -53 * y - 7 * x + 6 * math.sin(8*x)
+            if y > 0:
+                p.y -= 60*y*y
+                p.x *= .91
+                p.z += 17*y
+            if y < -.8:
+                p.y -= 23
+        if i == 1:
+            p.z -= 25 * y + 6 * x
+
+    cb.loft([(1611, 0, 22, 83, 110), (1670, 0, -3, 90, 109),
+             (1727, -6, 0, 72, 91), (1750, -11, -7, 35, 45)], 12, hair, "Head",
+            warp=hairline)
+    if female:
+        for s in (-1, 1):
+            cb.loft([(1418+s*15, 74*s, 48, 21, 34, -s*16), (1490, 66*s, 45, 48, 68),
+                     (1590, 59*s, 38, 44, 92), (1686, 49*s, 13, 44, 81)], 7, hair,
+                    lambda i, *_: blend("Neck", "Head", (.5, .8, 1, 1)[i]))
+    elif style == "beard_glasses":
+        cb.loft([(1492, 0, -77, 28, 29), (1539, 0, -60, 62, 62),
+                 (1572, 0, -49, 70, 61), (1606, 0, -10, 77, 30)], 9, hair, "Head")
+    elif style == "beanie":
+        cb.loft([(1642, 0, 5, 96, 117, 5), (1678, 0, 2, 101, 122, 4),
+                 (1684, 0, 1, 95, 115), (1731, -2, 12, 86, 89),
+                 (1762, -13, 27, 42, 49)], 10, hat, "Head", bands={1: accent})
+    elif style in ("tactical_cap", "trader_cap"):
+        brim = 107 if style == "trader_cap" else 95
+        cb.loft([(1646, 0, 3, 90, 114), (1678, 0, 0, brim, 126),
+                 (1728, 0, 0, 85, 100), (1754, 0, 2, 37, 50)], 10, hat, "Head")
+        cb.loft([(1644, 0, -123, 73, 55), (1661, 0, -120, 79, 59)], 8, hat, "Head",
+                warp=lambda p, i, x, y: setattr(p, "z", p.z + 12*x*x + 12*y))
+        if style == "tactical_cap":
+            cb.loft([(1502, 0, -41, 56, 73, 12), (1540, 0, -34, 74, 91, 3),
+                     (1585, 0, -27, 84, 107, -4)], 8, accent, "Head")
+
+
+def build_outerwear(cb, spec, coat, lining, accent, dark):
+    # One continuous coat, with tension at the belt and shoulder seams.
+    width = spec["body_width"]
+    hem = round(1000 * spec["coat_hem_z"])
+    waist = 142 if spec["head_style"] == "long_hair" else 158
+
+    def drape(i, x, y):
+        if i < 3:
+            # Weight the cloth on each side to the thigh underneath it.
+            x = max(-1.0, min(1.0, x*2.5))
+            amount = (.98, .96, .25)[i]
+            return {"Hips": 1 - amount, "LeftUpperLeg": amount * (.5 + x*.5),
+                    "RightUpperLeg": amount * (.5 - x*.5)}
+        if i <= 6:
+            return blend("Hips", "Spine", (.14, .36, .57, .8)[i-3])
+        return blend("Spine", "Spine1", (.17, .6, .84, 1, 1, 1)[i-7])
+
+    def wrinkles(p, i, x, y):
+        p.x *= (.65 + width * .35) if i < 4 else width
+        p.y += 5 * math.sin(x * 10 + i*.7)
+        if i < 2:
+            p.z += 12 * math.cos(10*x + .4) - 25*y
+            if abs(x) < .01:
+                # Walking vents at the front and back keep the coat off the knees.
+                p.z = (841 if y < 0 else max(hem, 765)) + i*25
+        if i == 11:
+            p.z -= 23 * abs(x)
+
+    cb.loft([
+        (hem, 0, 8, 207, 150, -9), (hem+18, 0, 7, 210, 154, -6),
+        (883, 0, 5, 205, 143, 8), (963, 0, 4, 184, 124, -17),
+        (994, 1, 3, waist, 109, -13), (1020, 2, 1, waist+4, 113, -18),
+        (1052, -3, 0, waist+14, 125, 5), (1104, -5, 3, waist+2, 113, 13),
+        (1215, -1, -2, 176, 130, -25), (1309, 0, -8, 190, 135, -4),
+        (1387, 0, 0, 207, 112, 2), (1445, 0, 4, 174, 98),
+        (1469, 0, 4, 83, 72),
+    ], 12, coat, drape, warp=wrinkles, bands={1: lining, 5: dark}, caps=False)
+
+    # Open lapels, pocket slits, and a raised collar.
+    for s in (-1, 1):
+        cb.loft([(1124, 8*s, -117, 7, 6), (1325, 49*s, -139, 33, 12, 29*s),
+                 (1347, 55*s, -129, 25, 14, -11*s),
+                 (1435, 86*s, -84, 35, 25, -14*s)], 5, lining,
+                lambda i, *_: blend("Spine", "Spine1", (.2, 1, 1, 1)[i]))
+        cb.loft([(867, 143*s, -102, 12, 12), (954, 95*s, -108, 14, 12)],
+                4, lining, "Hips")
+    cb.loft([(1370, 0, -15, 96, 113, -16), (1436, 0, -11, 118, 131, 8),
+             (1456, 0, -6, 91, 121, 7), (1488, 0, -3, 107, 114, -11),
+             (1521, 0, 0, 81, 92, 12)], 9, accent,
+            lambda i, *_: blend("Spine1", "Neck", (0, .12, .23, .52, .7)[i]),
+            bands={1: lining, 2: lining})
+    if spec["has_scarf_tail"]:
+        cb.loft([(1173, -14, -143, 28, 9, -9), (1265, -26, -156, 34, 13, 15),
+                 (1385, 12, -142, 38, 17, -2), (1467, 15, -102, 44, 24, -15)],
+                6, accent, lambda i, *_: blend("Spine", "Spine1", (.4, .77, 1, 1)[i]))
+
+
+def build_pack(arm_obj, spec, canvas, lining, leather):
+    # Its own skinned object so survivors can leave it off indoors.
+    cb = SkinnedCharBuilder("TravelPack")
+    w, d, h = [round(v * 500) for v in spec["pack_size"]]
+    y = 107 + d
+    load = {"Spine1": .64, "Spine": .36}
+    cb.loft([(1190-h, 0, y, w-28, d-22, -4), (1230-h, 0, y+8, w, d, 5),
+             (1170, 0, y+14, w+10, d+10, -9), (1160+h, 0, y, w, d, -5),
+             (1200+h, 0, y-10, w-20, d-20, -8)], 9, canvas, load)
+    cb.loft([(1105+h, 0, y+6, w+14, d+17, 6), (1162+h, 0, y+5, w+17, d+16, -5),
+             (1202+h, 0, y-5, w-18, d-17, -6)], 8, lining, load)
+    for s in (-1, 1):
+        # Strap over each shoulder and a side pouch below the flap.
+        cb.loft([(1100, 133*s, 114, 21, 12), (1166, 173*s, -28, 23, 24), (1302, 126*s, -112, 23, 18),
+                 (1422, 131*s, -79, 23, 22), (1440, 130*s, 12, 23, 24),
+                 (1160+h, (w-41)*s, y-20, 22, 26)], 5, leather,
+                lambda i, *_: load if i in (0, 5) else "Spine1",
+                warp=lambda p, i, x, y: setattr(p, "z", p.z + (18*y if i in (3, 4) else 0)))
+        cb.loft([(1236-h, w*s, y+10, 26, d*.49), (1270-h, w*s, y+3, 41, d*.75),
+                 (1390-h, w*s, y, 34, d*.67, -9*s)], 6, canvas, load)
+    cb.finalize_skinned_mesh(arm_obj)
+
+
+def build_limbs(cb, side, sign, width, coat, pants, boots, skin):
+    upper, lower, hand = (side + part for part in ("UpperArm", "LowerArm", "Hand"))
+
+    def sleeve_weights(i, *_):
+        if i <= 3:
+            return lower
+        if i <= 7:
+            return blend(lower, upper, (.09, .43, .68, 1)[i-4])
+        return blend(upper, "Spine1", (0, .08, .25, .46)[i-8])
+
+    def sleeve(p, i, x, y):
+        p.x *= sign * (.5 + width * .5)
+        p.y += 7 * math.cos(6*x + i + sign)
+        p.z -= 6 * y
+
+    cb.loft([
+        (881, 228, 0, 40, 45), (917, 227, 1, 43, 46, 1),
+        (938, 229, 1, 54, 57, -10), (996, 225, -2, 48, 54, 15),
+        (1081, 221, 0, 61, 67, -10), (1115, 219, 4, 53, 56, 12),
+        (1143, 216, 6, 62, 66, 12), (1173, 214, 6, 56, 60, -14),
+        (1262, 203, 1, 64, 73, 12), (1351, 197, 3, 71, 79, -11),
+        (1406, 180, 4, 68, 64, -11), (1434, 169, 3, 44, 42, -12)
+    ], 7, coat, sleeve_weights, warp=sleeve, bands={1: boots, 5: pants})
+
+    # Wrist, flattened palm, curled knuckles and a separate thumb.
+    wrist = 225 * sign * (.5 + width * .5)
+    cb.loft([(746, wrist-17*sign, -12, 12, 20, 4), (775, wrist+4*sign, -7, 22, 39, 2),
+             (812, wrist+7*sign, -4, 24, 45), (870, wrist, 0, 23, 29),
+             (893, wrist, 0, 28, 32)], 6, skin, hand)
+    cb.loft([(781, wrist-19*sign, -47, 9, 9), (844, wrist-7*sign, -28, 15, 18)],
+            5, skin, hand)
+
+    thigh, calf, foot = (side + part for part in ("UpperLeg", "LowerLeg", "Foot"))
+    x = 95 * sign
+
+    def trouser_weights(i, *_):
+        if i < 5:
+            return calf
+        if i <= 9:
+            return blend(calf, thigh, (.08, .36, .63, .88, 1)[i-5])
+        return blend(thigh, "Hips", (0, .09, .32)[i-10])
+
+    cb.loft([
+        (139, x, 3, 62, 71, 12), (175, x, 3, 64, 69, -14),
+        (205, x, 4, 53, 53, -15), (333, x, 14, 65, 74, 18),
+        (406, x, 6, 58, 70, 19), (452, x, -9, 66, 72, -11),
+        (471, x, -11, 59, 66, -13), (498, x, -8, 67, 75, 12),
+        (530, x, 1, 66, 68, -9), (590, x, 5, 72, 83, -24),
+        (707, x, 1, 80, 93, 9), (804, x, 5, 84, 91), (912, x, 7, 72, 79),
+    ], 7, pants, trouser_weights, bands={6: boots},
+        warp=lambda p, i, sx, sy: setattr(p, "x", x + (p.x-x)*width))
+
+    # A defined outsole, broad toe box and slanted instep. The first three
+    # rings move with the foot so toe-off never stretches the sole.
+    cb.loft([(0, x, -63, 57, 128), (19, x, -63, 59, 129),
+             (57, x, -63, 55, 119), (94, x, -19, 52, 82),
+             (125, x, 1, 52, 63), (164, x, 3, 48, 53, -7)],
+            8, boots, lambda i, *_: blend(foot, calf, (0, 0, 0, .20, .88, 1)[i]),
+            bands={1: pants, 4: pants})
+
+
+def add_layers(cb, spec, coat, lining, dark, hair, canvas):
+    # At game scale these broad folds and asymmetric accents read more clearly
+    # than small surface details, especially when the figures are backlit.
+    style = spec["head_style"]
+    if style in ("short_hair", "beanie"):
+        # Collapsed hood gathered at the nape.
+        cb.loft([(1299, -11, 133, 62, 36, -16), (1377, 1, 108, 131, 70, 9),
+                 (1428, -5, 71, 145, 87, -20), (1477, 0, 49, 113, 88, 11)],
+                9, coat, "Spine1", bands={3: lining})
+        if style == "short_hair":
+            cb.loft([(1514, 0, -71, 33, 35), (1543, 0, -54, 59, 56),
+                     (1570, 0, -32, 64, 48)], 9, canvas, "Head")
+    if style == "long_hair":
+        # Two flyaways, one tucked behind the ear.
+        for s in (-1, 1):
+            cb.loft([(1461 + s*31, 85*s, -28, 4, 6), (1544, 84*s, -44, 13, 19),
+                     (1631, 72*s, -36, 17, 22)], 5, hair, "Head")
+    if style == "beard_glasses":
+        # Dark apron, folded down and tied at the waist.
+        cb.loft([(774, 0, -136, 161, 44, 20), (936, -1, -112, 171, 42, 9),
+                 (1009, 0, -83, 152, 37, -21)], 8, canvas,
+                lambda i, x, y: blend("Hips", "LeftUpperLeg" if x > 0 else "RightUpperLeg",
+                                      (.68, .03, 0)[i]), bands={2: dark})
+        for s in (-1, 1):
+            cb.loft([(1610, 69*s, -43, 6, 52), (1616, 69*s, -42, 7, 55)],
+                    5, dark, "Head")
+    if style in ("beanie", "trader_cap", "tactical_cap"):
+        # Patched leather satchel on one hip.
+        cb.loft([(746, -181, 17, 29, 69, 7), (789, -185, 23, 43, 104),
+                 (858, -181, 20, 41, 99), (907, -181, 13, 24, 83, 9)],
+                7, canvas, blend("Hips", "RightUpperLeg", .6), bands={3: lining})
+    if style == "tactical_cap":
+        cb.loft([(1225, 217, 0, 79, 87, -9), (1310, 212, 0, 82, 89, 9)],
+                8, lining, "LeftUpperArm")
 
 
 def build_character_mesh(arm_obj, spec: dict):
@@ -253,168 +435,13 @@ def build_character_mesh(arm_obj, spec: dict):
     m_gear = get_material("Char_Gear", spec.get("gear_color", (0.18, 0.16, 0.14)), roughness=0.90)
     m_hat = get_material("Char_Hat", spec.get("hat_color", (0.15, 0.15, 0.16)), roughness=0.90)
 
-    bw_scale = spec.get("body_width", 1.0)
-    coat_len = spec.get("coat_hem_z", 0.66)
-
-    # ---- Torso & Layered Coat Silhouette ----
-    # Pelvis / waist
-    cb.add_tapered_limb(
-        (0, 0, 0.86), (0, 0, 1.06),
-        0.145 * bw_scale, 0.105, 0.155 * bw_scale, 0.112,
-        segments=8, mat=m_coat,
-        w0={"Hips": 0.9, "Spine": 0.1}, w1={"Hips": 0.3, "Spine": 0.7},
-    )
-    # Mid torso / chest
-    cb.add_tapered_limb(
-        (0, 0, 1.05), (0, 0, 1.28),
-        0.155 * bw_scale, 0.112, 0.185 * bw_scale, 0.125,
-        segments=8, mat=m_coat,
-        w0={"Spine": 0.85, "Spine1": 0.15}, w1={"Spine": 0.25, "Spine1": 0.75},
-    )
-    # Upper chest / shoulders
-    cb.add_tapered_limb(
-        (0, 0, 1.27), (0, 0, 1.445),
-        0.185 * bw_scale, 0.125, 0.165 * bw_scale, 0.105,
-        segments=8, mat=m_coat,
-        w0={"Spine1": 1.0}, w1={"Spine1": 0.9, "Neck": 0.1},
-    )
-
-    # Flared coat hem skirt (splits softly across hips + upper thighs so legs stride smoothly!)
-    cb.add_tapered_limb(
-        (0, 0.005, coat_len), (0, 0, 0.89),
-        0.185 * bw_scale, 0.135, 0.150 * bw_scale, 0.108,
-        segments=8, mat=m_coat,
-        w0={"Hips": 0.55, "LeftUpperLeg": 0.225, "RightUpperLeg": 0.225},
-        w1={"Hips": 0.95, "Spine": 0.05},
-        cap0=False, cap1=False,
-    )
-
-    # Distinctive scarf / tactical collar / belt accent
-    cb.add_tapered_limb(
-        (0, -0.01, 1.38), (0, -0.015, 1.485),
-        0.125 * bw_scale, 0.115, 0.105 * bw_scale, 0.100,
-        segments=8, mat=m_accent,
-        w0={"Spine1": 0.8, "Neck": 0.2}, w1={"Spine1": 0.4, "Neck": 0.6},
-    )
-    # Draped scarf tail in front (-Y)
-    if spec.get("has_scarf_tail", True):
-        cb.add_box((0.085, 0.035, 0.24), pos=(0.04, -0.125, 1.29), rot=(0.06, 0.0, 0.08), mat=m_accent, bone_weights={"Spine1": 0.85, "Spine": 0.15})
-
-    # Optional tactical chest rig / sash for hostile raider
-    if spec.get("is_raider", False):
-        cb.add_box((0.35 * bw_scale, 0.26, 0.22), pos=(0.0, -0.005, 1.26), mat=m_gear, bone_weights={"Spine1": 0.7, "Spine": 0.3})
-        cb.add_box((0.37 * bw_scale, 0.27, 0.075), pos=(0.0, -0.005, 1.33), mat=m_accent, bone_weights={"Spine1": 1.0})
-
-    # Backpack / Rucksack on rear (+Y in Blender -> -Z in Godot so silhouette facing is 100% unmistakable!)
-    pack_size = spec.get("pack_size", (0.26, 0.15, 0.38))
-    pack_pos = (0.0, 0.125 + pack_size[1] * 0.42, 1.20)
-    cb.add_box(pack_size, pos=pack_pos, mat=m_gear, bone_weights={"Spine1": 0.65, "Spine": 0.35})
-    # Top rolled blanket/flap on pack
-    cb.add_tapered_limb(
-        (-pack_size[0] * 0.48, pack_pos[1], pack_pos[2] + pack_size[2] * 0.52),
-        (pack_size[0] * 0.48, pack_pos[1], pack_pos[2] + pack_size[2] * 0.52),
-        0.045, 0.045, 0.045, 0.045, segments=6, mat=m_accent,
-        w0={"Spine1": 1.0}, w1={"Spine1": 1.0},
-    )
-
-    # ---- Neck & Sculpted Realistic Head ----
-    cb.add_tapered_limb(
-        (0, 0, 1.445), (0, 0, 1.535),
-        0.056, 0.056, 0.050, 0.052, segments=6, mat=m_skin,
-        w0={"Neck": 0.7, "Spine1": 0.3}, w1={"Neck": 0.5, "Head": 0.5},
-    )
-    # Head centered at Z=1.635, rz=0.115 -> top of head = 1.750m exact!
-    cb.add_sculpted_head((0.0, -0.005, 1.635), 0.092, 0.105, 0.115, m_skin, {"Head": 1.0})
-
-    # Headgear / Hair / Beard distinguishing each survivor & NPC silhouette
-    head_style = spec.get("head_style", "short_hair")
-    if head_style == "short_hair":
-        cb.add_sculpted_head((0.0, 0.012, 1.662), 0.100, 0.112, 0.096, m_hair, {"Head": 1.0})
-    elif head_style == "long_hair":
-        # Katia: crown + flowing rear/side hair mass framing neck
-        cb.add_sculpted_head((0.0, 0.014, 1.660), 0.104, 0.116, 0.098, m_hair, {"Head": 1.0})
-        cb.add_box((0.20, 0.10, 0.24), pos=(0.0, 0.068, 1.54), mat=m_hair, bone_weights={"Head": 0.75, "Neck": 0.25})
-    elif head_style == "beard_glasses":
-        # Bruno: fuller crown hair + sculpted beard chin + glasses rim bar
-        cb.add_sculpted_head((0.0, 0.008, 1.668), 0.100, 0.110, 0.090, m_hair, {"Head": 1.0})
-        cb.add_box((0.145, 0.095, 0.105), pos=(0.0, -0.048, 1.565), mat=m_hair, bone_weights={"Head": 1.0})
-        cb.add_box((0.155, 0.025, 0.032), pos=(0.0, -0.108, 1.648), mat=m_hat, bone_weights={"Head": 1.0})
-    elif head_style == "beanie":
-        # Squatter: snug knit winter beanie
-        cb.add_sculpted_head((0.0, 0.005, 1.685), 0.102, 0.112, 0.086, m_hat, {"Head": 1.0})
-        cb.add_tapered_limb((0, 0.002, 1.655), (0, 0.002, 1.695), 0.104, 0.114, 0.102, 0.112, 8, m_accent, {"Head": 1.0}, {"Head": 1.0})
-    elif head_style == "tactical_cap":
-        # Hostile Raider: tactical peaked cap + red face bandana mask
-        cb.add_sculpted_head((0.0, 0.004, 1.682), 0.104, 0.114, 0.080, m_hat, {"Head": 1.0})
-        cb.add_box((0.15, 0.10, 0.022), pos=(0.0, -0.125, 1.675), rot=(0.12, 0.0, 0.0), mat=m_hat, bone_weights={"Head": 1.0})
-        cb.add_box((0.165, 0.12, 0.075), pos=(0.0, -0.042, 1.585), mat=m_accent, bone_weights={"Head": 1.0})
-    elif head_style == "trader_cap":
-        # Franko: flat cloth cap with brim
-        cb.add_sculpted_head((0.0, 0.006, 1.686), 0.108, 0.118, 0.068, m_hat, {"Head": 1.0})
-        cb.add_box((0.16, 0.09, 0.024), pos=(0.0, -0.118, 1.672), rot=(0.14, 0.0, 0.0), mat=m_hat, bone_weights={"Head": 1.0})
-
-    # ---- Arms (Left = +X, Right = -X) ----
-    for side, sgn in (("Left", 1.0), ("Right", -1.0)):
-        ua = f"{side}UpperArm"
-        la = f"{side}LowerArm"
-        hd = f"{side}Hand"
-        sx = sgn * 0.185 * bw_scale
-        ex = sgn * 0.215 * bw_scale
-        wx = sgn * 0.225 * bw_scale
-
-        # Shoulder cap + Upper Arm sleeve
-        cb.add_tapered_limb(
-            (sx, 0, 1.405), (ex, 0, 1.125),
-            0.064 * bw_scale, 0.064 * bw_scale, 0.052, 0.052,
-            segments=7, mat=m_coat,
-            w0={"Spine1": 0.25, ua: 0.75}, w1={ua: 0.9, la: 0.1},
-        )
-        # Forearm sleeve
-        cb.add_tapered_limb(
-            (ex, 0, 1.125), (wx, 0, 0.875),
-            0.050, 0.050, 0.042, 0.042,
-            segments=7, mat=m_coat,
-            w0={ua: 0.15, la: 0.85}, w1={la: 0.95, hd: 0.05},
-        )
-        # Hand
-        cb.add_tapered_limb(
-            (wx, 0, 0.875), (wx, -0.01, 0.775),
-            0.036, 0.042, 0.028, 0.036,
-            segments=6, mat=m_skin,
-            w0={la: 0.15, hd: 0.85}, w1={hd: 1.0},
-        )
-
-    # ---- Legs & Sculpted Boots (Left = +X, Right = -X; soles strictly on Z = 0.0!) ----
-    for side, sgn in (("Left", 1.0), ("Right", -1.0)):
-        ul = f"{side}UpperLeg"
-        ll = f"{side}LowerLeg"
-        ft = f"{side}Foot"
-        lx = sgn * 0.095
-
-        # Thigh
-        cb.add_tapered_limb(
-            (lx, 0, 0.900), (lx, 0, 0.485),
-            0.080 * bw_scale, 0.082, 0.062, 0.064,
-            segments=7, mat=m_pants,
-            w0={"Hips": 0.2, ul: 0.8}, w1={ul: 0.85, ll: 0.15},
-        )
-        # Shin (pants down to boot cuff at Z = 0.20)
-        cb.add_tapered_limb(
-            (lx, 0, 0.485), (lx, 0.005, 0.195),
-            0.060, 0.062, 0.050, 0.052,
-            segments=7, mat=m_pants,
-            w0={ul: 0.15, ll: 0.85}, w1={ll: 1.0},
-        )
-        # Boot shaft (Z = 0.205 -> 0.075)
-        cb.add_tapered_limb(
-            (lx, 0.002, 0.205), (lx, -0.005, 0.070),
-            0.056, 0.058, 0.052, 0.058,
-            segments=7, mat=m_boots,
-            w0={ll: 0.95, ft: 0.05}, w1={ll: 0.25, ft: 0.75},
-        )
-        # Boot foot & toe box sitting strictly flush on Z = 0.0!
-        cb.add_box((0.098, 0.215, 0.078), pos=(lx, -0.055, 0.039), mat=m_boots, bone_weights={ft: 1.0})
-
+    m_lining = get_material("Char_Lining", tuple(.95*c + .081 for c in coat_col))
+    build_outerwear(cb, spec, m_coat, m_lining, m_accent, m_boots)
+    sculpt_head(cb, spec["head_style"], m_skin, m_hair, m_hat, m_accent, m_boots)
+    add_layers(cb, spec, m_coat, m_lining, m_boots, m_hair, m_gear)
+    for side, sign in (("Left", 1), ("Right", -1)):
+        build_limbs(cb, side, sign, spec["body_width"], m_coat, m_pants, m_boots, m_skin)
+    build_pack(arm_obj, spec, m_gear, m_lining, m_boots)
     return cb.finalize_skinned_mesh(arm_obj)
 
 
@@ -453,8 +480,8 @@ def _record_action(arm_obj, name: str, frame_count: int, eval_fn, loop: bool = T
         arm_obj.animation_data_create()
     arm_obj.animation_data.action = act
 
-    # Sample every 2 frames + exact end frame for silky-smooth glTF playback with minimal keyframe bytes
-    step = 2
+    # Bake foot plants at full frame rate. Slower movements need half as many keys.
+    step = 1 if name in ("Run", "Walk") else 2
     frames = list(range(1, frame_count + 1, step))
     if frames[-1] != frame_count + 1:
         frames.append(frame_count + 1)
@@ -476,6 +503,77 @@ def _record_action(arm_obj, name: str, frame_count: int, eval_fn, loop: bool = T
     arm_obj.animation_data.action = None
 
 
+def ankle_path(t, keys):
+    """Periodic cubic Hermite interpolation of (forward, sole lift, toe pitch)."""
+    index = max(i for i, key in enumerate(keys) if key[0] <= t)
+    def key(i):
+        wrap, pos = divmod(i, len(keys))
+        return (keys[pos][0] + wrap, *keys[pos][1:])
+    a, b, c, d = (key(i) for i in range(index - 1, index + 3))
+    dt = c[0] - b[0]
+    u = (t - b[0]) / dt
+    result = []
+    for col in range(1, 4):
+        start = dt * (c[col] - a[col]) / (c[0] - a[0])
+        end = dt * (d[col] - b[col]) / (d[0] - b[0])
+        result.append((1-u)**2 * ((1+2*u)*b[col] + u*start)
+                      + u**2 * ((3-2*u)*c[col] - (1-u)*end))
+    return result
+
+
+def plant_foot(pose, side, height, forward, clearance=0.0, pitch=0.0):
+    """Solve hip/knee/ankle angles for a planted heel, flat sole or toe-off."""
+    ankle = .085 * math.cos(pitch) + max(.065 * math.sin(pitch), -.191 * math.sin(pitch))
+    down = height - ankle - max(0, clearance)
+    upper, lower = .415, .400
+    cosine = (down*down + forward*forward - upper*upper - lower*lower) / (2*upper*lower)
+    bend = math.acos(max(-1.0, min(.9999, cosine)))
+    angle = math.atan2(forward, down) + math.atan2(lower * math.sin(bend), upper + lower * math.cos(bend))
+    pose[side + "UpperLeg"] = (angle + pose["Hips"][0], 0, 0)
+    pose[side + "LowerLeg"] = (-bend, 0, 0)
+    pose[side + "Foot"] = (pitch - angle + bend, 0, 0)
+
+
+# Stance speed matches 1.65 m/s at 1.08 cycles/s and 3.55 m/s at 1.68
+# cycles/s respectively. Coordinates are relative to the moving pelvis.
+WALK_PATH = (
+    (0,    .348, 0, .19), (.09, .211, 0, 0), (.24, -.019, 0, 0),
+    (.39, -.247, 0, -.04), (.49, -.400, 0, -.32), (.54, -.452, 0, -.53),
+    (.62, -.432, .043, -.68), (.75, -.120, .071, -.4),
+    (.88,  .252, .053, .04), (.96, .375, .017, .21),
+)
+RUN_PATH = (
+    (0,   .305, 0, .11), (.08, .136, 0, 0), (.19, -.096, 0, 0),
+    (.32, -.371, 0, -.46), (.42, -.538, .080, -.89), (.55, -.534, .232, -1.18),
+    (.67, -.296, .233, -.95), (.81, .162, .177, -.24), (.93, .361, .076, .07),
+)
+
+
+def locomotion(t, running):
+    phase = t * math.tau
+    step = math.cos(phase)
+    bounce = math.cos(2 * phase)
+    if running:
+        height = .815 - .05 * math.cos(2 * (phase - 1.01))
+        gait, lean, twist, swing = RUN_PATH, .31, .13, .69
+    else:
+        height = .848 - .029 * bounce
+        gait, lean, twist, swing = WALK_PATH, .13, .08, .36
+    pose = {
+        "Hips": (.09 if running else .025, 0, 0),
+        "Spine": (.49 * lean, .53 * twist * step, .023 * math.sin(phase)),
+        "Spine1": (.51 * lean + .013 * bounce, .47 * twist * step, 0),
+        "Head": (-lean * .67 - .012 * bounce, -.69 * twist * step, 0),
+    }
+    for side, sign, offset in (("Left", 1, 0), ("Right", -1, .5)):
+        plant_foot(pose, side, height, *ankle_path((t + offset) % 1, gait))
+        arm = -sign * math.cos(phase - .24)
+        pose[side + "UpperArm"] = (swing * arm, 0, sign * .03)
+        pose[side + "LowerArm"] = (1.12 + .24*arm if running else .31 + .15*arm, 0, 0)
+        pose[side + "Hand"] = (-.11, 0, 0)
+    return pose, (.013 * math.sin(phase), height - .9, 0)
+
+
 def build_all_animations(arm_obj):
     bpy.context.view_layer.objects.active = arm_obj
     bpy.ops.object.mode_set(mode="POSE")
@@ -492,72 +590,25 @@ def build_all_animations(arm_obj):
         a = t * 2.0 * math.pi
         b = math.sin(a)
         pose = {
-            "Hips": (0.04, 0.05, 0.0),
-            "Spine": (0.09 + 0.02 * b, -0.04, 0.015 * math.sin(a * 0.5)),
-            "Spine1": (0.07 + 0.025 * b, 0.0, 0.0),
-            "Head": (-0.06 - 0.02 * b, 0.07 * math.sin(a), 0.0),
-            "LeftUpperArm": (0.10 + 0.02 * b, 0.0, 0.08),
-            "LeftLowerArm": (0.28 + 0.04 * b, 0.0, 0.0),
-            "RightUpperArm": (0.12 - 0.02 * b, 0.0, -0.08),
-            "RightLowerArm": (0.32 + 0.04 * b, 0.0, 0.0),
-            "LeftUpperLeg": (0.12, 0.0, 0.03),
-            "LeftLowerLeg": (-0.16, 0.0, 0.0),
-            "RightUpperLeg": (-0.10, 0.0, -0.03),
-            "RightLowerLeg": (-0.08, 0.0, 0.0),
+            "Hips": (0.025, 0, 0),
+            "Spine": (.058 + .012*b, -.057, .011 * math.sin(a)),
+            "Spine1": (.084 + .019*b, -.02, 0),
+            "Head": (-.035 - .019*b, .056 * math.cos(a), .02),
+            "LeftUpperArm": (.031 + .017*b, 0, .015),
+            "LeftLowerArm": (.262 + .02*b, 0, 0),
+            "RightUpperArm": (-.023 - .01*b, 0, -.015),
+            "RightLowerArm": (.31 + .02*b, 0, 0),
         }
-        return pose, (0.0, -0.015 + 0.008 * b, 0.0)
+        height = .878 + .002*b
+        plant_foot(pose, "Left", height, .127)
+        plant_foot(pose, "Right", height, -.112)
+        return pose, (.008, height - .9, 0)
 
-    # 2. Walk (1.0s loop) — natural grounded survival stride
     def anim_walk(t):
-        a = t * 2.0 * math.pi
-        s = math.sin(a)
-        c = math.cos(a)
-        bob = abs(c) * 0.028 - 0.018
-        l_knee = -max(0.0, -c) * 0.52 - 0.06
-        r_knee = -max(0.0, c) * 0.52 - 0.06
-        pose = {
-            "Hips": (0.04, -s * 0.06, 0.0),
-            "Spine": (0.07, s * 0.07, 0.0),
-            "Spine1": (0.05, s * 0.06, 0.0),
-            "Head": (-0.08, -s * 0.04, 0.0),
-            "LeftUpperLeg": (s * 0.48, 0.0, 0.01),
-            "LeftLowerLeg": (l_knee, 0.0, 0.0),
-            "LeftFoot": (-s * 0.18 - l_knee * 0.35, 0.0, 0.0),
-            "RightUpperLeg": (-s * 0.48, 0.0, -0.01),
-            "RightLowerLeg": (r_knee, 0.0, 0.0),
-            "RightFoot": (s * 0.18 - r_knee * 0.35, 0.0, 0.0),
-            "LeftUpperArm": (-s * 0.42, 0.0, 0.05),
-            "LeftLowerArm": (0.24 + max(0.0, -s) * 0.25, 0.0, 0.0),
-            "RightUpperArm": (s * 0.42, 0.0, -0.05),
-            "RightLowerArm": (0.24 + max(0.0, s) * 0.25, 0.0, 0.0),
-        }
-        return pose, (0.0, bob, 0.0)
+        return locomotion(t, running=False)
 
-    # 3. Run (0.67s loop) — urgent hunched sprint
     def anim_run(t):
-        a = t * 2.0 * math.pi
-        s = math.sin(a)
-        c = math.cos(a)
-        bob = abs(c) * 0.055 - 0.045
-        l_knee = -max(0.0, -c) * 0.95 - 0.16
-        r_knee = -max(0.0, c) * 0.95 - 0.16
-        pose = {
-            "Hips": (0.12, -s * 0.10, 0.0),
-            "Spine": (0.16, s * 0.12, 0.0),
-            "Spine1": (0.12, s * 0.10, 0.0),
-            "Head": (-0.22, -s * 0.05, 0.0),
-            "LeftUpperLeg": (s * 0.78 + 0.12, 0.0, 0.01),
-            "LeftLowerLeg": (l_knee, 0.0, 0.0),
-            "LeftFoot": (-s * 0.22, 0.0, 0.0),
-            "RightUpperLeg": (-s * 0.78 + 0.12, 0.0, -0.01),
-            "RightLowerLeg": (r_knee, 0.0, 0.0),
-            "RightFoot": (s * 0.22, 0.0, 0.0),
-            "LeftUpperArm": (-s * 0.82 + 0.10, 0.0, 0.08),
-            "LeftLowerArm": (0.95 + max(0.0, -s) * 0.35, 0.0, 0.0),
-            "RightUpperArm": (s * 0.82 + 0.10, 0.0, -0.08),
-            "RightLowerArm": (0.95 + max(0.0, s) * 0.35, 0.0, 0.0),
-        }
-        return pose, (0.0, bob, 0.0)
+        return locomotion(t, running=True)
 
     # 4. Climb (1.07s loop) — vertical ladder climbing (reaching arms up + lifting opposite knees)
     def anim_climb(t):
@@ -597,7 +648,10 @@ def build_all_animations(arm_obj):
             "RightUpperLeg": (-0.06, 0.0, -0.04),
             "RightLowerLeg": (-0.18, 0.0, 0.0),
         }
-        return pose, (0.0, -0.07 + 0.015 * abs(s), 0.0)
+        height = .837 + .013 * s
+        plant_foot(pose, "Left", height, .225)
+        plant_foot(pose, "Right", height, -.162)
+        return pose, (0.0, height - .9, 0.0)
 
     # 6. Hide (1.6s loop) — deep crouched stealth posture tucked in shadow alcove
     def anim_hide(t):
@@ -619,7 +673,10 @@ def build_all_animations(arm_obj):
             "RightUpperArm": (0.62, 0.0, 0.15),
             "RightLowerArm": (0.98, 0.0, 0.0),
         }
-        return pose, (0.0, -0.32 + 0.008 * b, 0.0)
+        height = .58 + .005 * b
+        plant_foot(pose, "Left", height, .202)
+        plant_foot(pose, "Right", height, -.168, pitch=-.47)
+        return pose, (0.0, height - .9, 0.0)
 
     # 7. Sleep (2.0s loop) — lying flat on bed mattress (~Y=0.58m) with gentle breathing
     def anim_sleep(t):
@@ -730,7 +787,7 @@ CHARACTER_SPECS = [
         "hair_color": (0.16, 0.14, 0.12),
         "head_style": "short_hair",
         "body_width": 0.98,
-        "coat_hem_z": 0.72,
+        "coat_hem_z": 0.773,
         "pack_size": (0.25, 0.14, 0.36),
         "has_scarf_tail": True,
     },
@@ -742,7 +799,7 @@ CHARACTER_SPECS = [
         "hair_color": (0.12, 0.10, 0.10),
         "head_style": "long_hair",
         "body_width": 0.90,
-        "coat_hem_z": 0.58,
+        "coat_hem_z": 0.629,
         "pack_size": (0.23, 0.13, 0.34),
         "has_scarf_tail": True,
     },
@@ -754,7 +811,7 @@ CHARACTER_SPECS = [
         "hair_color": (0.13, 0.11, 0.10),
         "head_style": "beard_glasses",
         "body_width": 1.08,
-        "coat_hem_z": 0.68,
+        "coat_hem_z": 0.747,
         "pack_size": (0.27, 0.16, 0.38),
         "has_scarf_tail": False,
     },
@@ -766,7 +823,7 @@ CHARACTER_SPECS = [
         "hat_color": (0.17, 0.16, 0.15),
         "head_style": "beanie",
         "body_width": 1.00,
-        "coat_hem_z": 0.64,
+        "coat_hem_z": 0.709,
         "pack_size": (0.26, 0.15, 0.36),
         "has_scarf_tail": False,
     },
@@ -778,10 +835,9 @@ CHARACTER_SPECS = [
         "hat_color": (0.13, 0.13, 0.14),
         "head_style": "tactical_cap",
         "body_width": 1.10,
-        "coat_hem_z": 0.72,
+        "coat_hem_z": 0.795,
         "pack_size": (0.27, 0.16, 0.36),
         "has_scarf_tail": False,
-        "is_raider": True,
     },
     {
         "rel_path": "characters/visitor_trader.glb",
@@ -806,7 +862,7 @@ def main():
         arm = create_armature("Armature")
         build_character_mesh(arm, spec)
         build_all_animations(arm)
-        export_glb(spec["rel_path"], max_tris=2500, with_animations=True)
+        export_glb(spec["rel_path"], max_tris=2499, with_animations=True)
     print("=== Characters complete! ===")
 
 

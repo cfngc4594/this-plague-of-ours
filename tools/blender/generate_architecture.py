@@ -7,6 +7,7 @@ Run:
 """
 
 import math
+import random
 import os
 import sys
 
@@ -132,9 +133,24 @@ def build_window_frame():
     mb.add_box((ww - 0.08, 0.055, 0.05), pos=(0.0, 0.02, 0.10), mat=p["wood_worn"])
     mb.add_box((ww - 0.08, 0.04, 0.035), pos=(0.0, 0.02, -0.32), mat=p["wood_worn"])
 
-    # Classic war-torn slanted wooden boarding planks nailed across window (weathered dark timber, ref_02)
-    mb.add_box((1.38, 0.032, 0.12), pos=(0.04, -0.17, -0.44), rot=(0.0, -0.13, 0.0), mat=p["wood_worn"])
-    mb.add_box((1.24, 0.028, 0.10), pos=(-0.06, -0.16, -0.22), rot=(0.0, 0.09, 0.0), mat=p["wood_dark"])
+    # Recessed glazing putty, sash stiles and chipped planks. The boards are
+    # a separate mesh, so intact windows can keep their complete inner sash.
+    for side in (-1, 1):
+        mb.add_box((0.035, 0.08, 1.44), pos=(side * 0.654, -0.013, 0.0), mat=p["wood_plank"])
+        mb.add_box((0.024, 0.05, 1.55), pos=(side * 0.782, -0.202, 0.01), mat=p["wood_worn"])
+        mb.add_box((1.32, 0.07, 0.03), pos=(0.0, -0.02, side * 0.711), mat=p["wood_plank"])
+        mb.add_box((0.027, 0.055, 1.39), pos=(side * 0.346, 0.015, 0.0), mat=p["wood_dark"])
+        mb.add_box((0.09, 0.16, 0.16), pos=(side * 0.54, -0.17, -0.90), mat=p["wood_dark"])
+    mb.add_box((1.76, 0.14, 0.045), pos=(0.0, -0.28, -0.74), mat=p["wood_worn"])
+    mb.add_box((1.71, 0.115, 0.042), pos=(0.0, -0.18, 0.84), mat=p["wood_plank"])
+    boards = MeshBuilder("Shutters")
+    for x, z, a, length, w in ((0.02, -0.45, -0.13, 1.62, 0.14), (-0.14, -0.16, 0.18, 1.28, 0.10),
+                               (0.36, 0.15, -0.40, 0.94, 0.15), (-0.3, 0.23, 0.34, 1.04, 0.095)):
+        boards.add_box((length, 0.035, w), pos=(x, -0.24, z), rot=(0.0, a, 0.0), mat=p["wood_worn"])
+        for side in (-1, 1):
+            dx = side * (length / 2 - 0.09)
+            boards.add_box((0.017, 0.018, 0.017), pos=(x + dx * math.cos(a), -0.262, z - dx * math.sin(a)), mat=p["metal_dark"])
+    boards.finalize_object()
 
     # Translucent cold overcast window glass pane (`Window_Glass`)
     mb.add_box((ww - 0.08, 0.018, wh - 0.08), pos=(0.0, 0.05, 0.0), mat=p["window_glass"])
@@ -266,8 +282,22 @@ def build_exterior_dead_tree():
     for pts, rads in branches:
         mb.add_tube_path(pts, radius=rads, segments=5, mat=p["bark_dark"])
 
+    # Branchlets taper to a few millimetres against the winter sky.
+    rng = random.Random(489)
+    for pts, _ in branches:
+        for j in range(5):
+            a, b = pts[-2], pts[-1]
+            t = j / 4.0
+            x, y, z = (u + (v - u) * t for u, v in zip(a, b))
+            dx = rng.uniform(-0.64, 0.64)
+            dz = rng.uniform(0.48, 1.16)
+            tip = (x + dx, y + rng.uniform(-0.38, 0.38), z + dz)
+            knot = (x + dx * 0.67, y, z + dz * 0.48)
+            mb.add_tube_path([(x, y, z), knot, tip], [0.025, 0.017, 0.005], 3, p["bark_dark"], False)
+            if j % 2:
+                mb.add_tube_path([knot, (x - dx * 0.3, y, z + dz * 0.8)], [0.017, 0.004], 3, p["bark_dark"], False)
     mb.finalize_object(uv_scale=0.5)
-    export_glb("architecture/exterior_dead_tree.glb", max_tris=700)
+    export_glb("architecture/exterior_dead_tree.glb", max_tris=790)
 
 
 def build_exterior_streetlamp():
@@ -331,8 +361,8 @@ def build_shelter_attic_roof():
     # Two-tier mansard/gambrel silhouette inspired directly by ref_01:
     # Lower mansard attic band (Z: 0.0 .. 1.18, tapering from half_w=9.85 to 6.85)
     # Upper pitched gable peak (Z: 1.18 .. 2.76, tapering from half_w=6.85 to 0.15)
-    z_mid = 1.18
-    z_top = 2.76
+    z_mid = 1.32
+    z_top = 3.18
     d_back = 2.38   # Blender +Y = Godot -Z (back wall)
     d_front = -2.02 # Blender -Y = Godot +Z (cutaway front plane)
     y_center = (d_back + d_front) * 0.5
@@ -427,32 +457,113 @@ def build_shelter_attic_roof():
     export_glb("architecture/shelter_attic_roof.glb", max_tris=800)
 
 
+def build_attic_repairs():
+    """Shattered slate edges, bent flashing and stored lumber on the attic floor."""
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("AtticRepairs")
+    rng = random.Random(2428)
+    for side in (-1, 1):
+        for i in range(15):
+            x = rng.uniform(0.2, 6.8)
+            z = 3.18 - x * 1.86 / 6.95
+            ang = side * (0.26 + rng.uniform(-0.24, 0.17))
+            mb.add_box((rng.uniform(0.12, 0.73), rng.uniform(0.45, 1.25), rng.uniform(0.04, 0.14)),
+                       pos=(side * x, -1.40, z + rng.uniform(0.12, 0.26)),
+                       rot=(rng.uniform(-0.18, 0.08), ang, 0), mat=p["wood_worn"] if i % 3 else p["metal_iron"])
+        for i in range(6):
+            x = side * (3.9 + i * 0.35)
+            h = rng.uniform(0.58, 1.25)
+            mb.add_box((rng.uniform(0.16, 0.35), 0.08, h), pos=(x, -0.18, h / 2),
+                       rot=(0.0, rng.uniform(-0.3, 0.3), 0.0), mat=p["wood_plank"])
+        mb.add_box((4.4, 0.13, 0.09), pos=(side * 3.8, -1.93, 1.52),
+                   rot=(0, side * 0.016, 0), mat=p["snow_dust"])
+        for i in range(3):
+            x = side * (1.96 + i * 1.6)
+            height = 1.58 - abs(x) * 0.26
+            mb.add_box((0.11, 0.13, height), pos=(x, -1.66, 1.32 + height / 2), mat=p["wood_worn"])
+    for i in range(4):
+        mb.add_box((2.85, 0.26, 0.16), pos=(-1.1 + 0.10 * i, -0.42, 0.09 + i * 0.16),
+                   rot=(0.0, rng.uniform(-0.03, 0.03), 0.0), mat=p["wood_worn"])
+    mb.add_cylinder(0.16, 0.13, 0.70, segments=6, pos=(-5.08, 0.65, 3.13), mat=p["brick_rubble"])
+    mb.add_cylinder(0.17, 0.18, 0.08, segments=6, pos=(-5.08, 0.65, 3.46), mat=p["wood_dark"])
+    mb.finalize_object()
+    export_glb("architecture/attic_repairs.glb")
+
+
+def build_plaster_fragments():
+    """Non-blocking broken floorboard ends, spalled plaster and wood shims for one bay."""
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("PlasterFragments")
+    rng = random.Random(522)
+    for i in range(20):
+        x = rng.uniform(-2.71, 2.71)
+        w = rng.uniform(0.055, 0.33)
+        mb.add_box((w, rng.uniform(0.14, 0.41), rng.uniform(0.035, 0.11)),
+                   pos=(x, -1.87, rng.uniform(-0.027, 0.036)),
+                   rot=(0, rng.uniform(-0.21, 0.21), rng.uniform(-0.22, 0.22)),
+                   mat=p["shadow_black"] if i % 4 else p["wood_dark"])
+    for x0, y0 in ((-2.26, -0.46), (-0.27, -1.23), (1.82, 0.68)):
+        for j in range(8):
+            r = rng.uniform(0.034, 0.118)
+            mb.add_ico(r, pos=(x0 + rng.uniform(-0.46, 0.48), y0 + rng.uniform(-0.45, 0.45), r * 0.15),
+                       scale=(1.0, 0.78, 0.35), jitter=0.42, rng=rng, mat=p["concrete_grey"] if j % 2 else p["brick_rubble"])
+    for x in (-1.96, -1.43, -0.16, 0.42, 0.87):
+        mb.add_box((rng.uniform(0.16, 0.44), 0.128, 0.007), pos=(x, rng.uniform(-1.71, -0.74), 0.011),
+                   rot=(0.0, 0.015, rng.random() * 3.1), mat=p["paper_clutter"])
+    mb.finalize_object()
+    export_glb("architecture/plaster_fragments.glb")
+
+
 def build_exterior_pine_tree():
     """Tall ghostly winter spruce/pine silhouette (`ref_01` right flank, 11.5m tall, bottom at Z=0)."""
     reset_scene()
     p = palette()
     mb = MeshBuilder("ExteriorPineTree")
 
-    # Tapered vertical dark trunk
-    mb.add_cylinder(0.24, 0.05, 11.2, segments=6, pos=(0.0, 0.0, 5.6), rot=(0.0, 0.015, 0.0), mat=p["bark_dark"])
-
-    # 7 staggered drooping conifer bough tiers (irregular ragged silhouette, not clean Christmas cone!)
-    tiers = [
-        (3.1, 2.35, 1.15, 0.12),
-        (4.3, 2.08, 1.10, -0.18),
-        (5.5, 1.82, 1.05, 0.24),
-        (6.7, 1.54, 1.00, -0.12),
-        (7.9, 1.24, 0.95, 0.30),
-        (9.1, 0.92, 0.92, -0.22),
-        (10.3, 0.56, 1.05, 0.15),
-    ]
-    for tz, rad, h, rot_z in tiers:
-        mb.add_cylinder(rad, rad * 0.14, h, segments=6, pos=(0.0, 0.0, tz), rot=(0.0, 0.0, rot_z), mat=p["pine_foliage"])
-        # Thin frosty snow accent cap on upper branches
-        mb.add_cylinder(rad * 0.72, rad * 0.12, h * 0.34, segments=6, pos=(0.0, -0.04, tz + h * 0.24), rot=(0.0, 0.0, rot_z + 0.35), mat=p["snow_dust"])
-
-    mb.finalize_object(uv_scale=0.35)
-    export_glb("architecture/exterior_pine_tree.glb", max_tris=600)
+    rng = random.Random(217)
+    mb.add_tube_path([(0, 0, 0), (-0.08, 0, 5), (0.07, 0, 8.9), (0.24, 0, 11.4)],
+                     [0.14, 0.085, 0.056, 0.012], 6, p["bark_dark"])
+    # Each bough is a two-sided, serrated fan. The two faces of each
+    # drooping spray are offset so it retains volume at oblique angles.
+    spray_uv = {}
+    for i in range(40):
+        z = 2.05 + i * 0.228 + rng.uniform(-0.15, 0.15)
+        az = i * 2.40 + rng.uniform(-0.29, 0.29)
+        span = (11.6 - z) ** 0.79 * rng.uniform(0.30, 0.49)
+        cx = 0.24 * max(0.0, (z - 7.0) / 4.4)
+        def point(t, drop, spread=0.0):
+            dx, dy = math.cos(az), math.sin(az)
+            return (cx + span * (dx * t - dy * spread), span * (dy * t + dx * spread), z - span * drop)
+        root = mb.bm.verts.new(point(0, 0))
+        tip = mb.bm.verts.new(point(1, 0.29))
+        edge = [root]
+        for j in range(1, 8):
+            t = j * 0.12
+            drop = 0.22 * t + (rng.uniform(0.18, 0.36) if j % 2 else 0.13)
+            edge.append(mb.bm.verts.new(point(t, drop, rng.uniform(-0.14, 0.14))))
+        edge.append(tip)
+        for j, vertex in enumerate(edge):
+            spray_uv[vertex] = (j / 8, 0.96 if j in (0, 8) else 0.0)
+        for side in (-1, 1):
+            spine = mb.bm.verts.new(point(0.48, 0.052, 0.085 * side))
+            spray_uv[spine] = (0.5, 1.0)
+            for a, b in zip(edge, edge[1:]):
+                face = mb.bm.faces.new((a, b, spine) if side > 0 else (b, a, spine))
+                face.material_index = mb.mat_idx(p["pine_foliage"])
+            face = mb.bm.faces.new((tip, root, spine) if side > 0 else (root, tip, spine))
+            face.material_index = mb.mat_idx(p["pine_foliage"])
+    # Store the distance from each twig to the drooping edge in the UV.
+    # The glTF exporter inverts V when converting Blender's bottom-left UVs.
+    mb.bm.verts.index_update()
+    profile = {v.index: uv for v, uv in spray_uv.items()}
+    obj = mb.finalize_object(uv_scale=0.35)
+    uv_layer = obj.data.uv_layers.active.data
+    for loop in obj.data.loops:
+        if loop.vertex_index in profile:
+            uv_layer[loop.index].uv = profile[loop.vertex_index]
+    export_glb("architecture/exterior_pine_tree.glb", max_tris=799)
 
 
 def build_exterior_yard_fence():
@@ -479,6 +590,106 @@ def build_exterior_yard_fence():
     export_glb("architecture/exterior_yard_fence.glb", max_tris=400)
 
 
+def build_pantry():
+    """Two salvaged boards with assorted tins, jars, a stack of books and a mug."""
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("Pantry")
+    rng = random.Random(492)
+    for z in (0, 0.43):
+        mb.add_box((1.62, 0.235, 0.038), pos=(0, -0.126, z), mat=p["wood_plank"])
+        for x in (-0.54, 0.54):
+            mb.add_box((0.033, 0.025, 0.16), pos=(x, -0.027, z - 0.094), mat=p["metal_dark"])
+            mb.add_box((0.025, 0.23, 0.024), pos=(x, -0.124, z - 0.038), mat=p["metal_iron"])
+            mb.add_box((0.023, 0.20, 0.021), pos=(x, -0.090, z - 0.103), rot=(-0.76, 0, 0), mat=p["metal_iron"])
+        for j in range(5):
+            x = -0.66 + j * 0.165 if z > 0 else 0.67 - 0.186 * j
+            h = rng.uniform(0.14, 0.29)
+            r = rng.uniform(0.048, 0.074)
+            mat = rng.choice(["fabric_tarp", "metal_iron", "metal_steel", "metal_rust"])
+            mb.add_cylinder(r, r * 0.94, h, 6, pos=(x, -0.12, z + 0.02 + h/2), mat=p[mat])
+            mb.add_cylinder(r, r * 0.8, 0.026, 6, pos=(x, -0.12, z + h + 0.028), mat=p["metal_dark"])
+            if j % 2:
+                mb.add_cylinder(r * 1.04, r * 1.04, h * 0.46, 6, pos=(x, -0.12, z + 0.02 + h/2), mat=p["med_white"])
+    for x, z, count in ((0.63, 0.47, 3), (-0.58, 0.04, 2)):
+        for i in range(count):
+            mb.add_box((0.29, 0.21, 0.04), pos=(x, -0.12, z + i * 0.042),
+                       rot=(0, 0, rng.uniform(-0.14, 0.16)), mat=p["paper_clutter"] if i % 2 else p["wood_warm"])
+    mb.finalize_object()
+    export_glb("architecture/pantry.glb")
+
+
+def build_clothesline():
+    """A line of patched, folded cloth. Origin is at the two high endpoints."""
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("Laundry")
+    def sag(x):
+        return 0.33 * ((x / 2.55) ** 2 - 1.0)
+    mb.add_tube_path([(i * 0.255, 0, sag(i * 0.255)) for i in range(-10, 11)],
+                     0.011, 3, p["wood_dark"], False)
+    for i, (x, w, h, mat) in enumerate(((-1.44, 0.42, 0.48, "fabric_blanket"), (-0.91, 0.31, 0.33, "fabric_mattress"),
+                                      (0.05, 0.85, 0.69, "fabric_tarp"), (1.10, 0.53, 0.51, "paper_clutter"))):
+        angle = -math.atan(x * 0.66 / 2.55 ** 2)
+        mb.add_grid_sheet(w, h, 6, 2, pos=(x, -0.034, sag(x) - h/2),
+                          rot=(math.pi/2 - 0.09, angle, 0.0), mat=p[mat],
+                          z_fn=lambda _x, _y, u, v: 0.042 * math.cos(u * 15.0 + v * 0.5 + i) - 0.032 * v, thickness=0.012)
+        for dx in (-0.40, 0.40):
+            xx = x + w * dx
+            mb.add_box((0.026, 0.071, 0.091), pos=(xx, -0.026, sag(xx)), rot=(0, angle, 0), mat=p["wood_plank"])
+    mb.finalize_object()
+    export_glb("architecture/clothesline.glb")
+
+
+def build_notices():
+    """Old pins, an uneven weekly calendar and overlapping torn notices."""
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("Notices")
+    rng = random.Random(9)
+    for i, (x, z) in enumerate(((-0.46, 0.12), (-0.23, -0.04), (-0.24, 0.22),
+                                (0.06, 0.26), (0.02, -0.18), (0.41, 0.0))):
+        w, h = (0.38, 0.53) if i == 5 else (rng.uniform(0.15, 0.30), rng.uniform(0.22, 0.39))
+        a = rng.uniform(-0.31, 0.31) if i < 5 else 0.0
+        y = -0.01 - 0.011 * i
+        mb.add_box((w, 0.007, h), pos=(x, y, z), rot=(0, a, 0), mat=p["paper_clutter"] if i in (0, 3, 4) else p["med_white"])
+        mb.add_box((0.019, 0.014, 0.019), pos=(x + math.sin(a) * h * 0.38, y - 0.005, z + h * 0.38), mat=p["metal_rust"])
+        for j in range(4):
+            dz = h * (0.28 - j * 0.155)
+            mb.add_box((w * rng.uniform(0.41, 0.88), 0.005, h * (0.15 if not j else 0.026)),
+                       pos=(x + math.sin(a) * dz, y - 0.006, z + dz), rot=(0, a, 0),
+                       mat=p["med_cross"] if i == 5 and j == 0 else p["wood_worn"])
+    mb.finalize_object()
+    export_glb("architecture/notices.glb")
+
+
+def build_garden_wall():
+    """Broken brick garden wall with leaning posts, rubble and an iron gate."""
+    reset_scene()
+    p = palette()
+    mb = MeshBuilder("GardenWall")
+    rng = random.Random(11)
+    for x in (-2.5, 0.33, 2.4):
+        mb.add_box((0.42, 0.46, 1.54), pos=(x, 0, 0.77), mat=p["brick_rubble"])
+        mb.add_box((0.53, 0.55, 0.09), pos=(x, 0, 1.56), mat=p["concrete_grey"])
+        for i in range(4):
+            mb.add_box((0.24, 0.023, 0.10), pos=(x + (-1)**i * 0.081, -0.23, i * 0.33 + 0.22), mat=p["metal_rust"])
+    for i in range(9):
+        x = -2.1 + i * 0.26
+        ht = rng.uniform(1.06, 1.64)
+        mb.add_box((0.032, 0.034, ht), pos=(x, 0, ht/2), rot=(0, rng.uniform(-0.09, 0.04), 0), mat=p["metal_dark"])
+    for z in (0.25, 1.02):
+        mb.add_box((2.6, 0.055, 0.04), pos=(-1.15, 0, z), rot=(0, -0.03, 0), mat=p["metal_iron"])
+    for i in range(6):
+        h = rng.uniform(0.4, 1.1)
+        mb.add_box((0.29, 0.34, h), pos=(0.67 + 0.28 * i, 0, h/2), mat=p["brick_rubble"])
+    for i in range(16):
+        mb.add_ico(rng.uniform(0.09, 0.30), pos=(rng.uniform(-2.1, 2.1), rng.uniform(-0.8, -0.16), 0.09),
+                   scale=(1.2, 0.9, 0.61), jitter=0.36, rng=rng, mat=p["concrete_grey"])
+    mb.finalize_object()
+    export_glb("architecture/garden_wall.glb")
+
+
 def main():
     print("=== Generating Stage 6 Architecture & Exterior Silhouettes (.glb) ===")
     build_staircase_wood()
@@ -487,6 +698,12 @@ def main():
     build_hanging_lamp()
     build_door_frame()
     build_shelter_attic_roof()
+    build_attic_repairs()
+    build_plaster_fragments()
+    build_clothesline()
+    build_notices()
+    build_pantry()
+    build_garden_wall()
     build_exterior_ruin_building("architecture/exterior_ruin_building.glb", 6.2, 9.4, 3.4, 1)
     build_exterior_ruin_building("architecture/exterior_ruin_tall.glb", 7.0, 11.8, 3.8, 2)
     build_exterior_utility_pole()

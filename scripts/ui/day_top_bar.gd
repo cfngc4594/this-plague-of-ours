@@ -408,20 +408,9 @@ class _TornDayHeader extends Control:
 	var is_cold_wave: bool = false
 
 	func _draw() -> void:
-		var w: float = size.x
-		var h: float = size.y
-		draw_rect(Rect2(Vector2(2.0, 4.0), Vector2(w - 4.0, h)), Color(0.0, 0.0, 0.0, 0.45), true)
-		var poly := PackedVector2Array([
-			Vector2(0.0, 0.0),
-			Vector2(w - 6.0, 0.0),
-			Vector2(w, h * 0.28),
-			Vector2(w - 9.0, h * 0.62),
-			Vector2(w - 15.0, h),
-			Vector2(0.0, h - 2.0),
-		])
-		draw_colored_polygon(poly, ShelterConstants.COLOR_PAPER_WHITE)
-		draw_rect(Rect2(Vector2(24.0, 0.0), Vector2(56.0, 2.5)), Color(0.32, 0.30, 0.28, 0.32), true)
-		draw_rect(Rect2(Vector2(140.0, h - 3.5), Vector2(68.0, 3.0)), Color(0.30, 0.29, 0.27, 0.28), true)
+		var sheet := ChalkIcons.paper_texture(size, ChalkIcons.Stock.HEADER)
+		draw_texture(sheet, Vector2(2.0, 4.0), Color(0.0, 0.0, 0.0, 0.53))
+		draw_texture(sheet, Vector2.ZERO, Color(0.995, 0.984, 0.955))
 
 		# Analog circular clock dial (x = 116, y = 26)
 		var cc := Vector2(116.0, 26.0)
@@ -489,14 +478,7 @@ class _RibbonButton extends Control:
 		var h: float = size.y
 		var bg := Color(0.14, 0.145, 0.16, 0.94) if _hovered else Color(0.05, 0.055, 0.065, 0.88)
 		var ribbon_end: float = w - 38.0
-		var poly := PackedVector2Array([
-			Vector2(0.0, 1.0),
-			Vector2(ribbon_end, 0.0),
-			Vector2(ribbon_end - 5.0, h * 0.55),
-			Vector2(ribbon_end - 1.0, h),
-			Vector2(0.0, h - 1.0),
-		])
-		draw_colored_polygon(poly, bg)
+		ChalkIcons.draw_ink_strip(self, Vector2(ribbon_end, h), bg)
 		if _hovered:
 			draw_rect(Rect2(Vector2(0.0, 0.0), Vector2(4.0, h)), ShelterConstants.COLOR_ACCENT_ORANGE, true)
 		var ic_pos := Vector2(w - 19.0, h * 0.5)
@@ -558,14 +540,7 @@ class _ModeToggleRibbon extends Control:
 			bg = Color(0.84, 0.24, 0.12, 0.96) if _hovered else Color(0.70, 0.18, 0.09, 0.94)
 		else:
 			bg = Color(0.72, 0.34, 0.10, 0.96) if _hovered else Color(0.56, 0.24, 0.06, 0.92)
-		var poly := PackedVector2Array([
-			Vector2(0.0, 0.0),
-			Vector2(w, 1.0),
-			Vector2(w - 9.0, h * 0.52),
-			Vector2(w - 3.0, h),
-			Vector2(0.0, h - 1.0),
-		])
-		draw_colored_polygon(poly, bg)
+		ChalkIcons.draw_ink_strip(self, size, bg)
 		if _is_combat or _hovered:
 			draw_rect(Rect2(Vector2(0.0, 0.0), Vector2(4.0, h)), Color(1.0, 0.84, 0.52, 0.95), true)
 		var ic_id: StringName = &"combat" if _is_combat else &"scavenge"

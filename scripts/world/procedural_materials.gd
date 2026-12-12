@@ -73,10 +73,11 @@ func _init() -> void:
 	window_glass_glow = StandardMaterial3D.new()
 	window_glass_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	window_glass_glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	window_glass_glow.albedo_color = Color(0.76, 0.83, 0.89, 0.64)
+	window_glass_glow.albedo_color = Color(0.72, 0.82, 0.96, 0.32)
 	window_glass_glow.cull_mode = BaseMaterial3D.CULL_DISABLED
 
-	exterior_ground = make_charcoal_material(Color(0.62, 0.68, 0.74), 0.96, 0.0, &"plaster", 0.44)
+	exterior_ground = make_charcoal_material(Color(0.68, 0.75, 0.89), 0.96, 0.0, &"plaster", 0.44)
+	set_material_emission(exterior_ground, Color(0.44, 0.52, 0.68), 0.86)
 	exterior_ruin = make_charcoal_material(Color(0.28, 0.33, 0.39), 0.94, 0.0, &"brick_metal", 0.42)
 
 
@@ -155,8 +156,11 @@ static func set_material_emission(mat: Material, color: Color, energy: float) ->
 
 
 func apply_night_palette() -> void:
-	window_glass_glow.albedo_color = Color(0.32, 0.45, 0.54, 0.48)
+	window_glass_glow.albedo_color = Color(0.22, 0.30, 0.28, 0.26)
 	set_material_albedo(exterior_ground, Color(0.25, 0.29, 0.33))
+	set_material_emission(exterior_ground, Color.BLACK, 0.0)
+	if exterior_ground is ShaderMaterial:
+		exterior_ground.set_shader_parameter("u_wet_road", true)
 	set_material_albedo(exterior_ruin, Color(0.14, 0.18, 0.22))
 	set_material_albedo(exterior_wall, Color(0.27, 0.29, 0.31))
 	set_material_albedo(roof_dark, Color(0.14, 0.155, 0.17))
@@ -166,8 +170,22 @@ func make_room_wall_material(base_color: Color) -> Material:
 	return make_charcoal_material(base_color, 0.93, 0.0, &"plaster", 0.68)
 
 
-func make_room_floor_material(base_color: Color) -> Material:
-	return make_charcoal_material(base_color, 0.88, 0.0, &"wood", 0.78)
+func make_bay_material(bay: Dictionary, floor_y: float, is_floor: bool) -> Material:
+	var room := String(bay["id"])
+	var tiled := room == "g_right" or room.begins_with("oc_") or room in ["rg_f0_shop", "rg_f0_counter"]
+	var paper := room in ["u_left", "u_hall_east", "ah_f0_hall", "ah_f1_west", "rg_f1_office"]
+	var finish := 3 if tiled else (2 if paper else 1)
+	var color: Color = bay["floor_color"] if is_floor else bay["wall_color"]
+	if is_floor:
+		finish = 5 if tiled else 4
+		color = color.lightened(0.14)
+	var mat := make_charcoal_material(color, 0.90, 0.0, &"wood" if is_floor else &"plaster", 0.68)
+	if mat is ShaderMaterial:
+		var left := float(bay["x_min"])
+		mat.set_shader_parameter("u_bay", Vector4(left, floor_y, float(bay["x_max"]) - left, finish))
+		mat.set_shader_parameter("u_variation", float(room.hash() % 101) / 100.0)
+		mat.set_shader_parameter("u_masonry", preload("res://assets/textures/scarred_plaster.png"))
+	return mat
 
 
 func make_survivor_material(base_color: Color, roughness: float = 0.86) -> Material:

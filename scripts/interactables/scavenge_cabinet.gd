@@ -44,6 +44,9 @@ func build_cabinet(
 	var glb_inst: Node3D = ModelLibrary.instantiate_model(glb_path)
 	if glb_inst != null:
 		glb_inst.name = "CabinetModel"
+		var seed_id := id_str.hash()
+		glb_inst.rotation.y = deg_to_rad(float(seed_id % 21) - 10.0)
+		glb_inst.scale = Vector3(0.88 + 0.045 * (seed_id % 4), 0.88 + 0.05 * (seed_id % 5), 1.0)
 		_visual_root.add_child(glb_inst)
 		_left_door_pivot = glb_inst.find_child("DoorL", true, false) as Node3D
 		_right_door_pivot = glb_inst.find_child("DoorR", true, false) as Node3D

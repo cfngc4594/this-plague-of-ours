@@ -12,13 +12,17 @@ const GLB_LADDER: String = "res://assets/models/architecture/ladder_wood_metal.g
 const GLB_WINDOW: String = "res://assets/models/architecture/window_frame.glb"
 const GLB_DOOR_FRAME: String = "res://assets/models/architecture/door_frame.glb"
 const GLB_HANGING_LAMP: String = "res://assets/models/architecture/hanging_lamp.glb"
+const GLB_ATTIC_REPAIRS: String = "res://assets/models/architecture/attic_repairs.glb"
+const GLB_FRAGMENT: String = "res://assets/models/architecture/plaster_fragments.glb"
 const GLB_ATTIC_ROOF: String = "res://assets/models/architecture/shelter_attic_roof.glb"
-const GLB_RUIN_MED: String = "res://assets/models/architecture/exterior_ruin_building.glb"
-const GLB_RUIN_TALL: String = "res://assets/models/architecture/exterior_ruin_tall.glb"
 const GLB_UTILITY_POLE: String = "res://assets/models/architecture/exterior_utility_pole.glb"
 const GLB_DEAD_TREE: String = "res://assets/models/architecture/exterior_dead_tree.glb"
 const GLB_PINE_TREE: String = "res://assets/models/architecture/exterior_pine_tree.glb"
 const GLB_YARD_FENCE: String = "res://assets/models/architecture/exterior_yard_fence.glb"
+const GLB_WALL: String = "res://assets/models/architecture/garden_wall.glb"
+const GLB_LINE: String = "res://assets/models/architecture/clothesline.glb"
+const GLB_PANTRY: String = "res://assets/models/architecture/pantry.glb"
+const GLB_NOTICES: String = "res://assets/models/architecture/notices.glb"
 const GLB_STREETLAMP: String = "res://assets/models/architecture/exterior_streetlamp.glb"
 
 const GLB_PROP_RADIATOR: String = "res://assets/models/props/prop_radiator.glb"
@@ -26,6 +30,8 @@ const GLB_PROP_SOFA: String = "res://assets/models/props/prop_broken_sofa.glb"
 const GLB_PROP_TABLE_CHAIR: String = "res://assets/models/props/prop_wood_table_chair.glb"
 const GLB_PROP_CRATES: String = "res://assets/models/props/prop_empty_crates.glb"
 const GLB_PROP_FRAME: String = "res://assets/models/props/prop_tilted_frame.glb"
+const GLB_PORTRAIT: String = "res://assets/models/props/prop_frame_portrait.glb"
+const GLB_TOWN: String = "res://assets/models/props/prop_frame_town.glb"
 const GLB_PROP_CLUTTER: String = "res://assets/models/props/prop_floor_clutter.glb"
 
 var materials: ProceduralMaterials
@@ -116,8 +122,8 @@ func _build_room_bay(parent: Node3D, bay: Dictionary, floor_levels: Array = Shel
 	var ceil_y: float = floor_y + ShelterConstants.FLOOR_HEIGHT
 	var slab_t: float = ShelterConstants.SLAB_THICKNESS
 
-	var wall_mat: Material = materials.make_room_wall_material(bay["wall_color"])
-	var floor_mat: Material = materials.make_room_floor_material(bay["floor_color"])
+	var wall_mat := materials.make_bay_material(bay, floor_y, false)
+	var floor_mat := materials.make_bay_material(bay, floor_y, true)
 	var ceil_mat: Material = materials.make_room_wall_material(bay["wall_color"].darkened(0.28))
 
 	# 1. Floor deck (chunked per bay, with real stairwell or ladder hatch cutouts)
@@ -135,6 +141,13 @@ func _build_room_bay(parent: Node3D, bay: Dictionary, floor_levels: Array = Shel
 			Vector3(x_center, floor_y - slab_t * 0.5, 0.0),
 			floor_mat
 		)
+
+	# Split planks and scattered fragments live in front of the path.
+	var fragments := ModelLibrary.instantiate_model(GLB_FRAGMENT, false, {}, false)
+	if fragments:
+		fragments.position = Vector3(x_center, floor_y, 0.0)
+		fragments.scale.x = width / 5.6 * (1.0 if String(bay["id"]).hash() % 2 == 0 else -1.0)
+		visual.add_child(fragments)
 
 	# 2. Ceiling underside panel (only top floor needs its own ceiling slab)
 	if floor_idx == floor_levels.size() - 1:
@@ -173,6 +186,11 @@ func _build_room_bay(parent: Node3D, bay: Dictionary, floor_levels: Array = Shel
 		if win_inst != null:
 			win_inst.name = "WindowFrameModel"
 			win_inst.position = Vector3(wx, (wy_bot + wy_top) * 0.5, back_z)
+			if floor_idx % 2 == 1:
+				win_inst.scale.x = -1.0
+			var shutters := win_inst.find_child("Shutters", true, false) as Node3D
+			if shutters:
+				shutters.visible = is_night or bay["id"] in ["g_left", "u_left"]
 			visual.add_child(win_inst)
 		else:
 			_add_box(visual, "WinFrame_B", Vector3(ww + 0.14, 0.09, back_t + 0.08), Vector3(wx, wy_bot, back_z + 0.02), materials.wood_dark)
@@ -183,17 +201,28 @@ func _build_room_bay(parent: Node3D, bay: Dictionary, floor_levels: Array = Shel
 			_add_box(visual, "WinMullion_H", Vector3(ww, 0.05, 0.05), Vector3(wx, wy_bot + wh * 0.54, back_z), materials.wood_dark)
 			_add_box(visual, "WinGlow", Vector3(ww - 0.06, wh - 0.06, 0.02), Vector3(wx, (wy_bot + wy_top) * 0.5, back_z - 0.04), materials.window_glass_glow, false)
 
-		# Subtle misty overcast daylight shaft pouring diagonally from back window (ref_01/02)
 		if not is_night:
+			# A cold bounce from the opening falls on the radiator, stairs and
+			# people passing the window. It does not reach the adjacent room.
+			var light := OmniLight3D.new()
+			light.name = "WindowBounce"
+			light.position = Vector3(wx, floor_y + 1.65, -1.29)
+			light.light_color = Color(0.65, 0.80, 1.0)
+			light.light_energy = 0.76 if floor_idx > 0 else 0.64
+			light.omni_range = 3.4
+			light.omni_attenuation = 1.4
+			visual.add_child(light)
 			var shaft := MeshInstance3D.new()
 			shaft.name = "WindowLightShaft"
 			var sq := QuadMesh.new()
-			sq.size = Vector2(1.95, 2.35)
+			sq.size = Vector2(3.8, 2.75)
 			shaft.mesh = sq
-			shaft.material_override = materials.make_light_beam_material(Color(0.76, 0.84, 0.92), 0.11)
+			var ray_mat := ShaderMaterial.new()
+			ray_mat.shader = preload("res://shaders/window_dust.gdshader")
+			ray_mat.set_shader_parameter("offset", wx)
+			shaft.material_override = ray_mat
 			shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			shaft.position = Vector3(wx + 0.25, floor_y + 1.28, back_z + 0.85)
-			shaft.rotation = Vector3(-0.32, 0.0, -0.22)
+			shaft.position = Vector3(wx - 0.45, floor_y + 1.34, -0.75)
 			visual.add_child(shaft)
 	else:
 		_add_box(
@@ -232,6 +261,12 @@ func _build_room_bay(parent: Node3D, bay: Dictionary, floor_levels: Array = Shel
 	if bay.get("has_light", true):
 		var light_pos: Vector3 = bay["light_pos"]
 		var light_col: Color = bay["light_color"]
+		var variation: int = String(bay["id"]).hash() % 5
+		# Stagger fixtures and vary the colour of salvaged bulbs between rooms.
+		light_pos.x += (float(variation) - 2.0) * 0.37
+		light_pos.y -= 0.075 * variation
+		if not is_night and variation <= 1:
+			light_col = Color(0.76, 0.87, 1.0)
 		var lamp_inst: Node3D = ModelLibrary.instantiate_model(
 			GLB_HANGING_LAMP,
 			false,
@@ -241,6 +276,9 @@ func _build_room_bay(parent: Node3D, bay: Dictionary, floor_levels: Array = Shel
 		if lamp_inst != null:
 			lamp_inst.name = "HangingLampModel"
 			lamp_inst.position = light_pos
+			var extra_cord := ceil_y - light_pos.y - 0.44
+			if extra_cord > 0.0:
+				_add_cylinder(visual, "Flex", 0.009, extra_cord, light_pos + Vector3.UP * (0.44 + extra_cord * 0.5), materials.cut_black, false)
 			visual.add_child(lamp_inst)
 		else:
 			var cord_len: float = (ceil_y - 0.02) - light_pos.y
@@ -265,9 +303,9 @@ func _build_room_bay(parent: Node3D, bay: Dictionary, floor_levels: Array = Shel
 		var halo := MeshInstance3D.new()
 		halo.name = "LampHalo"
 		var hq := QuadMesh.new()
-		hq.size = Vector2(1.55, 1.55) if not is_night else Vector2(1.45, 1.45)
+		hq.size = Vector2(2.25, 2.25)
 		halo.mesh = hq
-		halo.material_override = materials.make_lamp_halo_material(light_col, 0.42 if not is_night else 0.40)
+		halo.material_override = materials.make_lamp_halo_material(light_col, 0.54)
 		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		halo.position = light_pos + Vector3(0.0, -0.04, 0.10)
 		visual.add_child(halo)
@@ -277,38 +315,30 @@ func _build_room_bay(parent: Node3D, bay: Dictionary, floor_levels: Array = Shel
 		var pq := QuadMesh.new()
 		pq.size = Vector2(2.85, 2.35)
 		pool.mesh = pq
-		pool.material_override = materials.make_light_beam_material(light_col, 0.13 if not is_night else 0.11)
+		pool.material_override = materials.make_light_beam_material(light_col, 0.22 if not is_night else 0.26)
 		pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pool.position = Vector3(light_pos.x, light_pos.y - 0.92, ShelterConstants.ROOM_Z_BACK + 0.14)
 		visual.add_child(pool)
 
 		var omni := OmniLight3D.new()
 		omni.name = "RoomWarmLight"
-		omni.position = light_pos + Vector3(0.0, -0.10, 0.35)
+		omni.position = light_pos + Vector3(0.0, -0.26, 0.04)
 		omni.light_color = light_col
-		omni.light_energy = bay["light_energy"]
-		omni.omni_range = float(bay["light_range"]) + 1.2
-		omni.omni_attenuation = 1.50 if not is_night else 1.65
-		omni.shadow_enabled = true
-		omni.shadow_bias = 0.06
+		var energy_scale := 0.54 if bay.get("has_window", false) else 0.74
+		omni.light_energy = float(bay["light_energy"]) * (0.97 if is_night else energy_scale)
+		omni.omni_range = float(bay["light_range"]) * 0.82
+		omni.omni_attenuation = 1.28
+		# The window bays get diffuse fill. Reserve cubemap shadows for
+		# enclosed rooms where the overhead fixture is the key light.
+		omni.shadow_enabled = not bay.get("has_window", false) and float(bay["light_energy"]) >= 1.0
+		omni.shadow_bias = 0.04
 		omni.shadow_normal_bias = 1.0
 		room_node.add_child(omni)
 
-	# 6. Iconic ref_01 / ref_02 sagging overhead electrical wire + vertical corner utility pipe
-	var wire_y: float = ceil_y - 0.18
-	var wire_segs: int = 5
-	for wi in range(wire_segs):
-		var t0: float = float(wi) / float(wire_segs)
-		var t1: float = float(wi + 1) / float(wire_segs)
-		var x0w: float = lerpf(x_min + 0.18, x_max - 0.18, t0)
-		var x1w: float = lerpf(x_min + 0.18, x_max - 0.18, t1)
-		var sag0: float = sin(t0 * PI) * 0.28
-		var sag1: float = sin(t1 * PI) * 0.28
-		var p0 := Vector3(x0w, wire_y - sag0, ShelterConstants.ROOM_Z_BACK + 0.22)
-		var p1 := Vector3(x1w, wire_y - sag1, ShelterConstants.ROOM_Z_BACK + 0.22)
-		var seg_v: Vector3 = p1 - p0
-		var seg_mi := _add_box(visual, "SagWire_%d" % wi, Vector3(seg_v.length() + 0.02, 0.018, 0.018), (p0 + p1) * 0.5, materials.cut_black, false)
-		seg_mi.rotation.z = atan2(seg_v.y, seg_v.x)
+	# Ceiling cable and vertical corner utility pipe
+	var wire_y := ceil_y - 0.18
+	var wire_z := ShelterConstants.ROOM_Z_BACK + 0.22
+	_hang_cable(visual, Vector3(x_min + 0.18, wire_y, wire_z), Vector3(x_max - 0.18, wire_y, wire_z), 0.31)
 
 	if floor_idx == 0 or (abs(String(bay["id"]).hash()) % 2 == 0):
 		var pipe_x: float = x_min + 0.26 if (floor_idx % 2 == 0) else x_max - 0.26
@@ -368,13 +398,16 @@ func _build_outer_shell_and_roof(parent: Node3D) -> void:
 		attic_inst.name = "ShelterAtticRoofModel"
 		attic_inst.position = Vector3(0.0, roof_base_y, 0.0)
 		visual.add_child(attic_inst)
+		_detail_attic(attic_inst)
 
-		# Soft attic atmosphere light slightly forward so weathered timber trusses, gable boarding & snow ridge read clearly (ref_01!)
+		# Restrict the fill to the rafters. With shadows off, an unrestricted
+		# light would also shine through the ceiling into both storeys.
 		var attic_light := OmniLight3D.new()
 		attic_light.name = "AtticAtmosphereLight"
-		attic_light.position = Vector3(0.0, roof_base_y + 1.15, 1.35)
+		attic_light.position = Vector3(-1.5, roof_base_y + 1.15, 3.7)
 		attic_light.light_color = Color(0.86, 0.90, 0.94)
-		attic_light.light_energy = 2.85
+		attic_light.light_cull_mask = 2
+		attic_light.light_energy = 5.8
 		attic_light.omni_range = 13.5
 		attic_light.omni_attenuation = 1.30
 		attic_light.shadow_enabled = false
@@ -391,6 +424,14 @@ func _build_outer_shell_and_roof(parent: Node3D) -> void:
 		roof_mesh.position = Vector3(0.0, roof_base_y + roof_h * 0.5, z_mid)
 		visual.add_child(roof_mesh)
 		_add_box(visual, "Chimney", Vector3(0.95, 2.2, 0.95), Vector3(-5.2, roof_base_y + 1.85, -0.8), materials.roof_dark)
+
+
+func _detail_attic(attic: Node3D) -> void:
+	var repairs := ModelLibrary.instantiate_model(GLB_ATTIC_REPAIRS, false, {}, false)
+	if repairs:
+		attic.add_child(repairs)
+	for part in attic.find_children("*", "MeshInstance3D", true, false):
+		(part as MeshInstance3D).layers = 2
 
 
 func _build_partition_walls(parent: Node3D) -> void:
@@ -546,24 +587,29 @@ func _build_shelter_interior_decor(parent: Node3D) -> void:
 	visual.name = "InteriorDecorVisual"
 	parent.add_child(visual)
 
+	_hang_cable(visual, Vector3(-2.84, 2.87, 1.64), Vector3(2.85, 2.78, 1.63), 0.39)
+	_hang_cable(visual, Vector3(3.03, 2.77, 1.23), Vector3(8.5, 2.96, 1.23), 0.25)
+	_hang_cable(visual, Vector3(0.94, 6.18, 1.76), Vector3(8.6, 6.11, 1.76), 0.46)
 	var decor_items: Array[Dictionary] = [
 		# Floor 0
+		{"path": GLB_PANTRY, "pos": Vector3(-4.31, 1.52, -1.98)},
+		{"path": GLB_NOTICES, "pos": Vector3(1.91, 1.85, -1.88), "scale": Vector3(0.92, 0.86, 1.0)},
+		{"path": GLB_PANTRY, "pos": Vector3(4.30, 1.56, -1.98)},
 		{"path": GLB_PROP_RADIATOR, "pos": Vector3(-6.30, 0.0, -1.86), "rot_y": 0.0, "scale": Vector3.ONE},
-		{"path": GLB_PROP_FRAME, "pos": Vector3(-4.15, 1.92, -1.96), "rot_y": 0.0, "scale": Vector3.ONE},
 		{"path": GLB_PROP_CLUTTER, "pos": Vector3(-3.65, 0.0, -1.62), "rot_y": 0.4, "scale": Vector3.ONE},
 		{"path": GLB_PROP_CRATES, "pos": Vector3(-2.35, 0.0, -1.58), "rot_y": 0.15, "scale": Vector3(0.88, 0.88, 0.88)},
-		{"path": GLB_PROP_FRAME, "pos": Vector3(-2.15, 1.95, -1.96), "rot_y": 0.0, "scale": Vector3(0.95, 0.95, 1.0)},
 		{"path": GLB_PROP_CLUTTER, "pos": Vector3(0.35, 0.0, -1.58), "rot_y": -0.6, "scale": Vector3.ONE},
 		{"path": GLB_PROP_RADIATOR, "pos": Vector3(7.00, 0.0, -1.86), "rot_y": 0.0, "scale": Vector3.ONE},
 		{"path": GLB_PROP_CLUTTER, "pos": Vector3(3.55, 0.0, -1.65), "rot_y": 1.1, "scale": Vector3.ONE},
 		# Floor 1
+		{"path": GLB_LINE, "pos": Vector3(5.80, 6.04, -1.72)},
 		{"path": GLB_PROP_RADIATOR, "pos": Vector3(-5.60, 3.2, -1.86), "rot_y": 0.0, "scale": Vector3.ONE},
-		{"path": GLB_PROP_FRAME, "pos": Vector3(-3.85, 5.12, -1.96), "rot_y": 0.0, "scale": Vector3.ONE},
+		{"path": GLB_PORTRAIT, "pos": Vector3(-3.85, 5.12, -1.96), "rot_y": 0.0, "scale": Vector3.ONE},
 		{"path": GLB_PROP_SOFA, "pos": Vector3(-2.18, 3.2, -1.52), "rot_y": 0.04, "scale": Vector3(0.84, 0.88, 0.86)},
-		{"path": GLB_PROP_FRAME, "pos": Vector3(1.55, 5.08, -1.96), "rot_y": 0.0, "scale": Vector3(0.92, 0.92, 1.0)},
+		{"path": GLB_TOWN, "pos": Vector3(1.55, 5.08, -1.96), "rot_y": 0.0, "scale": Vector3(1.24, 1.12, 1.0)},
 		{"path": GLB_PROP_CRATES, "pos": Vector3(3.45, 3.2, -1.64), "rot_y": -0.25, "scale": Vector3(0.82, 0.82, 0.82)},
 		{"path": GLB_PROP_TABLE_CHAIR, "pos": Vector3(7.65, 3.2, -1.54), "rot_y": -0.06, "scale": Vector3(0.86, 0.90, 0.86)},
-		{"path": GLB_PROP_FRAME, "pos": Vector3(6.15, 5.15, -1.96), "rot_y": 0.0, "scale": Vector3(0.88, 0.88, 1.0)},
+		{"path": GLB_PROP_FRAME, "pos": Vector3(7.47, 4.83, -1.96), "rot_y": 0.0, "scale": Vector3(0.76, 0.80, 1.0)},
 	]
 	for i in range(decor_items.size()):
 		var d: Dictionary = decor_items[i]
@@ -571,8 +617,8 @@ func _build_shelter_interior_decor(parent: Node3D) -> void:
 		if inst != null:
 			inst.name = "Decor_%d" % i
 			inst.position = d["pos"]
-			inst.rotation.y = float(d["rot_y"])
-			inst.scale = d["scale"]
+			inst.rotation.y = float(d.get("rot_y", 0.0))
+			inst.scale = d.get("scale", Vector3.ONE)
 			visual.add_child(inst)
 
 
@@ -604,10 +650,12 @@ func _build_night_interior_decor(parent: Node3D, loc: Dictionary, floor_levels: 
 		# 2. Crooked framed picture on wall where not intersecting window
 		var frame_x: float = lerpf(x0 + 1.15, x1 - 1.15, 0.25 if (idx % 2 == 0) else 0.75)
 		if not bay.get("has_window", false) or absf(frame_x - float(bay["window_x"])) > 1.35:
-			var frm: Node3D = ModelLibrary.instantiate_model(GLB_PROP_FRAME)
+			var furnishings := [GLB_TOWN, GLB_NOTICES, GLB_PROP_FRAME, GLB_PANTRY, GLB_PORTRAIT]
+			var choice := String(bay["id"]).hash() % furnishings.size()
+			var frm := ModelLibrary.instantiate_model(furnishings[choice], false, {}, false)
 			if frm != null:
 				frm.name = "NightFrame_%d" % idx
-				frm.position = Vector3(frame_x, fy + 1.92, -1.96)
+				frm.position = Vector3(frame_x, fy + (1.54 if furnishings[choice] == GLB_PANTRY else 1.92), -1.96)
 				visual.add_child(frm)
 				idx += 1
 
@@ -673,6 +721,48 @@ func _build_cutaway_black_frame(parent: Node3D) -> void:
 	_add_box(visual, "OuterRightCut", Vector3(t_out + 0.06, total_h + 0.06, 0.08), Vector3(x_max + t_out * 0.5, total_h * 0.5 - slab_t, z_cut), materials.cut_black, false)
 
 
+func _hang_cable(parent: Node3D, a: Vector3, b: Vector3, sag: float) -> void:
+	var wire := ImmediateMesh.new()
+	wire.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, materials.cut_black)
+	for i in range(17):
+		var t := i / 16.0
+		var point := a.lerp(b, t) + Vector3.DOWN * (4.0 * sag * t * (1.0 - t))
+		wire.surface_add_vertex(point + Vector3.DOWN * 0.014)
+		wire.surface_add_vertex(point + Vector3.UP * 0.014)
+	wire.surface_end()
+	var strand := MeshInstance3D.new()
+	strand.name = "SuspendedCable"
+	strand.mesh = wire
+	strand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(strand)
+
+
+func _build_district(parent: Node3D, night: bool) -> void:
+	var city := MeshInstance3D.new()
+	city.name = "WinterDistrict"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(96.0, 28.0)
+	city.mesh = quad
+	city.position = Vector3(0, 13.1, -11.5)
+	city.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/district.gdshader")
+	mat.set_shader_parameter("district", preload("res://assets/textures/winter_district.png"))
+	mat.set_shader_parameter("night", night)
+	city.material_override = mat
+	parent.add_child(city)
+	for side in [-1.0, 1.0]:
+		var garden := ModelLibrary.instantiate_model(GLB_WALL, false, {}, false)
+		if garden:
+			garden.position = Vector3(side * 14.9, 0.0, -4.65)
+			garden.rotation.y = side * 0.21
+			garden.scale.x = side * 1.42
+			if not night:
+				for surface in ModelLibrary.collect_materials_by_prefixes(garden, ["Brick_", "Concrete_", "Metal_"]):
+					ProceduralMaterials.set_material_emission(surface, Color(0.32, 0.36, 0.43), 0.68)
+			parent.add_child(garden)
+
+
 func _build_exterior_backdrop(parent: Node3D) -> void:
 	var visual := Node3D.new()
 	visual.name = "ExteriorBackdropVisual"
@@ -684,60 +774,35 @@ func _build_exterior_backdrop(parent: Node3D) -> void:
 	var awning := _add_box(visual, "FrontPorchAwning", Vector3(1.15, 0.09, 1.85), Vector3(-9.35, 2.48, 0.0), materials.roof_dark, false)
 	awning.rotation.z = 0.20
 
-	# Distant war-torn bombed building silhouettes framed clearly on both left & right flanks (ref_01!)
-	var ruins: Array[Dictionary] = [
-		{"path": GLB_RUIN_MED, "pos": Vector3(-13.8, 0.0, -9.8), "scale": Vector3(0.90, 0.88, 1.0)},
-		{"path": GLB_RUIN_TALL, "pos": Vector3(-18.6, 0.0, -15.5), "scale": Vector3(1.05, 1.04, 1.0)},
-		{"path": GLB_RUIN_MED, "pos": Vector3(-4.8, 0.0, -21.0), "scale": Vector3(1.05, 0.90, 1.0)},
-		{"path": GLB_RUIN_TALL, "pos": Vector3(5.8, 0.0, -22.5), "scale": Vector3(1.10, 0.96, 1.0)},
-		{"path": GLB_RUIN_MED, "pos": Vector3(14.8, 0.0, -11.5), "scale": Vector3(0.86, 0.80, 1.0)},
-		{"path": GLB_RUIN_TALL, "pos": Vector3(19.6, 0.0, -17.0), "scale": Vector3(0.98, 0.94, 1.0)},
-	]
-	for i in range(ruins.size()):
-		var r: Dictionary = ruins[i]
-		var r_inst: Node3D = ModelLibrary.instantiate_model(
-			String(r["path"]),
-			false,
-			{"Ruin_Dark": Color(0.30, 0.35, 0.41)},
-			false,
-			0.38
-		)
-		if r_inst != null:
-			r_inst.name = "RuinBuilding_%d" % i
-			r_inst.position = r["pos"]
-			r_inst.scale = r["scale"]
-			visual.add_child(r_inst)
-		else:
-			_add_box(visual, "Ruin_%d" % i, Vector3(5.6, 8.8, 3.4), (r["pos"] as Vector3) + Vector3(0.0, 4.4, 0.0), materials.exterior_ruin, false)
+	_build_district(visual, false)
 
 	# Iconic ref_01 crooked utility pole in left foreground yard + sagging power lines to house eaves!
 	var pole_inst: Node3D = ModelLibrary.instantiate_model(GLB_UTILITY_POLE, false, {}, false, 0.55)
 	if pole_inst != null:
 		pole_inst.name = "UtilityPoleModel"
-		pole_inst.position = Vector3(-11.4, 0.0, -3.4)
+		pole_inst.position = Vector3(-12.4, 0.0, -3.4)
 		visual.add_child(pole_inst)
 	else:
 		_add_cylinder(visual, "UtilityPole", 0.11, 7.4, Vector3(-11.4, 3.7, -3.4), materials.roof_dark, false)
 
+	# Cable runs away to the next pole beyond the yard, and back to the eaves.
+	for high in [6.90, 6.24]:
+		_hang_cable(visual, Vector3(-20.0, high - 0.2, -4.0), Vector3(-12.21, high, -3.4), 0.84)
 	# Sagging exterior power lines running from utility pole crossarm into house eaves
 	for line_y in [6.85, 6.20]:
-		var p_a := Vector3(-11.0, line_y, -3.4)
+		var p_a := Vector3(-12.2, line_y, -3.4)
 		var p_b := Vector3(-8.8, line_y - 0.25, -1.8)
-		var p_mid: Vector3 = (p_a + p_b) * 0.5 + Vector3(0.0, -0.35, 0.0)
-		for seg_pair in [[p_a, p_mid], [p_mid, p_b]]:
-			var s0: Vector3 = seg_pair[0]
-			var s1: Vector3 = seg_pair[1]
-			var sv: Vector3 = s1 - s0
-			var w_mi := _add_box(visual, "ExtPowerLine", Vector3(sv.length(), 0.022, 0.022), (s0 + s1) * 0.5, materials.cut_black, false)
-			w_mi.rotation.z = atan2(sv.y, sv.x)
+		_hang_cable(visual, p_a, p_b, 0.43)
 
 	# Crooked war-torn wooden yard fences on both flanks (ref_01 foreground atmosphere!)
 	for f_spec in [
-		{"pos": Vector3(-12.4, 0.0, -2.0), "rot_y": 0.08, "scale": Vector3(1.0, 0.96, 1.0)},
-		{"pos": Vector3(12.2, 0.0, -2.2), "rot_y": -0.10, "scale": Vector3(0.95, 0.92, 1.0)},
+		{"pos": Vector3(-12.9, 0.0, -2.0), "rot_y": 0.52, "scale": Vector3(1.0, 0.96, 1.0)},
+		{"pos": Vector3(13.6, 0.0, -2.2), "rot_y": -0.38, "scale": Vector3(0.95, 0.92, 1.0)},
 	]:
 		var f_inst: Node3D = ModelLibrary.instantiate_model(GLB_YARD_FENCE, false, {}, false, 0.65)
 		if f_inst != null:
+			for plank in ModelLibrary.collect_materials_by_prefixes(f_inst, ["Wood_"]):
+				ProceduralMaterials.set_material_emission(plank, Color(0.18, 0.20, 0.24), 0.70)
 			f_inst.name = "YardFence"
 			f_inst.position = f_spec["pos"]
 			f_inst.rotation.y = float(f_spec["rot_y"])
@@ -746,15 +811,23 @@ func _build_exterior_backdrop(parent: Node3D) -> void:
 
 	# Iconic ref_01 tall ghostly winter conifer / pine trees framing the right flank against bright misty sky!
 	var pine_specs: Array[Dictionary] = [
-		{"pos": Vector3(11.3, 0.0, -5.8), "scale": Vector3(0.92, 0.98, 0.92), "rot_y": 0.2},
-		{"pos": Vector3(13.6, 0.0, -8.8), "scale": Vector3(1.08, 1.15, 1.08), "rot_y": -0.6},
-		{"pos": Vector3(10.0, 0.0, -11.5), "scale": Vector3(0.88, 0.95, 0.88), "rot_y": 1.1},
-		{"pos": Vector3(-15.2, 0.0, -10.5), "scale": Vector3(0.85, 0.90, 0.85), "rot_y": -0.4},
+		{"pos": Vector3(14.7, 0.0, -5.8), "scale": Vector3(0.96, 0.85, 0.96), "rot_y": 0.2},
+		{"pos": Vector3(18.2, 0.0, -8.8), "scale": Vector3(1.05, 0.98, 1.05), "rot_y": -0.6},
+		{"pos": Vector3(15.5, 0.0, -9.5), "scale": Vector3(0.77, 0.68, 0.77), "rot_y": 1.1},
+		{"pos": Vector3(-15.2, 0.0, -10.5), "scale": Vector3(0.77, 0.52, 0.77), "rot_y": -0.4},
 	]
 	for pi in range(pine_specs.size()):
 		var ps: Dictionary = pine_specs[pi]
 		var pine_inst: Node3D = ModelLibrary.instantiate_model(GLB_PINE_TREE, false, {}, false, 0.45)
 		if pine_inst != null:
+			# The farther branches pick up more sky haze.
+			var haze := clampf((-float(ps["pos"].z) - 3.0) * 0.115, 0.18, 0.75)
+			for bark in ModelLibrary.collect_materials_by_prefixes(pine_inst, ["Wood_"]):
+				ProceduralMaterials.set_material_emission(bark, Color(0.52, 0.59, 0.73), haze)
+			for spray in ModelLibrary.collect_materials_by_prefixes(pine_inst, ["Pine_"]):
+				if spray is ShaderMaterial:
+					spray.shader = preload("res://shaders/spruce.gdshader")
+					spray.set_shader_parameter("haze", haze)
 			pine_inst.name = "WinterPine_%d" % pi
 			pine_inst.position = ps["pos"]
 			pine_inst.scale = ps["scale"]
@@ -763,8 +836,8 @@ func _build_exterior_backdrop(parent: Node3D) -> void:
 
 	# Gnarled bare winter dead tree silhouettes adding jagged sky texture
 	var tree_specs: Array[Dictionary] = [
-		{"pos": Vector3(16.2, 0.0, -14.8), "scale": Vector3(1.05, 1.10, 1.05), "rot_y": 0.3},
-		{"pos": Vector3(-13.8, 0.0, -6.4), "scale": Vector3(0.88, 0.92, 0.88), "rot_y": 0.8},
+		{"pos": Vector3(20.2, 0.0, -7.2), "scale": Vector3(1.05, 1.10, 1.05), "rot_y": 0.3},
+		{"pos": Vector3(-17.6, 0.0, -6.4), "scale": Vector3(0.79, 0.81, 0.79), "rot_y": 0.8},
 	]
 	for ti in range(tree_specs.size()):
 		var t_info: Dictionary = tree_specs[ti]
@@ -827,6 +900,7 @@ func _build_night_outer_shell_and_roof(parent: Node3D, loc: Dictionary) -> void:
 			night_attic.position = Vector3((x_min + x_max) * 0.5, roof_base_y, 0.0)
 			night_attic.scale = Vector3(roof_w / 19.8, 0.92, 1.0)
 			visual.add_child(night_attic)
+			_detail_attic(night_attic)
 		else:
 			var roof_h: float = 2.55
 			var prism := PrismMesh.new()
@@ -870,29 +944,17 @@ func _build_night_exterior_and_lamps(parent: Node3D, loc: Dictionary) -> void:
 	visual.name = "ExteriorBackdropVisual"
 	parent.add_child(visual)
 
-	_add_box(visual, "ExteriorStreet", Vector3(84.0, 0.4, 44.0), Vector3(0.0, -0.22, -18.0), materials.exterior_ground, false)
+	_add_box(visual, "ExteriorStreet", Vector3(84.0, 0.4, 42.0), Vector3(0.0, -0.22, -19.0), materials.exterior_ground, false)
 	var x_min: float = float(loc["house_x_min"])
 	var x_max: float = float(loc["house_x_max"])
 	var ext_min: float = float(loc.get("exterior_x_min", -11.6))
 	var ext_max: float = float(loc.get("exterior_x_max", 11.6))
-	_add_box(visual, "YardLeft", Vector3(x_min - ext_min + 2.0, 0.28, 4.2), Vector3((ext_min + x_min) * 0.5 - 1.0, -0.14, 0.0), materials.exterior_ground, false)
-	_add_box(visual, "YardRight", Vector3(ext_max - x_max + 2.0, 0.28, 4.2), Vector3((x_max + ext_max) * 0.5 + 1.0, -0.14, 0.0), materials.exterior_ground, false)
+	_add_box(visual, "YardLeft", Vector3(x_min - ext_min + 2.0, 0.28, 4.0), Vector3((ext_min + x_min) * 0.5 - 1.0, -0.14, 0.0), materials.exterior_ground, false)
+	_add_box(visual, "YardRight", Vector3(ext_max - x_max + 2.0, 0.28, 4.0), Vector3((x_max + ext_max) * 0.5 + 1.0, -0.14, 0.0), materials.exterior_ground, false)
 
-	# Distant dark moonlit ruined city silhouettes (.glb)
-	for i in range(6):
-		var rx: float = -22.0 + float(i) * 8.8
-		var rpath: String = GLB_RUIN_TALL if (i % 2 == 0) else GLB_RUIN_MED
-		var r_inst: Node3D = ModelLibrary.instantiate_model(
-			rpath,
-			false,
-			{"Ruin_Dark": Color(0.14, 0.18, 0.22)},
-			false,
-			0.38
-		)
-		if r_inst != null:
-			r_inst.name = "NightRuinModel_%d" % i
-			r_inst.position = Vector3(rx, 0.0, -15.5 - float(i % 2) * 5.0)
-			visual.add_child(r_inst)
+	_build_district(visual, true)
+	_hang_cable(visual, Vector3(-21.6, 7.0, -7.0), Vector3(-13.6, 6.89, -6.2), 0.93)
+	_hang_cable(visual, Vector3(-13.6, 6.2, -6.2), Vector3(-8.6, 5.7, -2.0), 0.86)
 
 	# Flanking skeletal dead trees & utility pole on night street edges
 	var pole_n: Node3D = ModelLibrary.instantiate_model(GLB_UTILITY_POLE, false, {}, false, 0.55)
@@ -926,19 +988,19 @@ func _build_night_exterior_and_lamps(parent: Node3D, loc: Dictionary) -> void:
 		var halo := MeshInstance3D.new()
 		halo.name = "StreetLampHalo_%s" % ext["id"]
 		var hq := QuadMesh.new()
-		hq.size = Vector2(1.45, 1.45)
+		hq.size = Vector2(3.45, 3.45)
 		halo.mesh = hq
-		halo.material_override = materials.make_lamp_halo_material(lamp_col, 0.42)
+		halo.material_override = materials.make_lamp_halo_material(lamp_col, 0.57)
 		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		halo.position = Vector3(lx, 4.56, -1.45)
 		visual.add_child(halo)
 
 		var lamp_light := OmniLight3D.new()
 		lamp_light.name = "StreetLampLight_%s" % ext["id"]
-		lamp_light.position = Vector3(lx, 4.1, -0.45)
+		lamp_light.position = Vector3(lx, 3.3, -0.45)
 		lamp_light.light_color = lamp_col
-		lamp_light.light_energy = 2.25
-		lamp_light.omni_range = 10.8
+		lamp_light.light_energy = 3.65
+		lamp_light.omni_range = 7.2
 		lamp_light.omni_attenuation = 1.25
 		lamp_light.shadow_enabled = false
 		parent.add_child(lamp_light)

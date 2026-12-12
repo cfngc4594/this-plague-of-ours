@@ -110,3 +110,25 @@
 # 4. 重新生成无缝三阶炭笔排线与做旧表面贴图
 python3 tools/generate_textures.py
 ```
+
+## 七、城区远景和室内墙面
+
+下列两张 PNG 使用内置 imagegen 工具独立生成。项目直接引用原图，运行 `tools/generate_textures.py` 不会重绘它们。需要保持画面一致时，保留这两张原图及各自的 Godot 导入设置。以下为两张贴图的最终提示词。
+
+### [冬日城区](../textures/winter_district.png)
+
+`assets/textures/winter_district.png` 作为远景，昼夜明暗与色调由 `shaders/district.gdshader` 控制。
+
+> A panoramic, very wide 2.4:1 landscape background plate for an original survival game, at eye level looking straight across a desolate snow-dusted Eastern European industrial suburb, a faded blue-gray graphite winter illustration with almost photographic detail. A long continuous vista from edge to edge. Top half is a luminous silver overcast sky with smoky streaks, fog diffusing the light. At the lower half a distant receding skyline of old masonry apartment blocks, broken sawtooth roofs, chimneys, cranes, bare winter trees, a few dark slender conifers on the right, a few sagging electrical wires on the left. Patches of rubble, empty rail siding, concrete fence, low abandoned shed roofs and dirty snow on the ground along the very bottom 12%. Atmospheric perspective, soft and pale with a few delicately etched slightly darker silhouettes along the flanks. Melancholy, grounded, painterly matte painting with fine charcoal scumbling and paper texture. Strong horizontal composition with level horizon, distant elevations parallel to the viewer like a theater backdrop. No nearest house, no central subject, no foreground objects, no people, no vehicles, no typography, no border, no UI. Fill entire canvas with art.
+
+### [剥落墙皮](../textures/scarred_plaster.png)
+
+`assets/textures/scarred_plaster.png` 提供墙皮裂缝、裸砖和水渍，室内墙面通过材质变化区分房间。
+
+> A single wide, 2:1 rectangular photograph of a badly weathered, FLAT interior plaster wall surface for a realistic 3D game environmental texture, orthographic front view. Wall fills the entire image from edge to edge. Pale warm grey, heavily distressed, uneven flaking limewash, layers of mottled old paint, original pale gray plaster broken away in a few irregular medium-sized areas to reveal dark reddish umber common bricks and mortar (each brick about 1/18th of the width of the canvas). Fine branching cracks, rough scratches, speckled soot, dripping water stains below ceiling, severe damp salt and dirt around the bottom edge. Old worn out abandoned tenement building. Mostly pale rough chipped plaster, only 15 percent exposed brick distributed in asymmetric patches near corners. Charcoal gritty black and white film quality with subtle muted color. Rich physical tactile detail with strong local contrast and even flat light, diffuse albedo map. No lighting gradients, no shadows, no floor, ceiling, doors, windows, baseboard, furniture, props, cables, text, handwriting, tags, plants, picture frame, UI or borders.
+
+## 八、重新生成环境声、配乐与动作音效
+
+在装有 NumPy 和 SciPy 的 Python 环境中，从项目根目录运行 `python3 tools/generate_audio.py`。脚本使用固定随机种子离线合成 WAV 文件。游戏运行时直接读取音频资源，无需安装 Python 依赖。
+
+`scripts/core/audio_manager.gd` 负责环境声混音和动作音效选取。步行、奔跑、楼梯和爬梯各有四个版本，连续两次使用同一类动作时会切换版本。检查声像时可让角色从庇护所左侧走到右侧，检查风声时可比较修补破洞前后的室内环境声。

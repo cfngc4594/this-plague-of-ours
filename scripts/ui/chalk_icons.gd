@@ -139,6 +139,93 @@ class _ResponsiveChalkPanel extends PanelContainer:
 		ChalkIcons.draw_chalk_card(self, Rect2(Vector2.ZERO, size), border_width)
 
 
+# Fixed-size HUD stocks. Bake fibres, torn edges and dust once, so ticking the
+# clock or hovering a ribbon only resubmits a tinted quad.
+enum Stock { HEADER, INK, BORDER, PRINT }
+const _PAPER_GRAIN: Texture2D = preload("res://assets/textures/paper_grain.png")
+static var _paper_cache: Dictionary[Vector3i, ImageTexture] = {}
+
+
+static func paper_texture(extent: Vector2, stock: Stock, variant: int = 0) -> Texture2D:
+	var w := int(extent.x)
+	var h := int(extent.y)
+	var key := Vector3i(w, h, int(stock) + variant * 4)
+	if _paper_cache.has(key):
+		return _paper_cache[key]
+	var grain := _PAPER_GRAIN.get_image()
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 74291 + key.z * 179 + w
+	var shift := Vector2i(rng.randi_range(0, 255), rng.randi_range(0, 255))
+	var ink := stock == Stock.INK
+	var photo := stock == Stock.PRINT
+	for y in range(h):
+		var vy := mini(y, h - 1 - y)
+		var row := (y + shift.y) % grain.get_height()
+		var tear := 0.0
+		if ink or stock == Stock.HEADER:
+			# A frayed brush tip with longer individual bristles.
+			tear = rng.randf_range(0.0, 5.0) + 2.0 * sin(0.6 * y)
+		for x in range(w):
+			var dx := mini(x, w - 1 - x)
+			if stock == Stock.BORDER and mini(dx, vy) > 7:
+				continue
+			var column := (x + shift.x) % grain.get_width()
+			var fibre := grain.get_pixel(column, row).r - 0.76
+			var grit := rng.randf() - 0.5
+			var edge := minf(float(dx), float(vy))
+			if photo:
+				# A faint silver bloom on the name panel and an abraded emulsion rim.
+				var fog := 0.03 + 0.052 * smoothstep(0.0, 115.0, x)
+				fog *= 1.0 - smoothstep(116.0, 171.0, x)
+				var scuff := (1.0 - smoothstep(0.0, 4.5, edge)) * maxf(0.0, grit + fibre)
+				var dust := 0.38 if grit > 0.498 else 0.0
+				var alpha := clampf(fog + fibre * 0.22 + grit * 0.039 + scuff + dust, 0.0, 0.65)
+				img.set_pixel(x, y, Color(0.89, 0.86, 0.81, alpha))
+				continue
+			edge = minf(edge, w - 1 - x - tear)
+			var rip := fibre * 6.0 + grit * (2.6 if ink else 1.7)
+			var coverage := smoothstep(-0.65, 0.9, edge + rip - 0.4)
+			var wear := 1.0 - smoothstep(0.0, 5.0, edge + rip)
+			var stain := maxf(0.0, -fibre * 2.3 + grit * 0.45)
+			var value := 0.97 + 0.41 * fibre + 0.046 * grit - wear * (0.11 + stain)
+			if ink:
+				value = 0.60 + fibre + grit * 0.08 + wear * stain
+				coverage *= 1.0 - wear * stain * 0.67
+			img.set_pixel(x, y, Color(value, value, value, coverage))
+	# Broken streaks from handling. Keep the long scratches away from faces.
+	for i in range(10 if photo else 27):
+		var x0 := rng.randi_range(0, w - 1)
+		var y0 := rng.randi_range(0, 4)
+		if i % 2 == 0:
+			y0 = h - 1 - y0
+		if photo:
+			x0 = rng.randi_range(1, w - 8) if i < 4 else rng.randi_range(0, 117)
+			y0 = rng.randi_range(0, h - 1)
+		var slope := rng.randf_range(-0.1, 0.1)
+		for j in range(rng.randi_range(4, 42)):
+			var px := x0 + (roundi(j * slope) if photo else j)
+			var py := y0 + (j if photo else roundi(j * slope))
+			if px < 0 or px >= w or py < 0 or py >= h or rng.randf() < 0.35:
+				continue
+			var c := img.get_pixel(px, py)
+			if photo:
+				c = Color(0.93, 0.91, 0.85, rng.randf_range(0.04, 0.21))
+			elif ink:
+				c.a *= rng.randf_range(0.30, 0.80)
+			else:
+				c = c.darkened(rng.randf_range(0.06, 0.36))
+			img.set_pixel(px, py, c)
+	_paper_cache[key] = ImageTexture.create_from_image(img)
+	return _paper_cache[key]
+
+
+static func draw_ink_strip(ci: CanvasItem, extent: Vector2, tint: Color) -> void:
+	var tex := paper_texture(extent, Stock.INK)
+	ci.draw_texture(tex, Vector2(0.5, 2.5), Color(0.02, 0.018, 0.015, 0.4))
+	ci.draw_texture(tex, Vector2.ZERO, Color(tint.r * 1.52, tint.g * 1.52, tint.b * 1.52, tint.a))
+
+
 ## Draws a distressed off-white torn-paper border around a dark slate chalkboard panel (ref_03).
 static func draw_chalk_card(ci: CanvasItem, rect: Rect2, border_w: float = 6.0) -> void:
 	# Drop shadow

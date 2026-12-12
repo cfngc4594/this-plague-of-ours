@@ -25,6 +25,7 @@ const WEAPON_GLB_MAP: Dictionary = {
 var _rig_root: Node3D
 var _rig_adapter: CharacterRigAdapter
 var _use_skeletal_rig: bool = false
+var _travel_pack: MeshInstance3D
 
 # Fallback greybox pivots (used strictly if .glb is missing)
 var _body_pivot: Node3D
@@ -58,6 +59,7 @@ func build(coat_color: Color, accent_color: Color, survivor_id: StringName = &""
 	_silhouette_mats.clear()
 	_weapon_meshes.clear()
 	_night_fill_light = null
+	_travel_pack = null
 	_rig_adapter = null
 	_use_skeletal_rig = false
 
@@ -99,6 +101,11 @@ func build(coat_color: Color, accent_color: Color, survivor_id: StringName = &""
 	}
 	if _rig_adapter.load_character_glb(glb_path, overrides):
 		_use_skeletal_rig = true
+		# The pack shares the character's skeleton and is only worn on outings.
+		# A replacement rig can omit it.
+		_travel_pack = _rig_adapter.find_child("TravelPack", true, false) as MeshInstance3D
+		if _travel_pack != null:
+			_travel_pack.visible = _night_boost_enabled
 		_silhouette_mats = _rig_adapter.collect_tint_materials(["Char_Skin", "Char_Coat", "Char_Accent"])
 		var hand_socket: Node3D = _rig_adapter.get_weapon_socket()
 		if hand_socket != null:
@@ -172,6 +179,8 @@ func set_selected(selected: bool) -> void:
 ## so the player's survivor stays unmistakably readable on dark streets and unlit rooms.
 func set_night_visibility_boost(enabled: bool) -> void:
 	_night_boost_enabled = enabled
+	if _travel_pack != null:
+		_travel_pack.visible = enabled
 	_apply_night_visibility_style()
 
 

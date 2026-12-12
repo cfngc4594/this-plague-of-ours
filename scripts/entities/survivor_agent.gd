@@ -427,7 +427,7 @@ func _emit_footstep_noise(delta: float) -> void:
 	_step_audio_timer += delta
 	if _step_audio_timer >= step_interval:
 		_step_audio_timer = 0.0
-		AudioManager.play_sfx(step_sfx, step_db, 0.09, 0.12)
+		AudioManager.play_sfx(step_sfx, step_db, 0.06, 0.12, global_position)
 
 	if not GameState.is_night_scavenge_active():
 		return

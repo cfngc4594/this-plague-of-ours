@@ -15,6 +15,7 @@ func build_exit(p_id: StringName, p_label: String, exit_x: float, mats: Procedur
 	var glb_inst: Node3D = ModelLibrary.instantiate_model("res://assets/models/props/exit_signpost.glb")
 	if glb_inst != null:
 		glb_inst.name = "ExitSignpostModel"
+		glb_inst.scale.x = -1.0 if exit_x < 0.0 else 1.0
 		_visual_root.add_child(glb_inst)
 	else:
 		var sign_glow := StandardMaterial3D.new()

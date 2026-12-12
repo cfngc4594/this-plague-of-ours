@@ -24,7 +24,7 @@ func setup(p_npc: NightNpcAgent, p_camera: Camera3D) -> void:
 	name = "NpcBubble_%s" % String(npc.npc_id)
 	custom_minimum_size = Vector2(BASE_W, BASE_H)
 	size = Vector2(BASE_W, BASE_H)
-	pivot_offset = Vector2(BASE_W * 0.5, BASE_H * 0.5)
+	pivot_offset = Vector2(BASE_W * 0.5, BASE_H * 0.65)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
@@ -98,10 +98,22 @@ func _process(delta: float) -> void:
 	_pulse_phase += delta * 5.2
 	var target_h: float = 1.0 if (_is_hovered and not GameState.is_modal_open()) else 0.0
 	_hover_anim = lerpf(_hover_anim, target_h, clampf(delta * 14.0, 0.0, 1.0))
+	var comp: float = _get_viewport_scale_compensation()
+	scale = Vector2(comp, comp)
 
 	if _is_hovered and not GameState.is_modal_open():
 		npc_hover_changed.emit(npc, true, Vector2(sp.x, position.y + 8.0))
 	queue_redraw()
+
+
+func _get_viewport_scale_compensation() -> float:
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return 1.0
+	var vp_w: float = maxf(vp.get_visible_rect().size.x, 1.0)
+	var win_w: float = float(DisplayServer.window_get_size().x) / maxf(DisplayServer.screen_get_scale(), 1.0)
+	var px_per_unit: float = win_w / vp_w
+	return clampf(1.0 / maxf(px_per_unit, 0.35), 1.0, 2.2)
 
 
 func _draw() -> void:

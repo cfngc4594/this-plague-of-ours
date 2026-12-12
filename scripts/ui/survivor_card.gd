@@ -316,31 +316,12 @@ func _draw() -> void:
 	var full := Rect2(Vector2.ZERO, size)
 	var inner := full.grow(-BORDER_PAD)
 
-	# Heavy dark card drop shadow
-	draw_rect(Rect2(Vector2(3.0, 5.0), size), Color(0.0, 0.0, 0.0, 0.72))
-
-	# Weathered distressed off-white Polaroid paper border (ref_01 & ref_02 ragged edge feel!)
-	var paper_col: Color = Color(0.91, 0.90, 0.86, 1.0) if is_selected else Color(0.58, 0.58, 0.56, 0.94)
+	var paper := ChalkIcons.paper_texture(size, ChalkIcons.Stock.BORDER, portrait_style)
+	var tint_paper := Color(0.995, 0.984, 0.955) if is_selected else Color(0.70, 0.69, 0.66, 0.96)
 	if _is_hovered and not is_selected:
-		paper_col = Color(0.78, 0.77, 0.74, 0.98)
-	var paper_poly := PackedVector2Array([
-		Vector2(0.0, 1.0),
-		Vector2(size.x * 0.32, 0.0),
-		Vector2(size.x * 0.68, 1.2),
-		Vector2(size.x, 0.0),
-		Vector2(size.x - 0.8, size.y * 0.54),
-		Vector2(size.x, size.y - 0.6),
-		Vector2(size.x * 0.62, size.y),
-		Vector2(size.x * 0.24, size.y - 1.2),
-		Vector2(0.4, size.y),
-		Vector2(0.0, size.y * 0.45),
-	])
-	draw_colored_polygon(paper_poly, paper_col)
-
-	# Subtle torn-paper grime notches on outer white margin
-	draw_rect(Rect2(Vector2(12.0, 0.0), Vector2(46.0, 1.8)), Color(0.18, 0.18, 0.18, 0.38), true)
-	draw_rect(Rect2(Vector2(22.0, size.y - 2.8), Vector2(44.0, 2.8)), Color(0.26, 0.25, 0.24, 0.24), true)
-	draw_rect(Rect2(Vector2(size.x - 62.0, 0.0), Vector2(30.0, 2.5)), Color(0.24, 0.23, 0.23, 0.26), true)
+		tint_paper = Color(0.88, 0.86, 0.82)
+	draw_rect(Rect2(Vector2(3.0, 5.0), size), Color(0.0, 0.0, 0.0, 0.72))
+	draw_texture(paper, Vector2.ZERO, tint_paper)
 
 	# Inner dark B&W photographic backdrop + charcoal portrait texture (ref_01 / ref_02)
 	draw_rect(inner, Color(0.075, 0.08, 0.09, 1.0), true)
@@ -355,25 +336,20 @@ func _draw() -> void:
 		var src_h: float = minf(tex_sz.y, src_w / maxf(dst_aspect, 0.1))
 		var src_rect := Rect2(Vector2(0.0, 0.0), Vector2(src_w, src_h))
 		draw_texture_rect_region(_portrait_tex, portrait_bg, src_rect, tint)
-		# Smooth dark left gradient feather so white name & warning tags stay razor legible with zero hard edge
-		for i in range(14):
-			var t: float = float(i) / 13.0
-			var gx: float = inner.position.x + 92.0 + t * 44.0
-			var a: float = pow(1.0 - t, 1.65) * 0.96
-			draw_rect(Rect2(Vector2(gx, inner.position.y), Vector2(4.2, inner.size.y)), Color(0.075, 0.08, 0.09, a), true)
 	else:
 		draw_rect(portrait_bg, Color(0.26, 0.265, 0.27, 1.0), true)
-		for i in range(8):
-			var t: float = float(i) / 7.0
-			var gx: float = inner.position.x + 78.0 + t * 46.0
-			draw_rect(Rect2(Vector2(gx, inner.position.y), Vector2(6.5, inner.size.y)), Color(0.075, 0.08, 0.09, (1.0 - t) * 0.88), true)
 		_draw_monochrome_portrait(portrait_bg)
 
-	# Subtle photographic aging scratches
-	var scratch_col := Color(0.04, 0.04, 0.05, 0.16)
-	for s in range(5):
-		var sx: float = inner.position.x + 118.0 + float(s) * 22.0
-		draw_line(Vector2(sx, inner.position.y + 4.0), Vector2(sx - 12.0, inner.end.y - 4.0), scratch_col, 1.0, true)
+	# A continuous feather blends the photograph into the dark name panel.
+	var start := portrait_bg.position
+	var down := Vector2(0.0, inner.size.y)
+	var across := Vector2(47.0, 0.0)
+	var shade := Color(0.075, 0.08, 0.09)
+	var clear := Color(shade, 0.0)
+	draw_polygon(PackedVector2Array([start, start + across, start + across + down, start + down]),
+			PackedColorArray([shade, clear, clear, shade]))
+	var emulsion := ChalkIcons.paper_texture(inner.size, ChalkIcons.Stock.PRINT, portrait_style)
+	draw_texture(emulsion, inner.position)
 
 	if is_selected:
 		draw_rect(Rect2(inner.position, Vector2(3.0, inner.size.y)), Color(0.95, 0.94, 0.90, 0.95), true)

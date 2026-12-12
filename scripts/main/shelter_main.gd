@@ -123,103 +123,23 @@ func _sync_daytime_weather_visuals() -> void:
 		weather_atmosphere.set_cold_wave_active(is_cold)
 
 
-## Switches sky, ambient, fog, and directional light cleanly between Day Overcast, Freezing Cold Wave, & Cold Dark Night.
+## The skyline is a world-space matte. Keep ambient and direct light independent
+## of camera distance so zooming out cannot fill rooms or black cuts with fog.
 func _apply_lighting_preset(is_night: bool, is_cold_wave: bool = false) -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-
-	var sky_mat := ProceduralSkyMaterial.new()
-	if is_night:
-		# Cold moonlit slate-teal night sky (ref_04 / ref_05): gloomy yet clearly legible outdoors!
-		sky_mat.sky_top_color = Color(0.08, 0.12, 0.16)
-		sky_mat.sky_horizon_color = Color(0.20, 0.27, 0.33)
-		sky_mat.sky_curve = 0.22
-		sky_mat.ground_bottom_color = Color(0.05, 0.07, 0.09)
-		sky_mat.ground_horizon_color = Color(0.14, 0.19, 0.24)
-		sky_mat.sun_angle_max = 8.0
-
-		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color(0.30, 0.38, 0.45)
-		env.ambient_light_energy = 0.50
-
-		env.fog_enabled = true
-		env.fog_mode = Environment.FOG_MODE_DEPTH
-		env.fog_light_color = Color(0.17, 0.23, 0.29)
-		env.fog_light_energy = 0.80
-		env.fog_depth_begin = 15.0
-		env.fog_depth_end = 54.0
-		env.fog_depth_curve = 1.2
-
-		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-		env.tonemap_exposure = 1.12
-
-		_dir_light.light_color = Color(0.66, 0.80, 0.90)
-		_dir_light.light_energy = 0.44
-		_dir_light.rotation_degrees = Vector3(-28.0, 16.0, 0.0)
-	else:
-		if is_cold_wave:
-			# Crisp bright wintry misty blizzard sky (ref_01 snowstorm!) with stark interior chiaroscuro
-			sky_mat.sky_top_color = Color(0.36, 0.43, 0.52)
-			sky_mat.sky_horizon_color = Color(0.80, 0.85, 0.90)
-			sky_mat.sky_curve = 0.22
-			sky_mat.ground_bottom_color = Color(0.42, 0.48, 0.54)
-			sky_mat.ground_horizon_color = Color(0.74, 0.80, 0.86)
-			sky_mat.sun_angle_max = 10.0
-
-			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			env.ambient_light_color = Color(0.32, 0.38, 0.46)
-			env.ambient_light_energy = 0.34
-
-			env.fog_enabled = true
-			env.fog_mode = Environment.FOG_MODE_DEPTH
-			env.fog_light_color = Color(0.72, 0.78, 0.84)
-			env.fog_light_energy = 0.95
-			# Keep fog strictly BEHIND the cutaway house (camera Z=26.2 -> back wall at ~28.6m)
-			# so interior blacks stay deep & razor crisp while distant pines/ruins melt into winter mist!
-			env.fog_depth_begin = 30.0
-			env.fog_depth_end = 60.0
-			env.fog_depth_curve = 1.05
-
-			env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-			env.tonemap_exposure = 1.12
-
-			_dir_light.light_color = Color(0.76, 0.86, 0.98)
-			_dir_light.light_energy = 0.34
-			_dir_light.rotation_degrees = Vector3(-26.0, -18.0, 0.0)
-		else:
-			# Bright cold overcast wartime sky (ref_01!) so dark cutaway house, pine trees & utility pole pop crisply
-			sky_mat.sky_top_color = Color(0.34, 0.40, 0.47)
-			sky_mat.sky_horizon_color = Color(0.76, 0.80, 0.85)
-			sky_mat.sky_curve = 0.22
-			sky_mat.ground_bottom_color = Color(0.30, 0.35, 0.40)
-			sky_mat.ground_horizon_color = Color(0.66, 0.71, 0.76)
-			sky_mat.sun_angle_max = 10.0
-
-			# Balanced moody ambient light inside rooms -> dramatic ref_01 / ref_02 lamp pools with crisp readable furniture!
-			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			env.ambient_light_color = Color(0.30, 0.35, 0.42)
-			env.ambient_light_energy = 0.34
-
-			env.fog_enabled = true
-			env.fog_mode = Environment.FOG_MODE_DEPTH
-			env.fog_light_color = Color(0.66, 0.72, 0.78)
-			env.fog_light_energy = 0.92
-			# Keep fog strictly BEHIND the cutaway house (camera Z=26.2 -> back wall at ~28.6m)
-			# so interior shadows & black cutaway frame stay razor deep while exterior skyline fades into mist!
-			env.fog_depth_begin = 30.0
-			env.fog_depth_end = 62.0
-			env.fog_depth_curve = 1.05
-
-			env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-			env.tonemap_exposure = 1.12
-
-			_dir_light.light_color = Color(0.76, 0.83, 0.92)
-			_dir_light.light_energy = 0.34
-			_dir_light.rotation_degrees = Vector3(-26.0, -18.0, 0.0)
-
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
-	env.sky = sky
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.06, 0.10, 0.11) if is_night else Color(0.50, 0.57, 0.68)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.29, 0.40, 0.38) if is_night else Color(0.43, 0.47, 0.58)
+	env.ambient_light_energy = 0.40 if is_night else 0.50
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.05
+	_dir_light.light_color = Color(0.58, 0.81, 0.74) if is_night else Color(0.81, 0.85, 0.96)
+	_dir_light.light_energy = 0.21 if is_night else 0.31
+	_dir_light.rotation_degrees = Vector3(-34.0, -24.0, 0.0)
+	if is_cold_wave:
+		env.ambient_light_color = Color(0.41, 0.54, 0.71)
+		_dir_light.light_color = Color(0.70, 0.87, 1.0)
 	_world_env.environment = env
 
 
@@ -656,7 +576,7 @@ func complete_night_evacuation(
 			ShelterConstants.WORLD_MIN_Y,
 			ShelterConstants.WORLD_MAX_Y,
 			ShelterConstants.CAMERA_DEFAULT_Z,
-			Vector3(0.0, 3.25, ShelterConstants.CAMERA_DEFAULT_Z),
+			Vector3(0.0, 3.85, ShelterConstants.CAMERA_DEFAULT_Z),
 			true
 		)
 
@@ -734,7 +654,7 @@ func complete_night_after_scavenger_death(
 			ShelterConstants.WORLD_MIN_Y,
 			ShelterConstants.WORLD_MAX_Y,
 			ShelterConstants.CAMERA_DEFAULT_Z,
-			Vector3(0.0, 3.25, ShelterConstants.CAMERA_DEFAULT_Z),
+			Vector3(0.0, 3.85, ShelterConstants.CAMERA_DEFAULT_Z),
 			true
 		)
 
@@ -783,7 +703,7 @@ func rebuild_world_from_run_state(new_state: RunState) -> void:
 			ShelterConstants.WORLD_MIN_Y,
 			ShelterConstants.WORLD_MAX_Y,
 			ShelterConstants.CAMERA_DEFAULT_Z,
-			Vector3(0.0, 3.25, ShelterConstants.CAMERA_DEFAULT_Z),
+			Vector3(0.0, 3.85, ShelterConstants.CAMERA_DEFAULT_Z),
 			true
 		)
 

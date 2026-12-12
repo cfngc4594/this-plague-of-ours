@@ -64,9 +64,15 @@ const MUSIC_IDS: Array[StringName] = [
 ]
 
 const SFX_POOL_SIZE: int = 12
+const FOOTSTEP_POOL_SIZE: int = 6
+# The first take keeps its original ID. Additional files use _2, _3, etc.
+const SFX_TAKES: Dictionary = {
+	&"step_walk": 4, &"step_run": 4, &"step_stair": 4, &"step_ladder": 4,
+	&"build_hammer": 3, &"rubble_hand": 3, &"cabinet_search": 3, &"ui_paper": 3,
+}
 const AMBIENCE_BASE_DB: float = -4.5
 const FIRE_BASE_DB: float = -10.5
-const MUSIC_BASE_DB: float = -8.5
+const MUSIC_BASE_DB: float = -6.0
 
 var bus_volumes: Dictionary = {
 	&"Master": 0.85,
@@ -84,12 +90,18 @@ var _stream_cache: Dictionary = {} # String("cat/id") -> AudioStream
 var _sfx_players: Array[AudioStreamPlayer] = []
 var _sfx_next_idx: int = 0
 var _sfx_last_played_msec: Dictionary = {} # StringName -> int
+var _sfx_last_take: Dictionary = {}
+var _audio_rng := RandomNumberGenerator.new()
+var _footstep_players: Array[AudioStreamPlayer2D] = []
+var _footstep_next_idx: int = 0
 
 var _amb_players: Array[AudioStreamPlayer] = []
 var _amb_active_idx: int = 0
 var _amb_weights: Array[float] = [0.0, 0.0]
 var _amb_target_weights: Array[float] = [0.0, 0.0]
 var _amb_fade_rate: float = 0.65
+var _wind_trim_db: float = 0.0
+var _wind_target_db: float = 0.0
 
 var _fire_player: AudioStreamPlayer
 var _fire_weight: float = 0.0
@@ -135,6 +147,10 @@ func _exit_tree() -> void:
 
 
 func stop_all_audio() -> void:
+	for step in _footstep_players:
+		if is_instance_valid(step):
+			step.stop()
+			step.stream = null
 	for p in _sfx_players:
 		if is_instance_valid(p):
 			p.stop()
@@ -163,6 +179,14 @@ func _ensure_audio_buses() -> void:
 
 
 func _build_player_pools() -> void:
+	for i in range(FOOTSTEP_POOL_SIZE):
+		var step := AudioStreamPlayer2D.new()
+		step.name = "FootstepPlayer_%d" % i
+		step.bus = String(BUS_SFX)
+		step.attenuation = 2.0
+		add_child(step)
+		_footstep_players.append(step)
+
 	for i in range(SFX_POOL_SIZE):
 		var p := AudioStreamPlayer.new()
 		p.name = "SfxPlayer_%d" % i
@@ -321,6 +345,10 @@ func preload_catalog() -> Array[String]:
 	for sid in SFX_IDS:
 		if _load_stream("sfx", sid) == null:
 			missing.append("sfx/" + String(sid))
+		for take in range(2, int(SFX_TAKES.get(sid, 1)) + 1):
+			var variant_id := StringName("%s_%d" % [sid, take])
+			if _load_stream("sfx", variant_id) == null:
+				missing.append("sfx/" + String(variant_id))
 	for aid in AMBIENCE_IDS:
 		if _load_looping_stream("ambience", aid) == null:
 			missing.append("ambience/" + String(aid))
@@ -430,7 +458,8 @@ func play_sfx(
 	sfx_id: StringName,
 	volume_db: float = 0.0,
 	pitch_jitter: float = 0.06,
-	min_interval_sec: float = 0.0
+	min_interval_sec: float = 0.0,
+	world_position: Vector3 = Vector3.INF
 ) -> bool:
 	var stream: AudioStream = _load_stream("sfx", sfx_id)
 	if stream == null:
@@ -443,18 +472,51 @@ func play_sfx(
 			return false
 		_sfx_last_played_msec[sfx_id] = now_ms
 
+	# Draw from every take except the previous one without touching gameplay RNG.
+	var count: int = int(SFX_TAKES.get(sfx_id, 1))
+	if count > 1:
+		var last: int = int(_sfx_last_take.get(sfx_id, 0))
+		var take: int = _audio_rng.randi_range(1, count if last == 0 else count - 1)
+		if last > 0 and take >= last:
+			take += 1
+		_sfx_last_take[sfx_id] = take
+		if take > 1:
+			var variant := _load_stream("sfx", StringName("%s_%d" % [sfx_id, take]))
+			if variant != null:
+				stream = variant
+
+	var pitch: float = 1.0
+	if pitch_jitter > 0.001:
+		pitch = clampf(1.0 + _audio_rng.randf_range(-pitch_jitter, pitch_jitter), 0.65, 1.45)
+	if world_position.is_finite() and get_viewport().get_camera_3d() != null:
+		_play_footstep(stream, volume_db, pitch, world_position)
+		return true
+
 	var player: AudioStreamPlayer = _acquire_sfx_player()
 	if player == null:
 		return false
 	player.stream = stream
 	player.volume_db = volume_db
-	if pitch_jitter > 0.001:
-		player.pitch_scale = clampf(1.0 + randf_range(-pitch_jitter, pitch_jitter), 0.65, 1.45)
-	else:
-		player.pitch_scale = 1.0
+	player.pitch_scale = pitch
 	if _can_output_audio():
 		player.play()
 	return true
+
+
+func _play_footstep(stream: AudioStream, volume_db: float, pitch: float, at: Vector3) -> void:
+	# Project onto the screen so zoom never attenuates the whole house. The NPC
+	# already supplies its own distance falloff, so only apply gentle stereo pan.
+	var size := get_viewport().get_visible_rect().size
+	var x := get_viewport().get_camera_3d().unproject_position(at).x
+	var step := _footstep_players[_footstep_next_idx]
+	_footstep_next_idx = (_footstep_next_idx + 1) % _footstep_players.size()
+	step.position = Vector2(clampf(x, size.x * 0.15, size.x * 0.85), size.y * 0.5)
+	step.max_distance = maxf(size.x * 3.0, 1.0)
+	step.volume_db = volume_db
+	step.pitch_scale = pitch
+	step.stream = stream
+	if _can_output_audio():
+		step.play()
 
 
 func _acquire_sfx_player() -> AudioStreamPlayer:
@@ -558,6 +620,7 @@ func _process(delta: float) -> void:
 	var can_play: bool = _can_output_audio()
 
 	# 1. Crossfade primary ambience players
+	_wind_trim_db = move_toward(_wind_trim_db, _wind_target_db, delta * 2.5)
 	for i in range(_amb_players.size()):
 		var cur: float = _amb_weights[i]
 		var tgt: float = _amb_target_weights[i]
@@ -571,7 +634,7 @@ func _process(delta: float) -> void:
 			if tgt <= 0.001 and p.playing:
 				p.stop()
 		else:
-			p.volume_db = AMBIENCE_BASE_DB + linear_to_db(eff)
+			p.volume_db = AMBIENCE_BASE_DB + _wind_trim_db + linear_to_db(eff)
 			if can_play and p.stream != null and not p.playing:
 				p.play()
 
@@ -611,6 +674,7 @@ func _process(delta: float) -> void:
 # ---- Automatic Reactive GameState Synchronization ----
 
 func sync_environment_from_game_state() -> void:
+	_wind_target_db = 0.0
 	var gs: Node = get_node_or_null("/root/GameState")
 	if gs == null or gs.run_state == null:
 		set_ambience(&"amb_day_overcast", 1.2)
@@ -633,6 +697,7 @@ func sync_environment_from_game_state() -> void:
 		set_fire_ambience_active(false)
 		return
 
+	_wind_target_db = -2.5 * rs.get_patched_breach_count()
 	var target_amb: StringName = &"amb_cold_wave" if rs.is_cold_wave_day() else &"amb_day_overcast"
 	set_ambience(target_amb, 1.8)
 	set_music(&"bgm_day_shelter", 2.2)
@@ -668,6 +733,7 @@ func _on_facility_built(_slot_id: StringName, _facility_type: StringName) -> voi
 
 func _on_breach_patched(_breach_id: StringName) -> void:
 	play_sfx(&"build_hammer", -1.0, 0.05, 0.15)
+	sync_environment_from_game_state()
 
 
 func _on_door_state_changed(_door_id: StringName, is_open: bool) -> void:

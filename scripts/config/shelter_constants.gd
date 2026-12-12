@@ -32,7 +32,7 @@ const DOUBLE_CLICK_MAX_DIST_PX: float = 22.0
 
 ## Camera defaults (This War of Mine low-FOV side-view feel matching ref_01 framing)
 const CAMERA_FOV: float = 32.0
-const CAMERA_DEFAULT_Z: float = 26.2
+const CAMERA_DEFAULT_Z: float = 28.3
 const CAMERA_MIN_Z: float = 10.5
 const CAMERA_MAX_Z: float = 31.5
 const CAMERA_CLOSE_Z: float = 14.8

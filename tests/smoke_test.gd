@@ -75,6 +75,11 @@ func _run_all_tests() -> void:
 	_assert(main.shelter_builder != null and main.nav_graph != null, "ShelterBuilder and NavGraph initialized")
 	_assert(main.shelter_camera != null and is_equal_approx(main.shelter_camera.fov, ShelterConstants.CAMERA_FOV), "ShelterCamera active with low FOV (32 deg)")
 	_assert(GameState.get_all_survivors().size() == 2, "Exactly 2 survivors spawned and registered")
+	var rain := main.weather_atmosphere.find_child("NightRain", true, false) as CPUParticles3D
+	_assert(rain != null and not rain.emitting and not rain.visible, "Rain is off in the daytime shelter")
+	var day_pack := GameState.get_selected_survivor().find_child("TravelPack", true, false) as MeshInstance3D
+	_assert(day_pack != null and not day_pack.visible, "The survivor leaves their pack at home during the day")
+	_assert(main.shelter_builder.find_child("WinterDistrict", true, false) != null, "City backdrop loaded behind the shelter")
 	_assert(GameState.get_all_interactables().size() == 13, "All 13 initial interactables registered (3 doors + 3 rubble + 3 cabinets + 1 workshop + 1 front door + 2 wall breaches)")
 	_assert(GameState.get_interactable(ShelterLayoutConfig.FRONT_DOOR_ID) is FrontDoorVisitor, "FrontDoorVisitor interactable spawned at shelter entrance")
 	_assert(GameState.get_interactable(&"breach_g_east") is WallBreach and GameState.get_interactable(&"breach_u_west") is WallBreach, "Both exterior WallBreach interactables spawned on Floor 0 and Floor 1")
@@ -533,6 +538,9 @@ func _run_all_tests() -> void:
 	)
 	await get_tree().process_frame
 	_assert(entered_night and GameState.is_night_scavenge_active(), "Switched cleanly from Daytime Shelter into 3D Night Scavenging (Abandoned House)")
+	_assert(rain != null and rain.visible and rain.emitting, "Rain starts outside the night location")
+	var night_pack := GameState.get_selected_survivor().find_child("TravelPack", true, false) as MeshInstance3D
+	_assert(night_pack != null and night_pack.visible, "The scavenger wears a pack at night")
 	_assert(GameState.get_all_survivors().size() == 1 and GameState.selected_survivor_id == &"pavle", "Night scene spawns strictly the single chosen scavenger (Pavle)")
 	_assert(GameState.night_minutes >= ShelterConstants.NIGHT_START_MINUTES and GameState.night_minutes < ShelterConstants.NIGHT_START_MINUTES + 2.0, "Night clock starts at 09:00 pm (%.1f min)" % GameState.night_minutes)
 
@@ -1383,6 +1391,8 @@ func _run_all_tests() -> void:
 
 	var missing_audio: Array[String] = AudioManager.preload_catalog()
 	var expected_total_audio: int = AudioManager.SFX_IDS.size() + AudioManager.AMBIENCE_IDS.size() + AudioManager.MUSIC_IDS.size()
+	for takes in AudioManager.SFX_TAKES.values():
+		expected_total_audio += int(takes) - 1
 	_assert(missing_audio.is_empty() and AudioManager.get_loaded_asset_count() >= expected_total_audio, "All %d pre-generated audio assets (SFX/Ambience/Music) loaded with zero missing files" % expected_total_audio)
 
 	# Verify looping streams are configured for seamless forward looping
@@ -1505,6 +1515,9 @@ func _run_all_tests() -> void:
 		"res://assets/models/architecture/exterior_pine_tree.glb",
 		"res://assets/models/architecture/exterior_yard_fence.glb",
 		"res://assets/models/architecture/exterior_streetlamp.glb",
+		ShelterBuilder.GLB_FRAGMENT, ShelterBuilder.GLB_ATTIC_REPAIRS,
+		ShelterBuilder.GLB_LINE, ShelterBuilder.GLB_NOTICES, ShelterBuilder.GLB_PANTRY,
+		ShelterBuilder.GLB_WALL, ShelterBuilder.GLB_TOWN, ShelterBuilder.GLB_PORTRAIT,
 	]
 	var prop_glbs_ok: bool = true
 	var max_prop_tris: int = 0

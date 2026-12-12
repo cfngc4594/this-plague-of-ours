@@ -556,7 +556,7 @@ func _emit_npc_footstep(delta: float, chasing: bool) -> void:
 				elif current_edge_type == NavGraph.EdgeType.LADDER:
 					sfx_id = &"step_ladder"
 				var atten_db: float = lerpf(-8.5, -20.0, clampf(dist / 11.5, 0.0, 1.0))
-				AudioManager.play_sfx(sfx_id, atten_db, 0.08, 0.16)
+				AudioManager.play_sfx(sfx_id, atten_db, 0.06, 0.16, global_position)
 
 
 func _plot_path_to(target_pos: Vector3) -> bool:

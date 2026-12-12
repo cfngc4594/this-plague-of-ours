@@ -89,7 +89,7 @@ func _process(delta: float) -> void:
 
 	var target_hover: float = 1.0 if (_is_hovered and interactable.can_interact() and not GameState.is_modal_open()) else 0.0
 	_hover_anim = lerpf(_hover_anim, target_hover, clampf(delta * 14.0, 0.0, 1.0))
-	var s: float = lerpf(1.0, 1.13, _hover_anim)
+	var s: float = lerpf(1.0, 1.13, _hover_anim) * _get_viewport_scale_compensation()
 	scale = Vector2(s, s)
 
 	if _is_hovered and not GameState.is_modal_open():
@@ -98,18 +98,32 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func _get_viewport_scale_compensation() -> float:
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return 1.0
+	var vp_w: float = maxf(vp.get_visible_rect().size.x, 1.0)
+	var win_w: float = float(DisplayServer.window_get_size().x) / maxf(DisplayServer.screen_get_scale(), 1.0)
+	var px_per_unit: float = win_w / vp_w
+	return clampf(1.0 / maxf(px_per_unit, 0.35), 1.0, 2.2)
+
+
 func _draw() -> void:
 	if not is_instance_valid(interactable):
 		return
 
 	var c: Vector2 = size * 0.5
+	# Preserve the compensated pointer target on small screens while limiting
+	# how much of the room the painted circle can cover at overview zoom.
+	var mark_scale := minf(1.0, 1.0 / maxf(scale.x, 0.1)) * lerpf(0.90, 1.12, _hover_anim)
+	draw_set_transform(c * (1.0 - mark_scale), 0.0, Vector2.ONE * mark_scale)
 	var r: float = CIRCLE_RADIUS
 	var usable: bool = interactable.can_interact()
 	var working: bool = interactable.is_working()
 	var progress: float = interactable.work_progress
 
 	# Soft drop shadow + subtle outer photographic ring (ref_01 / ref_02 sleek bubble feel)
-	draw_circle(c + Vector2(0.0, 1.8), r + 2.8, Color(0.0, 0.0, 0.0, 0.45))
+	draw_circle(c + Vector2(0.0, 1.8), r + 2.8, Color(0.0, 0.0, 0.0, 0.34))
 
 	# Dark translucent backing
 	var bg_col: Color = Color(0.14, 0.145, 0.16, 0.88) if _is_hovered else Color(0.05, 0.055, 0.065, 0.72)
@@ -119,14 +133,14 @@ func _draw() -> void:
 
 	# Outer crisp white ring (or pulsing burnt-orange accent when visitor knocks / water ready!)
 	var urgent: bool = interactable.has_urgent_alert()
-	var ring_col: Color = ShelterConstants.COLOR_RING_WHITE
+	var ring_col := Color(0.84, 0.82, 0.78, 0.69)
 	if not usable:
 		ring_col = Color(0.55, 0.55, 0.55, 0.45)
 	elif urgent:
 		ring_col = ShelterConstants.COLOR_ACCENT_ORANGE
 	elif _is_hovered:
 		ring_col = Color(1.0, 0.98, 0.92, 1.0)
-	var ring_w: float = 2.2 if (urgent or _is_hovered) else 1.55
+	var ring_w: float = 2.2 if (urgent or _is_hovered) else 1.3
 	draw_arc(c, r, 0.0, TAU, 40, ring_col, ring_w, true)
 	draw_arc(c, r + 2.4, 0.0, TAU, 40, Color(ring_col.r, ring_col.g, ring_col.b, 0.22), 0.9, true)
 
