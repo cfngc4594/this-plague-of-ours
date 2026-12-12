@@ -30,5 +30,7 @@ check_godot "编辑器预览" "Editor previews: [1-9][0-9]* scenes, [1-9][0-9]* 
   --editor --quit-after 900 res://tests/editor_preview_test.tscn -- --check-previews
 check_godot "冒烟测试" "Smoke Test Summary: [1-9][0-9]* passed, 0 failed" \
   --quit-after 1200 res://tests/smoke_test.tscn
+check_godot "镜头输入" "Camera input: [1-9][0-9]* passed, 0 failed" \
+  --fixed-fps 60 --quit-after 240 res://tests/camera_input_test.tscn
 check_godot "场景生命周期及换区压力测试" "Scene lifecycle: [1-9][0-9]* passed, 0 failed" \
   --quit-after 1800 res://tests/scene_lifecycle_test.tscn -- --stress

@@ -3,7 +3,7 @@ extends Camera3D
 
 ## Side-view low-FOV perspective camera modeled 1:1 on This War of Mine.
 ## Strictly decouples ZOOM from FOLLOW:
-## - Zoom is controlled ONLY by mouse wheel, =/- keys, or the Z overview/closeup toggle.
+## - Zoom uses the mouse wheel, trackpad, =/- keys or the Z overview/closeup toggle.
 ##   Following or centering on a survivor NEVER forcibly alters or locks zoom distance.
 ## - Follow tracks the target survivor smoothly while allowing floor/bubble commands to execute
 ##   without dropping follow.
@@ -16,6 +16,10 @@ signal floor_clicked(screen_pos: Vector2, is_double_click: bool)
 signal right_clicked(screen_pos: Vector2)
 signal focus_state_changed(focused_node: Node3D)
 
+const WHEEL_Z_STEP := 1.85
+
+var _last_pinch := 1.0
+var _last_scroll := Vector2.ZERO
 var _day_center: Vector3
 var _target_pos := Vector3(0.0, 3.85, ShelterConstants.CAMERA_DEFAULT_Z)
 var _is_left_down: bool = false
@@ -79,6 +83,8 @@ func frame_exploration(bounds: Dictionary, scavenger: Node3D) -> void:
 
 func reset_area_input() -> void:
 	clear_focus()
+	_last_pinch = 1.0
+	_last_scroll = Vector2.ZERO
 	_is_left_down = false
 	_is_left_dragging = false
 	_is_right_down = false
@@ -259,9 +265,18 @@ func _unhandled_input(event: InputEvent) -> void:
 					_last_drag_pos = mb.position
 					clear_focus()
 				MOUSE_BUTTON_WHEEL_UP:
-					_zoom_by(-1.85)
+					_zoom_by(-WHEEL_Z_STEP)
 				MOUSE_BUTTON_WHEEL_DOWN:
-					_zoom_by(1.85)
+					_zoom_by(WHEEL_Z_STEP)
+	elif event is InputEventMagnifyGesture:
+		# Perspective scale on the play plane is inversely proportional to Z.
+		if event.factor > 0.0 and event.factor != _last_pinch:
+			_last_pinch = event.factor
+			set_zoom_z(_target_pos.z / event.factor)
+	elif event is InputEventPanGesture:
+		if absf(event.delta.y) > absf(event.delta.x) and event.delta != _last_scroll:
+			_last_scroll = event.delta
+			_zoom_by(event.delta.y * WHEEL_Z_STEP)
 
 
 func _handle_left_click_release(screen_pos: Vector2) -> void:
@@ -277,8 +292,7 @@ func _handle_left_click_release(screen_pos: Vector2) -> void:
 
 
 func _zoom_by(delta_z: float) -> void:
-	_target_pos.z = clampf(_target_pos.z + delta_z, ShelterConstants.CAMERA_MIN_Z, ShelterConstants.CAMERA_MAX_Z)
-	_clamp_target()
+	set_zoom_z(_target_pos.z + delta_z)
 
 
 func _apply_screen_pan(delta_px: Vector2) -> void:
@@ -292,6 +306,10 @@ func _apply_screen_pan(delta_px: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
+	# Godot 4.7 can dispatch identical gestures twice (four times embedded).
+	# Coalesce repeats only within this frame, never across continuous scrolling.
+	_last_pinch = 1.0
+	_last_scroll = Vector2.ZERO
 	if not GameState.is_modal_open():
 		# WASD & Arrow keys smooth panning (exits follow naturally)
 		var pan_dir := Vector2.ZERO

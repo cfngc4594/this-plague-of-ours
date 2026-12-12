@@ -81,7 +81,11 @@ ShelterMain                       scenes/main.tscn
     → 清晨状态与报告 → SaveManager → JSON
 ```
 
-[PlayerCommands](../scripts/flow/player_commands.gd) 处理地面移动、气泡操作、制作、撤离和快捷键。`ShelterCamera` 保留鼠标和触摸手势、投影、平移、缩放及跟随。`ShelterMain._unhandled_key_input` 将 UI 尚未消费的按键交给命令脚本。
+[PlayerCommands](../scripts/flow/player_commands.gd) 处理地面移动、气泡操作、制作、撤离和快捷键。`ShelterMain._unhandled_key_input` 将 UI 尚未消费的按键交给命令脚本。
+
+[ShelterCamera](../scripts/camera/shelter_camera.gd) 负责投影、平移、缩放及跟随。将指针放在运行中的游戏画面上，使用滚轮、触控板双指张开或合拢、双指纵向滚动，或按住 `=` / `-` 连续缩放。`Z` 在远景和近景之间切换。缩放保留跟随目标，打开背包等暂停弹窗时会拦截镜头输入。点击前门访客提示时，镜头按场景中实际门的位置取景，保留当前缩放距离。
+
+Godot 4.7 的 macOS 触控板输入会产生 `InputEventMagnifyGesture` 或 `InputEventPanGesture`。在编辑器嵌入运行时，一次手势可能重复送达。相机在当前帧内合并连续相同的手势增量，下一帧继续响应。这里处理的是 Godot 传入的手势事件，不接管浏览器或操作系统的页面缩放。
 
 **全局只有两个 Autoload。** [GameState](../scripts/core/game_state.gd) 的脚本类型是 `GameSession`。它持有一份 `RunState`，管理时钟、模式、暂停计数、选中角色、现场对象注册表、夜间临时数据与信号。[AudioManager](../scripts/core/audio_manager.gd) 控制音频、总线及独立设置文件。下列模块位于 [scripts/core/systems](../scripts/core/systems/)，使用当前会话，读档时随会话访问新进度。
 
@@ -132,7 +136,7 @@ ShelterMain                       scenes/main.tscn
 
 ## 运行验证
 
-在仓库根目录运行 `./tools/check_godot.sh` 可以一次完成资源导入、编辑器预览、冒烟测试和含 100 轮换区的生命周期测试。脚本同时检查退出状态、错误日志和汇总，防止脚本异常被成功退出码掩盖。可用环境变量 `GODOT` 指定可执行文件。
+在仓库根目录运行 `./tools/check_godot.sh` 可以一次完成资源导入、编辑器预览、冒烟测试、镜头输入测试和含 100 轮换区的生命周期测试。脚本同时检查退出状态、错误日志和汇总，防止脚本异常被成功退出码掩盖。可用环境变量 `GODOT` 指定可执行文件。
 
 也可逐项运行。下例是 macOS 安装路径，其他环境可将 `GODOT` 指向对应的 Godot 4.7 可执行文件。干净检出先导入资源。
 
@@ -140,13 +144,15 @@ ShelterMain                       scenes/main.tscn
 GODOT=/Applications/Godot.app/Contents/MacOS/Godot
 "$GODOT" --headless --path . --import
 "$GODOT" --headless --path . res://tests/smoke_test.tscn
+"$GODOT" --headless --path . --fixed-fps 60 res://tests/camera_input_test.tscn
 "$GODOT" --headless --path . res://tests/scene_lifecycle_test.tscn -- --stress
 "$GODOT" --headless --path . --editor --quit-after 360 \
   res://tests/editor_preview_test.tscn -- --check-previews
 ```
 
 - [冒烟测试](../tests/smoke_test.gd) 保留原有功能断言，覆盖主要玩法、结算、存读档、资源和音频。运行时测试使用独立的进度和设置写入路径。添加测试时，在主场景入树前指定 `active_save_path`，按需设置 `ShelterMain.skip_autoload_on_boot`。直接调用保存接口时显式传入测试路径。
-- [生命周期测试](../tests/scene_lifecycle_test.gd) 检查连续替换、同帧 UI 更新、物资守恒、场景销毁、信号计数、旧节点弱引用、模型降级和可编辑标记。
+- [镜头输入测试](../tests/camera_input_test.gd) 通过 `Input.parse_input_event` 向游戏注入按键、滚轮和触控板手势，检查日夜往返、跟随、弹窗拦截、缩放范围及实际投影大小。
+- [生命周期测试](../tests/scene_lifecycle_test.gd) 检查连续替换、同帧 UI 更新、物资守恒、场景销毁、信号计数、旧节点弱引用、模型降级、前门取景和可编辑标记。
 - [编辑器预览测试](../tests/editor_preview_test.gd) 在无窗口编辑器中依次实例化正式场景，切换全部地点并检查 GLB 挂点、房间、交互物与手工节点。需要看到 `Editor previews` 汇总且失败数为零，防止把超时退出当作成功。
 
 有图形环境时用[画面检查](../tests/visual_check.gd)生成截图。输出目录须为空，建议重复检查 1280×720、1024×768、1536×720 和 960×540。脚本检查可见性、弹窗边界和日夜按钮布局，也验证诊所观察门缝前后的 NPC 可见性。画面细节还需与基线截图对照。
