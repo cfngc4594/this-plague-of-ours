@@ -22,19 +22,13 @@ var _helper: StringName
 
 func start(
 	world: WorldRoot, environment: AreaEnvironment, camera: ShelterCamera,
-	hud: ShelterHud, skip_autoload: bool
+	hud: ShelterHud
 ) -> void:
 	_world = world
 	_environment = environment
 	_camera = camera
 	_hud = hud
-	var loaded: RunState
-	if not skip_autoload:
-		loaded = SaveManager.load_run(active_save_path)
-	if loaded != null:
-		GameState.load_run_state(loaded)
-	else:
-		GameState.reset_runtime(true)
+	GameState.reset_runtime(true)
 
 	_hud.save_path = active_save_path
 	_hud.setup(_camera, null)
@@ -57,16 +51,8 @@ func start(
 	_hud.new_game_pressed.connect(start_new_run)
 	GameState.night_evacuation_triggered.connect(_on_night_evacuation_triggered)
 	GameState.night_scavenger_died.connect(_on_night_scavenger_died)
-	if loaded and _resume_exploration():
-		return
 	_enter_shelter()
-	if GameState.is_overnight_active:
-		return
-
-	if loaded:
-		voices.announce("第 %d 天" % loaded.day, "继续上次的记录")
-	else:
-		_hud.story.play_opening(_camera)
+	_hud.story.play_opening(_camera)
 
 
 func _on_story_finished(last: int) -> void:

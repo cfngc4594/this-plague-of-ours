@@ -57,7 +57,6 @@ func _check_bar(bar: Control, first: String, second: String) -> void:
 
 func _run() -> void:
 	seed(21)
-	ShelterMain.skip_autoload_on_boot = true
 	AudioManager.settings_path = "user://visual_check_%d.cfg" % OS.get_process_id()
 	var main := MAIN.instantiate() as ShelterMain
 	main.active_save_path = "user://visual_check_%d.json" % OS.get_process_id()

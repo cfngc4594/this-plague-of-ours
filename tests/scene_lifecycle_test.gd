@@ -27,7 +27,6 @@ func _check(ok: bool, description: String) -> void:
 
 func _run() -> void:
 	seed(21)
-	ShelterMain.skip_autoload_on_boot = true
 	AudioManager.settings_path = _audio
 	SaveManager.delete_save(_save)
 	AudioManager.delete_settings(_audio)
@@ -49,11 +48,15 @@ func _run() -> void:
 		await _stress_transitions()
 	await _shutdown()
 	_check(_listeners() == initial, "No main, UI or world listeners survive unloading main")
-	ShelterMain.skip_autoload_on_boot = false
 	var expected := SaveManager.load_run(_save)
 	_boot(true)
-	_check(expected != null and expected.to_json() == GameState.run_state.to_json(), "A new main restores the selected test slot on boot")
+	_check(expected != null and _hud.story.is_panel_open() and GameState.run_state.day == 1,
+		"Boot starts the opening even when a save exists")
+	_check(SaveManager.load_run(_save).to_json() == expected.to_json(), "Boot preserves the existing save")
+	_hud.story.skip()
 	_check_authored_positions()
+	_check(_main.reload_from_save() and expected.to_json() == GameState.run_state.to_json(),
+		"The selected save can be loaded manually")
 	await _shutdown()
 	_check(_listeners() == initial, "Recreating the root does not accumulate subscriptions")
 	SaveManager.delete_save(_save)

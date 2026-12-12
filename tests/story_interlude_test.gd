@@ -136,8 +136,9 @@ func _run() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	_boot()
+	_expect(Moment.OPENING)
+	_check(_main.reload_from_save() and GameState.run_state.endless_mode, "Existing record remains available after the opening starts")
 	_playing()
-	_check(GameState.run_state.endless_mode, "Boot from an existing record bypasses the opening")
 	_main.start_new_run()
 	_expect(Moment.OPENING)
 	_main.queue_free()

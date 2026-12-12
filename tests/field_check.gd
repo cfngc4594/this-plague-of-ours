@@ -47,7 +47,6 @@ func _picture(label: String, center := Vector3.ZERO) -> void:
 
 func _run() -> void:
 	seed(21)
-	ShelterMain.skip_autoload_on_boot = true
 	_game = MAIN.instantiate()
 	_game.active_save_path = "user://field_check_%d.json" % OS.get_process_id()
 	add_child(_game)

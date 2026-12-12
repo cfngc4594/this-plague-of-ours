@@ -43,7 +43,7 @@ ShelterMain                       scenes/main.tscn
 
 | 时机 | 调用和先后顺序 |
 | --- | --- |
-| 启动 | `GameFlow.start` 读取选定存档或初始化新局，连接常驻 UI、输入和状态信号。有有效的 `night_resume` 时直接恢复探索区，其余情况由 `_enter_shelter` 填充住宅。 |
+| 启动 | `GameFlow.start` 初始化新局并播放开场，连接常驻 UI、输入和状态信号；已有存档保留，可从菜单手动读取。 |
 | 确认出发 | `enter_night_scavenge` 检查地点和背包，记录全队在住宅中的位置，`_leave_area` 卸下旧区，`begin_night_scavenge_session` 接收分工和背包，`enter_exploration` 建立夜间区域。 |
 | 夜间续玩 | 进入探索后的第一帧、之后每 5 秒以及收到关窗或应用暂停通知时，`GameFlow.save_night_progress` 将探索状态与本局数据写入同一个存档。Web 版还会在失去焦点时保存。 |
 | 主动撤离、强制天亮、外出者死亡 | `finish_exploration` 在旧导航图仍有效时取得死亡楼层与横坐标。卸下旧区，调用对应结算，再统一进入住宅并显示清晨报告或结局。 |
