@@ -189,7 +189,7 @@ func _on_build_slot_chosen(slot_id: StringName) -> void:
 
 
 func _on_front_door_alert_pressed() -> void:
-	shelter_camera.focus_on_world_point(GameState.get_front_door_position() + Vector3(1.5, 0.65, 0.0))
+	shelter_camera.frame_front_door(GameState.get_front_door_position())
 
 
 func handle_key(event: InputEvent) -> void:

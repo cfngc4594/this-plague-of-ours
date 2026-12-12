@@ -58,6 +58,14 @@ func frame_shelter() -> void:
 	)
 
 
+## The visitor shortcut uses the full shelter bounds. The tighter overview
+## limits for manual panning would push the entrance out of its original frame.
+func frame_front_door(door_position: Vector3) -> void:
+	clear_focus()
+	_target_pos.x = clampf(door_position.x + 1.5, _world_min_x, _world_max_x)
+	_target_pos.y = clampf(door_position.y + 1.65, _world_min_y, _world_max_y)
+
+
 func frame_exploration(bounds: Dictionary, scavenger: Node3D) -> void:
 	configure_world_bounds(
 		float(bounds.get("min_x", -12.5)), float(bounds.get("max_x", 12.5)),

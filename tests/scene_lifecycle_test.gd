@@ -97,6 +97,7 @@ func _check_authored_positions() -> void:
 	_check(door.floor_index == 1 and GameState.get_front_door_position().is_equal_approx(Vector3(-8.1, 3.2, 0)),
 		"Moving the entrance also moves visitor feedback")
 	GameState.force_trigger_daily_visitor("recruit_bruno")
+	_check_visitor_camera(Vector2(-6.6, 4.85))
 	GameState.resolve_visitor_event(true, &"katia")
 	var recruit := GameState.get_survivor(&"bruno") as SurvivorAgent
 	_check(recruit != null and recruit.position.is_equal_approx(Vector3(-5.1, 3.2, 0)),
@@ -243,6 +244,15 @@ func _check_controls() -> void:
 	_check_registry()
 
 
+func _check_visitor_camera(expected: Vector2) -> void:
+	var camera := _main.shelter_camera
+	camera.focus_on_node(GameState.get_selected_survivor())
+	var zoom := camera.get_target_zoom_z()
+	_hud._day_top_bar.get_node("VisitorAlert").pressed.emit()
+	_check(not camera.is_focusing() and camera._target_pos.is_equal_approx(Vector3(expected.x, expected.y, zoom)),
+		"Visitor alert frames the authored entrance at the original offset, even at overview zoom")
+
+
 func _check_item_rows() -> void:
 	var run := GameState.run_state
 	var count := run.get_total_item_count()
@@ -255,6 +265,7 @@ func _check_item_rows() -> void:
 	_hud.loot_panel.close_panel()
 
 	GameState.force_trigger_daily_visitor("trader_franko")
+	_check_visitor_camera(Vector2(-6.85, 1.65))
 	GameState.trade_panel_requested.emit()
 	var trade := _hud.trade_panel
 	var stock := run.inventory.duplicate(true)
