@@ -22,6 +22,9 @@ var container_loot: Dictionary = {} # String(container_id) -> Dictionary(String(
 var door_states: Dictionary = {} # String(door_id) -> bool(is_open)
 var built_facilities: Dictionary = {} # String(slot_id) -> String(facility_type)
 var last_morning_report: Array[String] = []
+## Optional snapshot of the expedition still in progress on this day.
+## Home positions stay on the survivors, even while someone is away.
+var night_resume: Dictionary = {}
 
 ## Phase 4: Climate, mid/late facilities, breaches, visitors, market & campaign closure
 var ceasefire_target_day: int = ShelterConstants.DEFAULT_CEASEFIRE_DAYS
@@ -104,6 +107,7 @@ static func create_new_run(target_days: int = ShelterConstants.DEFAULT_CEASEFIRE
 
 ## Refreshes daily market fluctuation and front-door visitor schedule for the current `day`.
 func prepare_for_new_day() -> void:
+	night_resume.clear()
 	var cold_now: bool = is_cold_wave_day()
 	var cold_soon: bool = is_cold_wave_day(day + 1)
 	market_event_id = WeatherSystem.pick_market_event_for_day(day, cold_now, cold_soon)

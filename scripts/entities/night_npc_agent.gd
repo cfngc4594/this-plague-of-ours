@@ -118,6 +118,36 @@ func setup(config: Dictionary, nav_graph: NavGraph, persisted_state: Dictionary 
 	refresh_fog_visibility()
 
 
+## Only for continuing the same outing. Subsequent visits use the usual
+## location records for health and population, not yesterday's patrols.
+func capture_presence() -> Dictionary:
+	return {
+		"x": position.x, "y": position.y, "facing": facing_x, "state": ai_state,
+		"patrol": _patrol_index, "wait": _patrol_wait_timer,
+		"target_x": _investigate_target.x, "target_y": _investigate_target.y,
+		"investigating": not _path.is_empty(), "scan": _suspicious_scan_timer,
+		"warning": _warn_timer, "out_of_sight": _sight_lost_timer,
+		"cooldown": _attack_cooldown, "harm_recorded": _harmed_by_player_recorded,
+	}
+
+
+func restore_presence(data: Dictionary) -> void:
+	position = _nav_graph.resume_point(float(data.get("x", position.x)), float(data.get("y", position.y)))
+	facing_x = float(data.get("facing", facing_x))
+	_visual.snap_facing(facing_x)
+	ai_state = clampi(int(data.get("state", 0)), AiState.PATROL, AiState.HOSTILE) as AiState
+	_patrol_index = clampi(int(data.get("patrol", 0)), 0, maxi(0, _patrol_points.size() - 1))
+	_patrol_wait_timer = float(data.get("wait", 0.0))
+	_suspicious_scan_timer = float(data.get("scan", 0.0))
+	_warn_timer = float(data.get("warning", 0.0))
+	_sight_lost_timer = float(data.get("out_of_sight", 0.0))
+	_attack_cooldown = float(data.get("cooldown", 0.0))
+	_harmed_by_player_recorded = bool(data.get("harm_recorded", false))
+	_investigate_target = Vector3(data.get("target_x", position.x), data.get("target_y", position.y), ShelterConstants.PLAY_Z)
+	if ai_state == AiState.SUSPICIOUS and data.get("investigating", false):
+		_plot_path_to(_investigate_target)
+
+
 func _exit_tree() -> void:
 	if GameState.noise_emitted.is_connected(_on_noise_emitted):
 		GameState.noise_emitted.disconnect(_on_noise_emitted)

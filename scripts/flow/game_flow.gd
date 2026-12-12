@@ -10,6 +10,8 @@ var _environment: AreaEnvironment
 var _camera: ShelterCamera
 var _hud: ShelterHud
 var _transitioning := false
+const NIGHT_SAVE_INTERVAL := 5.0
+var _night_save_in := 0.0
 var life := preload("res://scripts/life/shelter_life.gd").new()
 const ActorOverlay := preload("res://scripts/ui/actor_overlay.gd")
 var voices: ActorOverlay
@@ -53,6 +55,8 @@ func start(
 	_hud.new_game_pressed.connect(start_new_run)
 	GameState.night_evacuation_triggered.connect(_on_night_evacuation_triggered)
 	GameState.night_scavenger_died.connect(_on_night_scavenger_died)
+	if loaded and _resume_exploration():
+		return
 	_enter_shelter()
 	if GameState.is_overnight_active:
 		return
@@ -91,10 +95,36 @@ func _helper_changed(info: Dictionary) -> void:
 func _process(delta: float) -> void:
 	if GameState.is_night_scavenge_active():
 		GameState.advance_night_clock(delta)
+		_night_save_in -= delta
+		if _night_save_in <= 0.0 and GameState.is_night_scavenge_active():
+			save_night_progress()
 	else:
 		GameState.advance_daytime_clock(delta)
 		if _world and _world.area:
 			life.tick(delta, _world.area)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED \
+			or (what == NOTIFICATION_APPLICATION_FOCUS_OUT and OS.has_feature("web")):
+		save_night_progress()
+
+
+func save_night_progress() -> bool:
+	if _transitioning or not GameState.is_night_scavenge_active() or not is_instance_valid(_world):
+		return false
+	var area := _world.area as ExplorationArea
+	var actor := GameState.get_survivor(GameState.night_scavenger_id) as SurvivorAgent
+	if not is_instance_valid(area) or not is_instance_valid(actor):
+		return false
+	_night_save_in = NIGHT_SAVE_INTERVAL
+	var snapshot := GameState.capture_night_session()
+	snapshot.merge(area.capture_progress(actor))
+	GameState.run_state.night_resume = snapshot
+	if not SaveManager.save_run(GameState.run_state, active_save_path):
+		return false
+	GameState.save_state_changed.emit(true)
+	return true
 
 
 func _exit_tree() -> void:
@@ -156,17 +186,38 @@ func enter_night_scavenge(
 	GameState.sync_survivor_positions_to_run_state()
 	_leave_area()
 	GameState.begin_night_scavenge_session(scavenger_id, location_id, assignments, packed_backpack)
+	_show_exploration(loc)
+	_transitioning = false
+	return true
+
+
+func _resume_exploration() -> bool:
+	var saved := GameState.run_state.night_resume
+	if saved.is_empty():
+		return false
+	if not GameState.resume_night_session(saved):
+		push_warning("Cannot restore this expedition, opening the shelter.")
+		GameState.run_state.night_resume = {}
+		return false
+	_at_dusk = GameState.run_state.get_alive_survivor_ids()
+	_show_exploration(ScavengeLocationDatabase.get_location(GameState.active_location_id), saved)
+	return true
+
+
+func _show_exploration(loc: Dictionary, resume: Dictionary = {}) -> void:
+	# Write on the first settled frame and periodically thereafter. An editor
+	# stop or browser tab close may never deliver a window-close notification.
+	_night_save_in = 0.0
 	_environment.sync_from_state()
-	var scavenger := _world.enter_exploration(loc)
+	var scavenger := _world.enter_exploration(loc, resume)
 	_camera.frame_exploration(loc.get("camera_bounds", {}), scavenger)
 	_hud.sync_after_world_rebuild(null)
 	GameState.emit_time_update()
 	GameState.backpack_changed.emit()
-	voices.announce("第 %d 夜   ·   %s" % [GameState.run_state.day, loc["name"]], "天亮前撤离    05:00")
-	if loc.has("walkway"):
+	var title := "第 %d 夜   ·   %s" % [GameState.run_state.day, loc["name"]]
+	voices.announce(title, "天亮前撤离    05:00" if resume.is_empty() else "继续上次的拾荒")
+	if resume.is_empty() and loc.has("walkway"):
 		voices.speak(scavenger, "左边断台上好像有个柜子。我应该能跳过去。", &"thought")
-	_transitioning = false
-	return true
 
 
 func finish_exploration(
@@ -215,7 +266,8 @@ func rebuild_world_from_run_state(new_state: RunState) -> void:
 	_leave_area()
 	_at_dusk.clear()
 	GameState.load_run_state(new_state)
-	_enter_shelter()
+	if not _resume_exploration():
+		_enter_shelter()
 	_transitioning = false
 
 
@@ -229,7 +281,8 @@ func reload_from_save(save_path: String) -> bool:
 	if loaded == null:
 		return false
 	rebuild_world_from_run_state(loaded)
-	voices.announce("第 %d 天" % loaded.day, "继续上次的记录")
+	if not GameState.is_night_scavenge_active():
+		voices.announce("第 %d 天" % loaded.day, "继续上次的记录")
 	return true
 
 

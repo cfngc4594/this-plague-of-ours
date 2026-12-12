@@ -12,6 +12,7 @@ signal bubble_hover_changed(interactable: InteractableBase, hovered: bool, scree
 const Mark = preload("res://scripts/ui/components/interaction_mark.gd")
 
 var interactable: InteractableBase
+var talk_target_at: Callable
 var _last_click_sec: float = -10.0
 
 @onready var _mark: Mark = $Visual
@@ -36,6 +37,14 @@ func _on_mouse_exited() -> void:
 	_is_hovered = false
 	if is_instance_valid(interactable):
 		bubble_hover_changed.emit(interactable, false, position + size * 0.5)
+
+
+func _has_point(point: Vector2) -> bool:
+	if not Rect2(Vector2.ZERO, size).has_point(point):
+		return false
+	# At overview zoom the invisible padding can extend over an invitation.
+	# Let the camera handle that click (or drag) just as on open ground.
+	return not talk_target_at.is_valid() or talk_target_at.call(get_global_transform() * point) == null
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -74,7 +83,9 @@ func _process(delta: float) -> void:
 	if not _project(interactable.get_bubble_world_pos()):
 		return
 	_animate_hover(delta, _is_hovered and interactable.can_interact())
-	scale = Vector2.ONE * lerpf(1.0, 1.13, _hover_anim) * _get_viewport_scale_compensation()
+	# The mark animates on hover. Its input padding must stay put or it
+	# can move a neighbouring invitation as the pointer approaches it.
+	scale = Vector2.ONE * _get_viewport_scale_compensation()
 	if _is_hovered and not GameState.is_modal_open():
 		bubble_hover_changed.emit(interactable, true, position + pivot_offset)
 	_mark.refresh(_is_hovered, _hover_anim, scale.x)

@@ -6,6 +6,7 @@ extends SkeletonModifier3D
 const Passage := preload("res://scripts/visual/traversal_geometry.gd")
 const STOREY := ShelterConstants.FLOOR_HEIGHT
 const ANKLE := 0.085
+const BOOT_TOE := 0.191
 const LOW_CYCLE := 1.22
 const LEFT := 1
 const RIGHT := -1
@@ -21,6 +22,7 @@ var _mode: StringName
 var _height := 0.0
 var _run := 0.0
 var _rise := 0.0
+var _climb_direction := 0.0
 var _t := 0.0
 var _depth := 0.0
 var _stride := 0.0
@@ -105,10 +107,15 @@ func sample(delta: float, mode: StringName, pos: Vector3, segment: NavGraph.Path
 		influence = 1.0
 		return Vector3.ZERO
 
-	active = true
-	_mode = mode
 	var span := segment.to_pos - segment.from_pos
 	_rise = span.y
+	# A mid-ladder reversal changes where the actor looks, never the rung
+	# phase. Allow the gaze and the weight of the chest to change gradually.
+	if mode == &"ladder":
+		var direction := signf(_rise)
+		_climb_direction = move_toward(_climb_direction, direction, delta * 7.5) if _mode == mode else direction
+	active = true
+	_mode = mode
 	_run = absf(span.x)
 	_t = clampf((pos - segment.from_pos).dot(span) / maxf(span.length_squared(), 0.0001), 0.0, 1.0)
 	if mode == &"ladder" or mode == &"stair":
@@ -124,7 +131,13 @@ func sample(delta: float, mode: StringName, pos: Vector3, segment: NavGraph.Path
 			_height -= approach
 		else:
 			_depth = Passage.STAIR_Z * smoothstep(0.0, 0.76, _height) * (1.0 - smoothstep(2.52, STOREY, _height))
+			if _rise > 0.0:
+				# The upper floor should not pull the planted boot off the
+				# penultimate tread. Settle once both feet have reached it.
+				influence = smoothstep(0.0, 0.125, _height) * smoothstep(0.0, 0.20, STOREY - _height)
 		var settle := (STOREY - _height) * (1.0 - influence) if _height > STOREY * 0.5 else 0.0
+		if mode == &"stair" and _rise > 0.0 and _height > STOREY * 0.5:
+			settle += 0.019 * sin(PI * influence)
 		return Vector3(0, settle - approach, _depth)
 	_cross_weight = smoothstep(0.0, 0.23, minf(_t, 1.0 - _t))
 	influence = 1.0 if _low_crossing else _cross_weight
@@ -189,6 +202,21 @@ func _torso(height: float, lean: float, gaze: float, twist: float = 0.0, forward
 	_rig.set_bone_pose_rotation(_head, Quaternion(Vector3.RIGHT, gaze - lean))
 
 
+## Orient the pelvis, waist, shoulders and head in model space. Each part
+## follows its own point in the stride, without accumulating the rotations
+## of the joints below it. Solve the planted limbs after shifting weight.
+func _load_step(pelvis: Vector3, lean: float, twist: float, roll: float, gaze: float, lag: float) -> void:
+	var hips := Quaternion.from_euler(Vector3(0.0, -0.42 * twist, -0.32 * roll))
+	var waist := Quaternion.from_euler(Vector3(0.60 * lean + lag, 0.29 * twist, 0.38 * roll))
+	var shoulders := Quaternion.from_euler(Vector3(lean, twist, roll))
+	var head := Quaternion.from_euler(Vector3(gaze, 0.22 * twist, 0.18 * roll))
+	_rig.set_bone_pose_position(_hips, pelvis)
+	_rig.set_bone_pose_rotation(_hips, hips)
+	_rig.set_bone_pose_rotation(_spine, hips.inverse() * waist)
+	_rig.set_bone_pose_rotation(_chest, waist.inverse() * shoulders)
+	_rig.set_bone_pose_rotation(_head, shoulders.inverse() * head)
+
+
 ## Two-link inverse kinematics with fixed bone lengths. The elbow bends back
 ## and out, the knee bends forward. Reject unreachable targets without scaling
 ## or translating bones, which would stretch the coat and boots.
@@ -219,7 +247,7 @@ func _rotate(bone: int, basis: Basis) -> void:
 
 func _foot(side: int, forward: float, sole: float, width: float = 0.095, pitch: float = 0.0) -> void:
 	var chain := _legs[0 if side == LEFT else 1]
-	var ankle := ANKLE * cos(pitch) + maxf(0.065 * sin(pitch), -0.191 * sin(pitch))
+	var ankle := ANKLE * cos(pitch) + maxf(0.065 * sin(pitch), -BOOT_TOE * sin(pitch))
 	_reach(chain, Vector3(side * width, sole + ankle, forward), Vector3(side * 0.09, 0, 1))
 	_rotate(chain[2], Basis(Vector3.RIGHT, -pitch) * _rig.get_bone_global_rest(chain[2]).basis.orthonormalized())
 
@@ -228,6 +256,15 @@ func _hand(side: int, forward: float, y: float, width: float = 0.19) -> void:
 	var chain := _arms[0 if side == LEFT else 1]
 	_reach(chain, Vector3(side * width, y, forward), Vector3(side * 0.54, -1, -0.52))
 	_rig.set_bone_pose_rotation(chain[2], _rig.get_bone_rest(chain[2]).basis.get_rotation_quaternion())
+
+
+## The wrist is behind the bar. Curl the palm over the contact instead of
+## leaving it pointing along a raised forearm. Relax while changing rungs.
+func _grip(side: int, cap: float, weight: float) -> void:
+	var wrist := _arms[0 if side == LEFT else 1][2]
+	var relaxed := _rig.get_bone_pose_rotation(wrist)
+	_aim(wrist, Vector3(0.0, lerpf(0.52, -0.20, cap), 1.0).normalized())
+	_rig.set_bone_pose_rotation(wrist, relaxed.slerp(_rig.get_bone_pose_rotation(wrist), weight))
 
 
 ## Let a free arm swing about the shoulder. Solving to an unconstrained
@@ -254,11 +291,26 @@ func _ladder() -> void:
 	var enter := smoothstep(0.0, 0.31, h)
 	var brace := smoothstep(1.88, 2.58, h)
 	var stand := smoothstep(2.75, STOREY, h)
-	var lean := 0.16 + 0.39 * brace - 0.42 * stand
-	var weight := sin(TAU * (h - Passage.FIRST_RUNG) / Passage.RUNG_HEIGHT)
+	# One hand reaches above the other, then pulls the ribcage toward the
+	# rail. The hips shift onto the loaded boot a little later. Both signals
+	# fade before the two-handed transfer to the landing.
+	var cycle := (h - Passage.FIRST_RUNG) / Passage.RUNG_HEIGHT + 0.52
+	var climb := smoothstep(0.22, 0.59, h) * (1.0 - smoothstep(1.97, 2.42, h))
+	var reach := -cos(PI * (cycle - 0.26)) * climb
+	var support := -sin(PI * (cycle - 0.07)) * climb
+	var beat := TAU * (cycle - 0.34)
+	var pull := cos(beat) * climb
+	var follow := sin(beat) * climb
+	var down := (1.0 - _climb_direction) * 0.5
 	var hip := lerpf(0.86, 0.71, enter) + 0.035 * brace + 0.115 * stand
-	hip -= 0.012 * weight * enter * (1.0 - brace)
-	_torso(hip, lean, lerpf(-0.19, 0.22, brace), 0.18 * brace * (1.0 - stand))
+	hip -= 0.013 * follow
+	var pelvis := Vector3(0.026 * support, hip, -0.024 * climb + 0.012 * follow)
+	var lean := 0.16 + 0.39 * brace - 0.42 * stand + (0.046 + 0.095 * down) * climb
+	lean += 0.057 * pull + 0.012 * reach
+	var twist := 0.18 * brace * (1.0 - stand) - 0.14 * reach
+	var gaze := lerpf(-0.19, 0.33, down) + 0.024 * follow
+	gaze = lerpf(gaze, 0.22 + 0.16 * down, brace)
+	_load_step(pelvis, lean, twist, 0.076 * reach, gaze, -0.010 * follow)
 
 	for side: int in [LEFT, RIGHT]:
 		var left := side == LEFT
@@ -270,11 +322,13 @@ func _ladder() -> void:
 		var cap := smoothstep(2.02 if left else 2.09, 2.35 if left else 2.39, h)
 		var release := smoothstep(2.60 if left else 2.69, 2.86 if left else 2.98, h)
 		var hold := enter * (1.0 - release)
-		var palm_y := lerpf(grip.x, Passage.RAIL_TOP, cap) - h
-		var palm_z := Passage.LADDER_REACH - 0.05 - 0.07 * grip.y * (1.0 - cap)
+		var free := grip.y * (1.0 - cap)
+		var palm_y := lerpf(grip.x - 0.030, Passage.RAIL_TOP + 0.013, cap) - h
+		var palm_z := Passage.LADDER_REACH - 0.060 - 0.07 * free
 		palm_z += (Passage.LADDER_Z - _depth) * cos(Passage.LADDER_YAW)
 		var width := lerpf(0.16, 0.25, cap) + side * (_depth - Passage.LADDER_Z) * sin(Passage.LADDER_YAW)
 		_hand(side, lerpf(0.12, palm_z, hold), lerpf(hip + 0.02, palm_y, hold), lerpf(0.21, width, hold))
+		_grip(side, cap, hold * (1.0 - 0.68 * free))
 
 		var boot := _rung(h, side)
 		var transfer := smoothstep(2.28 if left else 2.53, 2.85 if left else 3.10, h)
@@ -287,12 +341,22 @@ func _ladder() -> void:
 
 
 func _stairs() -> void:
-	var step_height := STOREY / Passage.TREAD_COUNT
+	var step_height := Passage.TREAD_RISE
 	var tread := step_height * _run / maxf(absf(_rise), 0.001)
 	var number := _height / step_height
-	var up := _rise > 0.0
-	var hip := 0.833 - 0.011 * cos(TAU * number)
-	_torso(hip, 0.30 if up else 0.11, 0.06 if up else 0.24, 0.07 * sin(PI * number))
+	if _rise > 0.0:
+		_ascend_stairs(number, tread)
+		return
+	# Descending, the hips stay back and the eyes track the next tread.
+	var step := PI * number
+	var weight := sin(step + 0.12)
+	var press := 2.0 * step + 1.04
+	var hip := 0.832 - 0.013 * cos(press)
+	var lean := 0.13 + 0.046 * cos(press + 0.30)
+	var gaze := 0.25 + 0.019 * cos(press + 0.92)
+	var pelvis := Vector3(0.021 * weight, hip, 0.010 * sin(press) - 0.026)
+	var twist := -0.117 * cos(step + 0.12)
+	_load_step(pelvis, lean, twist, -0.047 * weight, gaze, -0.009 * sin(press))
 	for side: int in [LEFT, RIGHT]:
 		var phase := fposmod(number + 1.0 + (1.0 if side == LEFT else 0.0), 2.0)
 		var planted := number + 1.0 - phase
@@ -301,30 +365,113 @@ func _stairs() -> void:
 		var level := clampf(planted + 2.0 * smoothstep(0.99, 1.93, phase), 0, Passage.TREAD_COUNT)
 		var sole := level * step_height - _height + 0.06 * sin(PI * swing)
 		# The toe and heel need different clearances on a narrow step.
-		var forward := (index - number) * tread * signf(_rise) - (0.217 if up else -0.096)
+		var forward := (number - index) * tread + 0.096
 		_foot(side, forward, sole)
-		var swing_angle := -0.22 * side * cos(PI * number - 0.22) * signf(_rise)
-		_swing_arm(side, -0.08 + swing_angle, 0.58 + 0.24 * swing_angle, 0.10)
+		var swing_angle := side * cos(step + 0.36)
+		_swing_arm(side, -0.18 + 0.32 * swing_angle, 0.48 + 0.17 * swing_angle, 0.17)
+
+
+## One beat per tread. Moving distance drives the beat even at variable speed.
+## Sink onto the new leg first, extend through mid-stance, then let the torso
+## catch up. The pelvis shifts over the support while the opposite arm leads.
+func _ascend_stairs(number: float, tread: float) -> void:
+	var stride := PI * number
+	var beat := 2.0 * stride
+	var load := sin(stride - 0.19)
+	var rise := -0.026 * sin(beat) - 0.002 * sin(2.0 * beat)
+	var finish := smoothstep(Passage.TREAD_COUNT - 1.6, Passage.TREAD_COUNT, number)
+	var pelvis := Vector3(0.033 * load, 0.846 + rise, 0.012 * sin(beat - 0.64) - 0.006)
+	# Bend into the first tread before lifting the trailing boot off the floor.
+	pelvis.y -= 0.073 * sin(PI * smoothstep(0.0, 1.18, number))
+	var effort := cos(beat - 0.93)
+	var lean := 0.324 + 0.060 * effort + 0.5 * _slouch - 0.14 * finish
+	var twist := 0.148 * cos(stride - 0.24)
+	var gaze := 0.081 + 0.023 * sin(beat - 0.65) - 0.09 * finish
+	gaze += 0.11 * (1.0 - smoothstep(0.0, 2.7, number))
+	_load_step(pelvis, lean, twist, -0.068 * load, gaze, 0.012 * sin(beat))
+	for side: int in [LEFT, RIGHT]:
+		var phase := fposmod(number + (1.0 if side == RIGHT else 0.0), 2.0)
+		_stair_boot(side, number, phase, tread)
+		var shoulder := -side * cos(stride - 0.36)
+		var elbow := -side * cos(stride - 0.76)
+		var flex := 0.58 + 0.21 * elbow + 0.034 * effort
+		_swing_arm(side, -0.17 + 0.36 * shoulder, flex, 0.13 + 0.026 * load * side)
+
+
+func _stair_boot(side: int, number: float, phase: float, tread: float) -> void:
+	# The toe is the pivot. Keep it behind the next board's overhang
+	# through heel lift. Raise the boot before advancing past each edge.
+	var planted := number + 1.0 - phase
+	var entering := number < 1.0 and side == RIGHT
+	if entering:
+		phase -= 0.225 * sin(PI * number)
+	var roll := smoothstep(0.99, 1.29, phase) * (1.0 - smoothstep(1.31, 1.82, phase))
+	var pitch := -0.49 * roll
+	var swing := smoothstep(1.32, 1.97, phase)
+	var lift := smoothstep(1.06, 1.75, phase)
+	var start := minf(planted, Passage.TREAD_COUNT)
+	var end := minf(planted + 2.0, Passage.TREAD_COUNT)
+	var level := lerpf(start, end, lift)
+	var sole := (level - number) * Passage.TREAD_RISE + 0.060 * sin(PI * smoothstep(1.06, 2.0, phase))
+	if planted > Passage.TREAD_COUNT - 1.5:
+		# The last stride gains only one riser. Keep the knee up until the
+		# toe has cleared the deck, even while blending to level walking.
+		sole += 0.112 * sin(PI * smoothstep(1.08, 1.73, phase))
+	var toe := (planted + 2.0 * swing - number) * tread - Passage.TREAD_OVERHANG - 0.014
+	if entering:
+		toe += 0.086 * (1.0 - swing)
+	var ankle := toe - BOOT_TOE * cos(pitch) - ANKLE * sin(pitch)
+	var spread := 0.026 * roll * smoothstep(1.06, 1.34, phase)
+	_foot(side, ankle, sole, 0.095 + spread, pitch)
 
 
 func _low_walk(movement := _moving) -> void:
 	var weight := smoothstep(0.0, 1.0, movement)
-	var angle := _stride * TAU
+	# Keep the takeoff stance, but blend out of a crossing at the same
+	# phase the rig adapter resets to before the next grounded step.
+	var stride := 0.125 if _low_crossing and _t > 0.5 else _stride
+	var angle := stride * TAU
 	var breath := sin(_breath)
-	var hip := 0.654 + 0.006 * breath - 0.014 * weight * cos(2.0 * angle)
-	var lean := 0.55 + 0.065 * weight + 0.014 * breath + 0.3 * _slouch
-	_torso(hip, lean, 0.09, 0.10 * weight * cos(angle) + _turn * 0.18, -0.08)
-	_offset(_head, 0.0, _turn * 0.29)
+	# Accept the weight just after contact, then pass over the supporting knee.
+	# The chest follows the pelvis, with a smaller, later response in the head.
+	var support := sin(angle - 0.11) * weight
+	var compression := cos(2.0 * angle - 0.72) * weight
+	var hip := 0.650 + 0.006 * breath - 0.014 * compression + 0.004 * support
+	var pelvis := Vector3(0.032 * support, hip, -0.085 + 0.016 * weight * sin(2.0 * angle - 0.72))
+	var lean := 0.55 + 0.104 * weight + 0.014 * breath + 0.3 * _slouch
+	lean += 0.048 * weight * cos(2.0 * angle - 1.24) + 0.013 * support
+	var twist := (0.045 + 0.125 * weight) * cos(angle - 0.13) + _turn * 0.18
+	var gaze := 0.095 + 0.012 * sin(_breath - 0.74) + 0.016 * weight * cos(2.0 * angle - 1.77)
+	_load_step(pelvis, lean, twist, -0.057 * support, gaze, 0.011 * compression)
+	_offset(_head, 0.0, _turn * 0.39)
 	for side: int in [LEFT, RIGHT]:
-		var phase := fposmod(_stride + (0.5 if side == RIGHT else 0.0), 1.0)
-		# Keep the sole still until the other boot accepts the weight, then
-		# roll over the toe and recover with a low, bent-knee step.
-		var swing := smoothstep(0.54, 0.99, phase)
-		var pitch := -0.38 * smoothstep(0.36, 0.62, phase) * (1.0 - smoothstep(0.62, 0.92, phase))
-		var forward := 0.295 - LOW_CYCLE * (phase - swing) + 0.191 * (1.0 - cos(pitch)) - ANKLE * sin(pitch)
-		_foot(side, lerpf(0.13 * side, forward, weight), 0.054 * sin(PI * swing) * weight, 0.115, pitch * weight)
-		var arm := -side * cos(angle - 0.24) * weight
-		_swing_arm(side, -0.21 + 0.30 * arm, 0.86 + 0.23 * arm + 0.05 * side, 0.15)
+		_low_step(side, fposmod(stride + (0.5 if side == RIGHT else 0.0), 1.0), weight)
+		# Elbows fold after the shoulders slow down. Let the loose hand trail
+		# the forearm instead of keeping one angle throughout the stride.
+		var reach := -side * cos(angle - 0.25) * weight
+		var bend := -side * cos(angle - 0.78) * weight
+		var arm := -0.25 + (0.31 - 0.025 * side) * reach + 0.045 * side * (1.0 - weight)
+		var elbow := 1.02 + 0.24 * bend + 0.11 * side + 0.035 * breath
+		_swing_arm(side, arm, elbow, 0.15 - 0.046 * reach)
+		var wrist := _arms[0 if side == LEFT else 1][2]
+		_offset(wrist, -0.15 + 0.10 * side * weight * cos(angle - 1.08), 0.0)
+
+
+func _low_step(side: int, phase: float, weight: float) -> void:
+	# At a stop keep the support foot planted. Only the free foot closes
+	# the stride, so stopping on the right never swaps the feet in place.
+	var recovery := maxf(0.0, 2.0 * phase - 1.0)
+	var swing := lerpf(recovery, smoothstep(0.54, 1.0, phase), weight)
+	var lift := smoothstep(0.54, 0.70, phase) * (1.0 - smoothstep(0.70, 1.0, phase))
+	var sole := 0.052 * weight * lift + 0.026 * sin(PI * weight) * sin(PI * recovery)
+	# Leave on the toe, bring the heel forward, then feel for the floor
+	# with the ball of the foot. Account for the ankle arc around the toe.
+	var push := smoothstep(0.34, 0.63, phase) * (1.0 - smoothstep(0.63, 0.91, phase))
+	var land := smoothstep(0.69, 1.0, cos(phase * TAU))
+	var pitch := -(0.31 * push + 0.062 * land) * weight
+	var forward := 0.295 - LOW_CYCLE * (phase - swing)
+	forward += 0.191 * (1.0 - cos(pitch)) - ANKLE * sin(pitch)
+	_foot(side, forward, sole, 0.115, pitch)
 
 
 func _mantle() -> void:

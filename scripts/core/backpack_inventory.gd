@@ -162,3 +162,19 @@ func get_slots_copy() -> Array[Dictionary]:
 	for s in slots:
 		copy.append({"item_id": s["item_id"], "count": int(s["count"])})
 	return copy
+
+
+## Restoring by total count would merge partial stacks and move other items.
+static func from_saved_slots(saved_capacity: int, saved_slots: Array) -> BackpackInventory:
+	if saved_capacity < 1 or saved_slots.size() > saved_capacity:
+		return null
+	var pack := BackpackInventory.new(saved_capacity)
+	for slot in saved_slots:
+		if not slot is Dictionary or not slot.get("item_id") is String and not slot.get("item_id") is StringName:
+			return null
+		var id := StringName(slot.item_id)
+		var count := int(slot.get("count", 0))
+		if not ItemDatabase.has_item(id) or count < 1 or count > ItemDatabase.get_max_stack(id):
+			return null
+		pack.slots.append({"item_id": id, "count": count})
+	return pack

@@ -10,13 +10,20 @@ const DEFAULT_SAVE_PATH: String = "user://this_plague_of_ours_save.json"
 static func save_run(run_state: RunState, path: String = DEFAULT_SAVE_PATH) -> bool:
 	if run_state == null:
 		return false
-	var file := FileAccess.open(path, FileAccess.WRITE)
+	# Keep the last good checkpoint until all bytes of the new one are on disk.
+	var pending := path + ".tmp"
+	var file := FileAccess.open(pending, FileAccess.WRITE)
 	if file == null:
 		push_error("SaveManager: failed to open '%s' for writing (err=%d)" % [path, FileAccess.get_open_error()])
 		return false
-	file.store_string(run_state.to_json())
+	var stored := file.store_string(run_state.to_json())
 	file.flush()
+	var error := file.get_error()
 	file.close()
+	if not stored or error != OK or DirAccess.rename_absolute(pending, path) != OK:
+		DirAccess.remove_absolute(pending)
+		push_error("SaveManager: could not replace '%s'" % path)
+		return false
 	return true
 
 

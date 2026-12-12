@@ -189,10 +189,27 @@ func is_working_task() -> bool:
 	return state == State.INTERACTING and not is_sleeping() and not is_peeking() and not is_hiding()
 
 
-func on_entered_hiding_alcove(alcove: Node) -> void:
+func _set_hiding(alcove: Node, undetected: bool) -> void:
 	_is_hiding = true
 	_set_outline()
 	_hiding_alcove = alcove
+	_entered_hiding_undetected = undetected
+	if _visual != null:
+		_visual.set_hidden_in_shadow(true)
+
+
+func resume_hiding(alcove: HidingAlcove, undetected: bool) -> void:
+	# A restored occupant has already entered. Don't replay the noise or
+	# decide again whether someone saw them arrive.
+	if position.distance_to(alcove.get_interaction_stand_point(position)) > 0.22 or not alcove.occupy(survivor_id):
+		return
+	_active_interactable = alcove
+	state = State.INTERACTING
+	_set_hiding(alcove, undetected)
+	_set_status(alcove.get_work_status_text())
+
+
+func on_entered_hiding_alcove(alcove: Node) -> void:
 	# Check if any alive NPC currently has direct visual line-of-sight on us!
 	var spotted_entering: bool = false
 	for npc in GameState.get_all_npcs():
@@ -200,9 +217,7 @@ func on_entered_hiding_alcove(alcove: Node) -> void:
 			if npc.can_see_target_unhidden(self):
 				spotted_entering = true
 				break
-	_entered_hiding_undetected = not spotted_entering
-	if _visual != null:
-		_visual.set_hidden_in_shadow(true)
+	_set_hiding(alcove, not spotted_entering)
 	AudioManager.play_sfx(&"hide_shadow", -3.0, 0.06, 0.15)
 	if _entered_hiding_undetected:
 		GameState.emit_toast(global_position + Vector3(0.0, 1.95, 0.0), "已缩入暗影隐蔽（巡逻敌人不会发现）", true)

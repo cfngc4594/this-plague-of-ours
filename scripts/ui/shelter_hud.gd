@@ -332,6 +332,7 @@ func _on_interactable_registered(item: Node) -> void:
 	if _bubbles.has(inter.interactable_id):
 		return
 	var bubble := preload("res://scenes/ui/interaction_bubble.tscn").instantiate() as WorldInteractionBubble
+	bubble.talk_target_at = $HudRoot/WorldToastLayer/Voices.talk_target_at
 	bubble.setup(inter, _camera)
 	bubble.bubble_clicked.connect(_on_bubble_clicked)
 	bubble.bubble_hover_changed.connect(_on_bubble_hover_changed)

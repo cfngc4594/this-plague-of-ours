@@ -90,14 +90,20 @@ func get_icon_variant() -> StringName:
 	return &"hide"
 
 
+func occupy(survivor_id: StringName) -> bool:
+	if not super.begin_work(survivor_id):
+		return false
+	_is_occupied = true
+	return true
+
+
 func begin_work(survivor_id: StringName) -> bool:
-	var ok: bool = super.begin_work(survivor_id)
-	if ok:
-		_is_occupied = true
-		var worker: Node = GameState.get_survivor(survivor_id)
-		if is_instance_valid(worker) and worker.has_method("on_entered_hiding_alcove"):
-			worker.on_entered_hiding_alcove(self)
-	return ok
+	if not occupy(survivor_id):
+		return false
+	var worker := GameState.get_survivor(survivor_id) as SurvivorAgent
+	if worker:
+		worker.on_entered_hiding_alcove(self)
+	return true
 
 
 func update_work(_delta: float, _survivor_id: StringName, _speed_mult: float = 1.0) -> bool:

@@ -583,28 +583,62 @@ def step_ankle(phase, running):
     return forward + weight * (planted - forward), clearance, pitch
 
 
+def stride_leg(pose, side, sign, height, step):
+    """Counter the pelvis rotation while keeping the boot's rolling contact."""
+    tilt, turn, _ = pose["Hips"]
+    forward, clearance, pitch = step
+    # The hip sockets sit 95 mm either side of centre. Subtract the socket's
+    # fore-aft travel before solving for the same world-space ankle path.
+    forward += sign * .095 * math.sin(turn)
+    plant_foot(pose, side, height, forward, clearance, pitch)
+    # Thigh rest axes reverse hip X and Y. Undo the parent's turn ahead of
+    # the leg's sagittal swing so that knees and soles still track forward.
+    thigh = side + "UpperLeg"
+    swing = pose[thigh][0] - tilt
+    corrected = Euler((tilt, 0, 0)).to_matrix() @ Euler((swing, turn, 0)).to_matrix()
+    pose[thigh] = corrected.to_euler("XYZ")
+
+
 def locomotion(t, running):
     phase = t * math.tau
-    step = math.cos(phase)
-    bounce = math.cos(2 * phase)
     if running:
         height = .815 - .05 * math.cos(2 * (phase - 1.01))
-        lean, twist, swing = .31, .13, .69
+        tilt, lean, twist, swing = .09, .31, .155, .67
     else:
-        height = .848 - .029 * bounce
-        lean, twist, swing = .13, .08, .36
+        height = .848 - .029 * math.cos(2 * phase)
+        tilt, lean, twist, swing = .025, .13, .102, .36
+
+    # The advancing hip leads the opposite shoulder. The back takes the
+    # weight a little after each heel strike, then unwinds during push-off.
+    pelvis = -(.072 if running else .046) * math.cos(phase + .13)
+    shoulder = twist * math.cos(phase - .11)
+    turn = shoulder - pelvis
+    load = 2 * phase - (1.20 if running else .84)
+    lumbar = (.029 if running else .024) * math.cos(load)
+    chest = (.018 if running else .014) * math.cos(load - .34)
+    roll = (.032 if running else .025) * math.sin(phase + .08)
+
+    # Absorb some of the rebound in the neck. The eyes follow the motion
+    # with a short delay instead of matching the chest on every footfall.
+    flex = lumbar + chest
+    follow = (.016 if running else .013) * math.cos(load - .82)
     pose = {
-        "Hips": (.09 if running else .025, 0, 0),
-        "Spine": (.49 * lean, .53 * twist * step, .023 * math.sin(phase)),
-        "Spine1": (.51 * lean + .013 * bounce, .47 * twist * step, 0),
-        "Head": (-lean * .67 - .012 * bounce, -.69 * twist * step, 0),
+        "Hips": (tilt, pelvis, 0),
+        "Spine": (.49 * lean + lumbar, .53 * turn, roll),
+        "Spine1": (.51 * lean + chest, .47 * turn, 0),
+        "Neck": (-.35 * flex, -.27 * shoulder, -.32 * roll),
+        "Head": (-.67 * lean - .65 * flex + follow, -.46 * shoulder, -.18 * roll),
     }
     for side, sign, offset in (("Left", 1, 0), ("Right", -1, .5)):
-        plant_foot(pose, side, height, *step_ankle((t + offset) % 1, running))
+        stride_leg(pose, side, sign, height, step_ankle((t + offset) % 1, running))
+        # Forearms and loose wrists trail the shoulder through each reversal.
         arm = -sign * math.cos(phase - .24)
-        pose[side + "UpperArm"] = (swing * arm, 0, sign * .03)
-        pose[side + "LowerArm"] = (1.12 + .24*arm if running else .31 + .15*arm, 0, 0)
-        pose[side + "Hand"] = (-.11, 0, 0)
+        elbow = -sign * math.cos(phase - .53)
+        wrist = -sign * math.cos(phase - .78)
+        bend = 1.26 + .25 * elbow if running else .34 + .15 * elbow
+        pose[side + "UpperArm"] = (swing * arm, 0, sign * (.055 if running else .04))
+        pose[side + "LowerArm"] = (bend, 0, 0)
+        pose[side + "Hand"] = (-.11 - .09 * wrist, 0, 0)
     return pose, (.013 * math.sin(phase), height - .9, 0)
 
 

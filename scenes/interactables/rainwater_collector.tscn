@@ -49,4 +49,4 @@ mesh = SubResource("Water")
 position = Vector3(0, 0, 0)
 
 [node name="BubbleAnchor" type="Marker3D" parent="."]
-position = Vector3(0.0, 1.52, 0.58)
+position = Vector3(0.38, 0.78, 0.58)

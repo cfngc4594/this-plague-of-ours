@@ -60,6 +60,7 @@ func _run() -> void:
 	await _day()
 	_check_balloon_turns()
 	_restore()
+	await _cough_overlay()
 	await _facilities()
 	await _night()
 	_game.queue_free()
@@ -94,7 +95,7 @@ func _day() -> void:
 		if button.visible:
 			_check(not button.get_global_rect().has_point(icon), "invitation is not under " + button.name)
 	friend.get_survival_state().mood = 28.0
-	_game._on_floor_clicked(icon, false)
+	_click(icon)
 	_check(hero.is_busy(), "invite from another storey triggers walk")
 	var talked := false
 	for i in 500:
@@ -164,6 +165,104 @@ func _restore() -> void:
 	_check(restored.has_world_container_loot(LOCKER, HOUSE), "new locker added on migration")
 	loc.searched_containers.append(String(LOCKER))
 	_check(restored.from_json(original.to_json()) and not restored.has_world_container_loot(LOCKER, HOUSE), "empty locker stays empty")
+
+
+func _cough_overlay() -> void:
+	var run := RunState.create_new_run()
+	run.set_slot_facility(&"slot_g_right", &"bed")
+	run.set_slot_facility(&"slot_g_east", &"rainwater_collector")
+	run.add_item(&"filter", 2)
+	run.weather_temp_override = 25.0 # A cold room takes precedence over the cough.
+	_game.rebuild_world_from_run_state(run)
+	for resident in GameState.get_all_survivors():
+		resident.set_process(false)
+	GameState.select_survivor(&"pavle")
+	var sick := GameState.get_survivor(&"katia") as SurvivorAgent
+	sick.get_survival_state().illness = 36.0
+	sick.facing_x = 1.0
+	var camera := _game.shelter_camera
+	var original := camera.position
+	camera.set_process(false)
+	for key in [&"bed_slot_g_right", &"rain_slot_g_east"]:
+		camera.position = Vector3(4.2, 2.0, 28.3)
+		var item := GameState.get_interactable(key) as InteractableBase
+		sick.global_position = item.get_interaction_stand_point(sick.position)
+		if item is BedFacility:
+			# The old three-dot target switched sides 9 cm from the bed's center.
+			sick.global_position.x += 0.09
+		await _cough_near(sick, item, &"thought" if item is BedFacility else &"speech")
+	camera.position = original
+	camera.set_process(true)
+
+
+func _cough_near(sick: SurvivorAgent, item: InteractableBase, kind: StringName) -> void:
+	var voices := _game.game_flow.voices
+	var camera := _game.shelter_camera
+	var pose := _game.game_flow.life._resident(sick).pose
+	var button: WorldInteractionBubble = _game.shelter_hud._bubbles[item.interactable_id]
+	var rig := (sick.get_node("Visual") as SurvivorVisual).get_rig_adapter().get_skeleton()
+	var head := rig.find_bone(&"Head")
+	voices.clear()
+	pose.stop()
+	# Start just before the first cough, let the new pose settle, then follow
+	# the real animated face through the cough and back to the standing pose.
+	pose.advance(2.1, &"", Vector3.ZERO, 0.0)
+	sick.step_simulation(0.25)
+	for i in 3:
+		await get_tree().process_frame
+	voices.speak(sick, "嗓子有点发紧。", kind)
+	await get_tree().process_frame
+	var line: Dictionary = voices._lines[sick.get_instance_id()]
+	var root := sick.global_position
+	var start := camera.unproject_position(root)
+	var still_head := sick.head_position()
+	var head_motion := 0.0
+	var initial_talk: Vector2 = voices._talk.get(sick, Vector2.INF)
+	var initial_text: Rect2 = line.get("box", Rect2())
+	var talk_drift := 0.0
+	var text_drift := 0.0
+	var clearance := INF
+	var talk_clearance := INF
+	var accessible := true
+	for i in 27:
+		pose.advance(0.1, &"", Vector3.ZERO, 0.0)
+		sick.step_simulation(0.1)
+		if i == 23:
+			camera.position.x += 0.6
+		await rig.skeleton_updated
+		var face := camera.unproject_position(rig.to_global(rig.get_bone_global_pose(head) * Vector3(0, 0.11, 0.07)))
+		await get_tree().process_frame
+		head_motion = maxf(head_motion, still_head.distance_to(sick.head_position()))
+		var pan := camera.unproject_position(root) - start
+		var icon: Vector2 = voices._talk.get(sick, Vector2.INF)
+		var text: Rect2 = line.get("box", Rect2())
+		talk_drift = maxf(talk_drift, (initial_talk + pan).distance_to(icon))
+		text_drift = maxf(text_drift, (initial_text.position + pan).distance_to(text.position))
+		var hit := button.get_global_rect()
+		clearance = minf(clearance, hit.get_center().distance_to(face))
+		talk_clearance = minf(talk_clearance, icon.distance_to(face))
+		accessible = accessible and button.is_visible_in_tree() and not hit.has_point(icon)
+	_check(sick.global_position == root and head_motion > 0.08, "%s actual stationary cough" % kind)
+	_check(initial_talk.is_finite() and talk_drift < 2.0, "%s talk target drift %.1f px" % [kind, talk_drift])
+	var shown := initial_text.has_area() and voices._lines.has(sick.get_instance_id())
+	_check(shown and text_drift < 2.0, "%s text drift %.1f px" % [kind, text_drift] if shown else "%s missing box" % kind)
+	_check(clearance >= 22.0, "%s marker only %.1f px from face" % [item.interactable_id, clearance])
+	_check(talk_clearance >= 18.0, "%s invitation only %.1f px from face" % [kind, talk_clearance])
+	_check(accessible, "%s marker visible and clear of invitation" % item.interactable_id)
+	# A real viewport click catches stale hit targets after repositioning.
+	_click(button.get_global_rect().get_center())
+	var selected := GameState.get_selected_survivor() as SurvivorAgent
+	_check(selected.get_pending_interactable() == item, "%s clickable after camera pan" % item.interactable_id)
+	selected.interrupt_current_task()
+
+
+func _click(pos: Vector2) -> void:
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.position = pos
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		get_viewport().push_input(click, true)
 
 
 func _facilities() -> void:

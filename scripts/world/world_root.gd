@@ -27,11 +27,17 @@ func enter_shelter() -> void:
 	(area as ShelterArea).populate()
 
 
-func enter_exploration(location: Dictionary) -> SurvivorAgent:
+func enter_exploration(location: Dictionary, resume: Dictionary = {}) -> SurvivorAgent:
 	assert(area == null)
+	# On a cold start into an expedition the editor's shelter was never
+	# populated. Detach it before the first night frame.
+	var preview := get_node_or_null("Shelter")
+	if preview:
+		remove_child(preview)
+		preview.queue_free()
 	area = exploration_scene.instantiate() as ExplorationArea
 	add_child(area)
-	return (area as ExplorationArea).populate(location)
+	return (area as ExplorationArea).populate(location, resume)
 
 
 func leave_area() -> void:

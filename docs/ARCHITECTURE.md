@@ -40,11 +40,12 @@ ShelterMain                       scenes/main.tscn
 
 | 时机 | 调用和先后顺序 |
 | --- | --- |
-| 启动 | `GameFlow.start` 读取选定存档或初始化新局，连接常驻 UI、输入和状态信号，`_enter_shelter` 填充住宅并同步镜头、天气、时间和声音。 |
+| 启动 | `GameFlow.start` 读取选定存档或初始化新局，连接常驻 UI、输入和状态信号。有有效的 `night_resume` 时直接恢复探索区，其余情况由 `_enter_shelter` 填充住宅。 |
 | 确认出发 | `enter_night_scavenge` 检查地点和背包，记录全队在住宅中的位置，`_leave_area` 卸下旧区，`begin_night_scavenge_session` 接收分工和背包，`enter_exploration` 建立夜间区域。 |
+| 夜间续玩 | 进入探索后的第一帧、之后每 5 秒以及收到关窗或应用暂停通知时，`GameFlow.save_night_progress` 将探索状态与本局数据写入同一个存档。Web 版还会在失去焦点时保存。 |
 | 主动撤离、强制天亮、外出者死亡 | `finish_exploration` 在旧导航图仍有效时取得死亡楼层与横坐标。卸下旧区，调用对应结算，再统一进入住宅并显示清晨报告或结局。 |
 | 全员留守 | `confirm_overnight` 中断正在执行的任务，结算后刷新天气、设施和清晨报告，复用当前住宅。 |
-| 读档或重新开始 | 有效的 `RunState` 交给 `rebuild_world_from_run_state`，复用退出和进入住宅的流程。读档失败会保留当前世界。 |
+| 读档或重新开始 | 有效的 `RunState` 交给 `rebuild_world_from_run_state`，退出当前区域后按启动时的规则恢复探索区或住宅。读档失败会保留当前世界。 |
 
 **退出的顺序很重要。** `_leave_area` 先中断任务，关闭弹窗、归还未确认的物资，取消建造，清掉投影气泡、人物卡、声波、提示和镜头拖动。`WorldRoot.leave_area` 同步移出旧子树，再调用 `queue_free()` 延迟释放。区域在 `_exit_tree` 解除全局信号订阅。`GameState.reset_scene_registries(false)` 清空现场注册表，同时暂留夜间背包、分工和计数以供结算。切换期间 `_transitioning` 阻止重入。
 
@@ -122,6 +123,8 @@ Godot 4.7 在 macOS 上将捏合和滚动分别作为 `InputEventMagnifyGesture`
 3. [RunStateCodec](../scripts/core/run_state_codec.gd) 负责字典编码与旧字段缺失时的恢复。维持 v4 格式及早期档案默认值。存档保存数据，不保存场景节点、摄像机引用、弹窗或实时寻路对象。
 4. [SaveManager](../scripts/core/save_manager.gd) 读写 JSON，默认位置为 `user://this_plague_of_ours_save.json`。在 Web 版中由 Godot 的 `user://` 存储与浏览器持久化机制配合。`ShelterMain.active_save_path` 同时影响引导读档、HUD 存档按钮以及流程自动保存。`AudioManager.settings_path` 用于音量与静音设置的自动保存。
 
+夜间快照将出发时带入的物资与背包当前格位分开记录，读档不会再次扣除库存。角色在住宅中的位置仍归各自的生存状态管理。探索区单独恢复拾荒者、已探索房间、巡逻人物及躲藏状态。读档会结束旧指令，在楼梯、竖梯或跨越缺口的途中退出时，角色落在最近的可站立位置。次日结算调用 `prepare_for_new_day` 清除夜间快照。旧档缺少该字段时继续从住宅开始。
+
 ## UI 组织与输入拦截
 
 `UI/HudRoot` 中，世界投影、动作选单、建造徽标、人物对白和系统通知位于日夜栏、角色切换和右上角控件下方，`ModalsRoot` 管理弹窗。日间 [day_hud.tscn](../scenes/ui/day_hud.tscn) 与夜间 [night_hud.tscn](../scenes/ui/night_hud.tscn) 共用 `time_strip.tscn`，各自保留操作按钮。独立打开弹窗场景便于编辑默认隐藏的内容。
@@ -160,6 +163,7 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot
 "$GODOT" --headless --path . --import
 "$GODOT" --headless --path . res://tests/smoke_test.tscn
 "$GODOT" --headless --path . --fixed-fps 60 res://tests/camera_input_test.tscn
+"$GODOT" --headless --path . --fixed-fps 60 res://tests/night_resume_test.tscn
 "$GODOT" --headless --path . res://tests/scene_lifecycle_test.tscn -- --stress
 "$GODOT" --headless --path . --editor --quit-after 360 \
   res://tests/editor_preview_test.tscn -- --check-previews

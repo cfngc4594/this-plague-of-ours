@@ -424,13 +424,45 @@ func cancel_end_day_prompt() -> void:
 
 # ---- Night Scavenging Session Lifecycle ----
 
+## Only durable session data belongs in a checkpoint. The exploration area
+## contributes positions and explored rooms, never scene or path references.
+func capture_night_session() -> Dictionary:
+	return {
+		"location": String(active_location_id), "scavenger": String(night_scavenger_id),
+		"minutes": night_minutes, "assignments": night_assignments.duplicate(),
+		"capacity": night_backpack.capacity, "slots": night_backpack.get_slots_copy(),
+		"brought_in": night_brought_in_items.duplicate(),
+		"action_mode": night_action_mode, "equipped": String(selected_weapon_id),
+		"harmed": night_harmed_innocents, "innocents": night_killed_innocents,
+		"hostiles": night_killed_hostiles,
+	}
+
+
+func resume_night_session(snapshot: Dictionary) -> bool:
+	if snapshot.is_empty() or not snapshot.get("slots") is Array or not snapshot.get("assignments") is Dictionary:
+		return false
+	var location := StringName(str(snapshot.get("location", "")))
+	var scavenger := StringName(str(snapshot.get("scavenger", "")))
+	if not ScavengeLocationDatabase.LOCATION_ORDER.has(location) or not run_state.get_alive_survivor_ids().has(scavenger):
+		return false
+	var pack := BackpackInventory.from_saved_slots(int(snapshot.get("capacity", 0)), snapshot.slots)
+	if not pack:
+		return false
+	var assignments := {}
+	for id in snapshot.assignments:
+		assignments[StringName(id)] = StringName(snapshot.assignments[id])
+	begin_night_scavenge_session(scavenger, location, assignments, pack, snapshot)
+	return true
+
+
 ## Begins a Night Scavenging session after the player has chosen scavenger, location, and packed items.
 ## Packed items have already been deducted from RunState.inventory into `packed_backpack`.
 func begin_night_scavenge_session(
 	scavenger_id: StringName,
 	location_id: StringName,
 	assignments: Dictionary,
-	packed_backpack: BackpackInventory
+	packed_backpack: BackpackInventory,
+	resume: Dictionary = {}
 ) -> void:
 	if run_state == null:
 		return
@@ -438,19 +470,21 @@ func begin_night_scavenge_session(
 	sync_survivor_positions_to_run_state()
 
 	# Snapshot packed items so morning summary accurately distinguishes newly looted items
-	night_brought_in_items = packed_backpack.to_item_counts().duplicate(true)
+	night_brought_in_items = ItemDatabase.clean_counts(resume.brought_in) if resume.has("brought_in") else packed_backpack.to_item_counts()
 	night_backpack = packed_backpack
 	night_scavenger_id = scavenger_id
 	active_location_id = location_id
 	night_assignments = assignments.duplicate(true)
-	night_minutes = ShelterConstants.NIGHT_START_MINUTES
-	night_action_mode = NightActionMode.SCAVENGE
-	night_harmed_innocents = 0
-	night_killed_innocents = 0
-	night_killed_hostiles = 0
+	night_minutes = clampf(float(resume.get("minutes", ShelterConstants.NIGHT_START_MINUTES)),
+		ShelterConstants.NIGHT_START_MINUTES, ShelterConstants.NIGHT_END_MINUTES)
+	night_action_mode = NightActionMode.COMBAT if resume.get("action_mode") == NightActionMode.COMBAT else NightActionMode.SCAVENGE
+	night_harmed_innocents = int(resume.get("harmed", 0))
+	night_killed_innocents = int(resume.get("innocents", 0))
+	night_killed_hostiles = int(resume.get("hostiles", 0))
 	_scavenger_death_emitted = false
 	_night_dawn_emitted = false
-	selected_weapon_id = get_best_available_night_weapon()
+	var equipped := StringName(resume.get("equipped", ""))
+	selected_weapon_id = equipped if get_available_night_weapons().has(equipped) else get_best_available_night_weapon()
 
 	# Ensure persistent location entry is initialized in RunState
 	run_state.get_or_init_location_state(location_id)

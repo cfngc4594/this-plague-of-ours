@@ -37,7 +37,15 @@ var _peek_room_id: String = ""
 var _scavenger: Node3D = null
 
 
-func setup(loc: Dictionary, scavenger: Node3D) -> void:
+func explored_rooms() -> Array[String]:
+	var rooms: Array[String] = []
+	for id in _explored:
+		if _explored[id]:
+			rooms.append(id)
+	return rooms
+
+
+func setup(loc: Dictionary, scavenger: Node3D, explored: Array = []) -> void:
 	name = "RoomFogManager"
 	_scavenger = scavenger
 	_rooms.clear()
@@ -175,6 +183,9 @@ func setup(loc: Dictionary, scavenger: Node3D) -> void:
 	GameState.door_unlocked.connect(_on_door_unlocked)
 	GameState.peek_state_changed.connect(_on_peek_state_changed)
 
+	for id in explored:
+		if _rooms.has(id):
+			_explored[id] = true
 	recompute_visibility()
 	snap_fog_visuals()
 

@@ -348,6 +348,21 @@ func find_path(start_pos: Vector3, goal_pos: Vector3) -> Array[PathSegment]:
 	return result
 
 
+## Commands do not survive a restart. A character between floors needs a
+## real landing to stand on, including on the raised loading dock.
+func resume_point(x: float, y: float) -> Vector3:
+	var pos := Vector3(x, y, ShelterConstants.PLAY_Z)
+	var edge := _find_containing_vertical_edge(pos)
+	if edge:
+		var a: Vector3 = nodes[edge.from_id].pos
+		var b: Vector3 = nodes[edge.to_id].pos
+		return a if pos.distance_squared_to(a) <= pos.distance_squared_to(b) else b
+	var floor_y := snap_y_to_floor(y)
+	var level := get_floor_index(floor_y)
+	var floor_x := clamp_x_for_floor(x, level)
+	return walkway_point(floor_x) if level == 0 else Vector3(floor_x, floor_y, ShelterConstants.PLAY_Z)
+
+
 func walkway_point(x: float, snap_landing := true) -> Vector3:
 	for span in _spans:
 		var a: Vector2 = span.a

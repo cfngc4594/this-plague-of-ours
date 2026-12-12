@@ -7,7 +7,10 @@ signal talk_requested(actor: SurvivorAgent, other: SurvivorAgent)
 const PAPER := Color("f3eeda")
 const CHARCOAL := Color("181919")
 const RUST := Color("eca267")
-const FONT_SIZE := 16
+const FONT_SIZE := 15
+const TALK_RADIUS := 18.0
+const STANDING := Vector3.UP * 1.78
+const Life = preload("res://scripts/life/shelter_life.gd")
 var _camera: Camera3D
 var _font: Font
 var _lines: Dictionary = {}
@@ -15,11 +18,11 @@ var _events: Array[Dictionary] = []
 var _heads: Dictionary = {}
 var _bodies: Dictionary = {}
 var _talk: Dictionary = {}
+var _talk_sides: Dictionary = {}
 var _buttons: Control
 var _hover: SurvivorAgent
 var _time := 0.0
 var _frost := false
-var _paper: Texture2D
 var _ink: Texture2D
 
 
@@ -27,7 +30,6 @@ func setup(camera: Camera3D) -> void:
 	_camera = camera
 	_buttons = get_node("../../WorldBubbles")
 	_font = ChalkIcons.get_ui_font()
-	_paper = ChalkIcons.paper_texture(Vector2(240, 62), ChalkIcons.Stock.HEADER, 2)
 	_ink = ChalkIcons.paper_texture(Vector2(292, 74), ChalkIcons.Stock.INK, 1)
 	GameState.speech_requested.connect(speak)
 	GameState.survivor_recruited.connect(_welcome)
@@ -40,6 +42,7 @@ func clear() -> void:
 	_heads.clear()
 	_bodies.clear()
 	_talk.clear()
+	_talk_sides.clear()
 	_hover = null
 	queue_redraw()
 
@@ -83,10 +86,15 @@ func speak(actor: Node3D, text: String, kind: StringName = &"speech", turn_secon
 		lines.append(line)
 	for row in lines:
 		width = maxf(width, _font.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x)
+	var anchor := _anchor_offset(actor)
+	if actor is SurvivorAgent and anchor == STANDING:
+		# Aim at the resting head, slightly forward of the spine. Don't
+		# change the pointer if the speaker turns or bends mid-sentence.
+		anchor.x += actor.facing_x * 0.08
 	_lines[actor.get_instance_id()] = {
 		"actor": weakref(actor), "lines": lines, "thought": kind == &"thought",
-		"size": Vector2(width + 36, lines.size() * 22 + 19),
-		"turn": turn, "anchor": _head_world(actor) - actor.global_position if turn else Vector3.ZERO,
+		"size": Vector2(width + 24, lines.size() * 20 + 12),
+		"turn": turn, "anchor": anchor, "box": Rect2(),
 		"age": 0.0, "duration": turn_seconds if turn else clampf(2.25 + text.length() * 0.095, 3.4, 7.2),
 	}
 
@@ -109,6 +117,19 @@ func _project(actor: Node3D) -> Vector2:
 	return _camera.unproject_position(_head_world(actor))
 
 
+func _anchor_offset(actor: Node3D) -> Vector3:
+	# A nod or cough can move the head by a whole button width. Use the
+	# walk-plane root for upright poses, even if a line starts mid-cough.
+	# Sitting, leaning at a window and working can shift the entire rig.
+	if actor is SurvivorAgent:
+		if actor.state == SurvivorAgent.State.IDLE and actor.status_label not in [
+				Life.LABELS.read, Life.LABELS.warm, Life.LABELS.window]:
+			return STANDING
+		if actor.state == SurvivorAgent.State.MOVING and actor.current_edge_type == NavGraph.EdgeType.WALK:
+			return STANDING
+	return _head_world(actor) - actor.global_position
+
+
 func _pick(pos: Vector2) -> SurvivorAgent:
 	var closest: SurvivorAgent
 	var best := INF
@@ -123,14 +144,21 @@ func _pick(pos: Vector2) -> SurvivorAgent:
 	return closest
 
 
+func talk_target_at(pos: Vector2) -> SurvivorAgent:
+	for other in _talk:
+		if is_instance_valid(other) and pos.distance_to(_talk[other]) <= TALK_RADIUS:
+			return other
+	return null
+
+
 func handle_click(pos: Vector2) -> bool:
 	if GameState.is_night_scavenge_active() or GameState.is_placement_mode or GameState.is_modal_open():
 		return false
 	var selected := GameState.get_selected_survivor() as SurvivorAgent
-	for other in _talk:
-		if is_instance_valid(other) and pos.distance_to(_talk[other]) <= 18 and selected and selected != other:
-			talk_requested.emit(selected, other)
-			return true
+	var other := talk_target_at(pos)
+	if other and selected and selected != other:
+		talk_requested.emit(selected, other)
+		return true
 	var hit := _pick(pos)
 	if not hit:
 		return false
@@ -138,27 +166,55 @@ func handle_click(pos: Vector2) -> bool:
 	return true
 
 
-func _talk_position(head: Vector2, dx: float, radius: float) -> Vector2:
-	# The existing action buttons have padded hit targets. Keep the three
-	# dots clear of their entire click regions, including on touch screens.
-	var obstacles: Array[Rect2] = []
-	for button: Control in _buttons.get_children():
-		if button.visible:
-			obstacles.append(button.get_global_rect().grow(16.0))
-	for other: Vector2 in _talk.values():
-		obstacles.append(Rect2(other - Vector2(33, 33), Vector2(66, 66)))
-	for point: Vector2 in [head + Vector2(dx, 12), head + Vector2(-dx, 12),
-			head + Vector2(dx, -19), head + Vector2(-dx, -19), head - Vector2(0, 26)]:
-		if not get_viewport_rect().grow(-radius).has_point(point):
+func _shoulder_point(origin: Vector2, blocked: Array[Rect2]) -> Vector2:
+	# Start lifting just before a nearby control enters the hit area. Use
+	# the same shoulder all the way past it, including at overview zoom.
+	var top := origin.y
+	for obstacle in blocked:
+		if origin.y <= obstacle.position.y or origin.y >= obstacle.end.y:
 			continue
-		var clear_spot := true
-		for obstacle in obstacles:
-			if obstacle.has_point(point):
-				clear_spot = false
-				break
-		if clear_spot:
-			return point
-	return head - Vector2(0, 26)
+		var dx := absf(origin.x - obstacle.get_center().x) - obstacle.size.x * 0.5
+		var weight := smoothstep(0.0, 36.0, dx)
+		top = minf(top, lerpf(obstacle.position.y, origin.y, weight))
+	return Vector2(origin.x, top)
+
+
+func _place_talk(actor: SurvivorAgent, anchor: Vector2, height: float, blocked: Array[Rect2]) -> void:
+	# Allow room for the face and raised hand at full extension.
+	var dx := maxf(32, height * 0.22 + 16)
+	var origin := anchor + Vector2.DOWN * maxf(10, height * 0.13)
+	var screen := get_viewport_rect().grow(-TALK_RADIUS)
+	var side: float = _talk_sides.get(actor, -signf(actor.facing_x))
+	var point := _shoulder_point(origin + Vector2(side * dx, 0), blocked)
+	if not _talk_sides.has(actor) or not screen.has_point(point):
+		var other := _shoulder_point(origin - Vector2(side * dx, 0), blocked)
+		if screen.has_point(other) and (not screen.has_point(point) or other.y > point.y + 4):
+			point = other
+			side = -side
+	if screen.has_point(point):
+		_talk_sides[actor] = side
+		_talk[actor] = point
+		blocked.append(Rect2(point, Vector2.ZERO).grow(TALK_RADIUS * 2))
+
+
+func _layout_lines() -> void:
+	if _lines.is_empty():
+		return
+	var occupied: Array[Rect2] = []
+	for point: Vector2 in _talk.values():
+		occupied.append(Rect2(point, Vector2.ZERO).grow(12))
+	if not _events.is_empty():
+		occupied.append(Rect2(Vector2(size.x / 2 - 162, 62), Vector2(324, 84)))
+	for entry in _lines.values():
+		var actor: Node3D = entry.actor.get_ref()
+		var anchor := _camera.unproject_position(actor.global_position + entry.anchor)
+		entry.box = Rect2()
+		if get_viewport_rect().grow(5).has_point(anchor):
+			if not entry.has("offset") and _talk.has(actor):
+				entry.gap = maxf(14, anchor.y - _talk[actor].y + 16)
+			entry.box = _balloon_box(anchor, entry, occupied)
+			entry.tip = anchor
+			occupied.append(entry.box)
 
 
 func _process(delta: float) -> void:
@@ -183,6 +239,15 @@ func _process(delta: float) -> void:
 
 	var mouse := get_local_mouse_position()
 	var day := not GameState.is_night_scavenge_active()
+	var blocked: Array[Rect2] = []
+	if day:
+		for button: Control in _buttons.get_children():
+			if button.visible:
+				# The visible mark stays small even when the touch padding
+				# grows. Only this extra padding may yield to a talk target.
+				var hit := button.get_global_rect()
+				var radius := maxf(hit.size.x * 0.5 + 1, button.size.x * 0.5 + TALK_RADIUS)
+				blocked.append(Rect2(hit.get_center(), Vector2.ZERO).grow(radius))
 	for actor in GameState.get_all_survivors():
 		if not actor is SurvivorAgent or not _seen(actor):
 			continue
@@ -192,65 +257,71 @@ func _process(delta: float) -> void:
 		var half := maxf(h * 0.18, 14.0)
 		_heads[actor] = head
 		_bodies[actor] = Rect2(head - Vector2(half, 2), Vector2(half * 2, h + 2)).expand(feet)
-		if day and not GameState.is_placement_mode and actor.survivor_id != GameState.selected_survivor_id and not actor.is_sleeping() and actor.status_label not in ["交谈", "倾听"]:
-			var offset := (1.0 if head.x < size.x - 65 else -1.0) * (half + 16)
-			_talk[actor] = _talk_position(head, offset, 17.0)
-	_hover = _pick(mouse) if not GameState.is_placement_mode else null
-	for other in _talk:
-		if mouse.distance_to(_talk[other]) < 18.0:
-			_hover = other
+		if not day or GameState.is_placement_mode or actor.survivor_id == GameState.selected_survivor_id:
+			continue
+		if actor.is_sleeping() or actor.status_label in [Life.LABELS.talk, Life.LABELS.listen]:
+			continue
+		var anchor := _camera.unproject_position(actor.global_position + _anchor_offset(actor))
+		_place_talk(actor, anchor, absf(feet.y - anchor.y), blocked)
+	for actor in _talk_sides.keys():
+		if not _talk.has(actor):
+			_talk_sides.erase(actor)
+	_layout_lines()
+	_hover = talk_target_at(mouse)
+	if not _hover and not GameState.is_placement_mode:
+		_hover = _pick(mouse)
 	for actor in _heads:
 		actor.set_hovered(_hover == actor)
 	queue_redraw()
 
 
 func _draw() -> void:
-	var occupied: Array[Rect2] = []
 	for actor in _heads:
-		var head: Vector2 = _heads[actor]
 		if _frost and not actor.is_sleeping():
-			_draw_breath(head, actor)
-		if _talk.has(actor):
-			var c: Vector2 = _talk[actor]
-			var active: bool = actor == _hover
-			var ink := RUST if active else Color(PAPER, 0.78)
-			draw_circle(c, 13.0, Color(CHARCOAL, 0.88), true, -1, true)
-			draw_arc(c, 12.2, 0.15, 5.91, 28, ink, 1.5, true)
-			for i in [-1, 0, 1]:
-				draw_circle(c + Vector2(5 * i, 0), 1.54, ink, true, -1, true)
-			occupied.append(Rect2(c - Vector2(14, 14), Vector2(28, 28)))
-			if active:
-				var verb := "安慰" if actor.get_survival_state().mood < 45.0 else "交谈"
-				var p := c + (Vector2(16, -14) if c.x < size.x - 78 else Vector2(-68, -14))
-				draw_texture_rect(_ink, Rect2(p, Vector2(54, 28)), false, CHARCOAL)
-				draw_string(_font, p + Vector2(12, 19), verb, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, PAPER)
-				occupied.append(Rect2(p, Vector2(54, 28)))
+			_draw_breath(_heads[actor], actor)
+	for actor in _talk:
+		var c: Vector2 = _talk[actor]
+		var active: bool = actor == _hover
+		var ink := RUST if active else Color(PAPER, 0.78)
+		draw_circle(c, 11.5, Color(CHARCOAL, 0.8), true, -1, true)
+		draw_arc(c, 11.0, 0.15, 5.91, 28, ink, 1.2, true)
+		for i in [-1, 0, 1]:
+			draw_circle(c + Vector2(4.2 * i, 0), 1.4, ink, true, -1, true)
+		if active:
+			var verb := "安慰" if actor.get_survival_state().mood < 45.0 else "交谈"
+			var left: bool = _talk_sides[actor] < 0
+			var p := c + (Vector2(-68, -14) if left else Vector2(14, -14))
+			if p.x < 4 or p.x + 54 > size.x - 4:
+				p = Vector2(clampf(c.x - 27, 4, size.x - 58), c.y + 14)
+			draw_texture_rect(_ink, Rect2(p, Vector2(54, 28)), false, CHARCOAL)
+			draw_string(_font, p + Vector2(12, 19), verb, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, PAPER)
 	if not _events.is_empty():
-		occupied.append(_draw_event(_events[0]))
+		_draw_event(_events[0])
 	for entry in _lines.values():
-		var actor: Node3D = entry.actor.get_ref()
-		if _seen(actor):
-			var head := _project(actor)
-			if get_viewport_rect().grow(5).has_point(head):
-				# Keep the text steady when the speaker nods. Camera and actor
-				# movement still track exactly, and the pointer follows the head.
-				var anchor := _camera.unproject_position(actor.global_position + entry.anchor) if entry.turn else head
-				_draw_balloon(head, anchor, entry, occupied)
+		if entry.box.has_area():
+			_draw_balloon(entry)
 
 
 func _balloon_box(anchor: Vector2, entry: Dictionary, occupied: Array[Rect2]) -> Rect2:
 	var extent: Vector2 = entry.size
-	var lower := Vector2(6, 74)
+	# The clock and the menu only occupy the corners. A speaker near the
+	# top of the centre room can still have a caption directly above them.
+	if not entry.has("offset"):
+		var center_clear := anchor.x - extent.x * 0.5 > 450 and anchor.x + extent.x * 0.5 < size.x - 120
+		entry.top = 8 if center_clear else 74
+	var lower := Vector2(6, entry.top)
 	var upper := (size - extent - Vector2(6, 6)).max(lower)
 	# Choose an offset once per utterance. Fading or removing another
 	# balloon must never reflow a sentence the player is already reading.
 	if not entry.has("offset"):
-		entry.below = anchor.y < lower.y + extent.y + 25
-		var origin := Vector2(-extent.x * 0.5, -extent.y - 25)
+		var gap: float = entry.get("gap", 14.0)
+		entry.below = anchor.y < lower.y + extent.y + gap
+		var origin := Vector2(-extent.x * 0.5, -extent.y - gap)
 		if entry.below:
 			origin = Vector2(36 if anchor.x < size.x * 0.5 else -36 - extent.x, 0)
 		var least_overlap := INF
-		for shift: Vector2 in [Vector2.ZERO, Vector2(-0.48, 0), Vector2(0.48, 0), Vector2(0, -1.1), Vector2(-0.48, -1.1), Vector2(0.48, -1.1)]:
+		for shift: Vector2 in [Vector2.ZERO, Vector2(0, -1.1), Vector2(-0.48, 0), Vector2(0.48, 0),
+				Vector2(-0.48, -1.1), Vector2(0.48, -1.1)]:
 			var offset := origin + extent * shift
 			var candidate := Rect2((anchor + offset).clamp(lower, upper), extent)
 			var overlap := 0.0
@@ -265,31 +336,26 @@ func _balloon_box(anchor: Vector2, entry: Dictionary, occupied: Array[Rect2]) ->
 	return Rect2(pos.clamp(lower, upper).round(), extent)
 
 
-func _draw_balloon(head: Vector2, anchor: Vector2, entry: Dictionary, occupied: Array[Rect2]) -> void:
+func _draw_balloon(entry: Dictionary) -> void:
 	var alpha := smoothstep(0.0, 0.16, entry.age) * smoothstep(0.0, 0.42, entry.duration - entry.age)
-	var tip := head - Vector2(0.0, 4.0)
-	var box := _balloon_box(anchor, entry, occupied)
-	occupied.append(box)
-	var paper := Color(PAPER if entry.thought else CHARCOAL, alpha)
-	var ink := Color(CHARCOAL if entry.thought else PAPER, alpha)
-	var base := Vector2(clampf(tip.x - 6, box.position.x + 13, box.end.x - 14), box.end.y - 4)
-	if entry.below:
-		base.y = box.position.y + 4
-		tip.y += 12
-	if entry.thought:
-		for i in 3:
-			draw_circle(base.lerp(tip, (i + 1.0) / 4.0), 3.9 - i, paper, true, -1.0, true)
-	else:
-		draw_colored_polygon(PackedVector2Array([base - Vector2(7,0), base + Vector2(8,0), tip]), paper)
-	var shadow := box
-	shadow.position += Vector2(1.5, 2.5)
-	draw_texture_rect(_ink, shadow, false, Color(0, 0, 0, alpha * 0.65))
-	draw_texture_rect(_paper if entry.thought else _ink, box, false, paper)
+	var box: Rect2 = entry.box
+	var paper := Color(CHARCOAL, alpha * (0.83 if entry.thought else 0.91))
+	var ink := Color(Color("e0ddd2") if entry.thought else PAPER, alpha)
+	draw_texture_rect(_ink, box, false, paper)
+	# An aside has no tail. Bound the spoken cue even if another caption
+	# or a screen edge pushes the text away from its speaker.
+	if not entry.thought:
+		var tip: Vector2 = entry.tip
+		var base := Vector2(clampf(tip.x, box.position.x + 14, box.end.x - 14), box.end.y - 2)
+		if entry.below:
+			base.y = box.position.y + 2
+		tip = base.move_toward(tip, 11)
+		draw_colored_polygon(PackedVector2Array([base - Vector2(7, 0), base + Vector2(6, 0), tip]), paper)
 	for i in entry.lines.size():
-		draw_string(_font, box.position + Vector2(0, 26 + 22 * i), entry.lines[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, FONT_SIZE, ink)
+		draw_string(_font, box.position + Vector2(0, 21 + 20 * i), entry.lines[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, FONT_SIZE, ink)
 
 
-func _draw_event(event: Dictionary) -> Rect2:
+func _draw_event(event: Dictionary) -> void:
 	var alpha := smoothstep(0.0, 0.3, event.age) * smoothstep(0.0, 0.6, 3.7 - event.age)
 	var rect := Rect2(Vector2(size.x / 2 - 162, 70 - (1.0 - alpha) * 8), Vector2(324, 76))
 	draw_texture_rect(_ink, rect, false, Color(CHARCOAL, alpha * 0.92))
@@ -300,7 +366,6 @@ func _draw_event(event: Dictionary) -> Rect2:
 	var p := rect.position + Vector2(inset, 0)
 	draw_string(_font, p + Vector2(0, 32), event.title, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - inset, 21, Color(PAPER, alpha))
 	draw_string(_font, p + Vector2(0, 57), event.detail, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - inset, 14, Color(RUST, alpha))
-	return rect
 
 
 func _draw_breath(head: Vector2, actor: SurvivorAgent) -> void:

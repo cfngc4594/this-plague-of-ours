@@ -7,7 +7,20 @@ extends GameplayArea
 @onready var _npcs_root: Node3D = $NightNpcs
 
 
-func populate(loc: Dictionary) -> SurvivorAgent:
+func capture_progress(scavenger: SurvivorAgent) -> Dictionary:
+	var people := {}
+	for npc in GameState.get_all_npcs():
+		if npc is NightNpcAgent and not npc.is_downed():
+			people[String(npc.npc_id)] = npc.capture_presence()
+	return {
+		"x": scavenger.position.x, "y": scavenger.position.y, "facing": scavenger.facing_x,
+		"alcove": String(scavenger.get_active_interactable().interactable_id) if scavenger.is_hiding() else "",
+		"hidden": scavenger.is_hiding_undetected(),
+		"explored": fog.explored_rooms(), "people": people,
+	}
+
+
+func populate(loc: Dictionary, resume: Dictionary = {}) -> SurvivorAgent:
 	_location = loc
 	var location_id := GameState.get_active_location_id()
 	var scavenger_id := GameState.night_scavenger_id
@@ -59,17 +72,22 @@ func populate(loc: Dictionary) -> SurvivorAgent:
 	var scavenger := _spawn_survivor(scav_cfg, {
 		"floor": int(loc.get("spawn_floor", 0)),
 		"x": float(loc.get("spawn_x", -9.8)),
-		"facing": float(loc.get("spawn_facing", 1.0)),
+		"facing": float(resume.get("facing", loc.get("spawn_facing", 1.0))),
 	})
+	if resume.has("x") and resume.has("y"):
+		scavenger.position = nav_graph.resume_point(float(resume.x), float(resume.y))
 	scavenger.set_night_visibility_boost(true)
 
-	fog.setup(loc, scavenger)
+	fog.setup(loc, scavenger, resume.get("explored", []))
 	GameState.active_fog_manager = fog
-	_spawn_npcs(loc.get("npcs", []))
+	_spawn_npcs(loc.get("npcs", []), resume.get("people", {}))
+	var alcove := GameState.get_interactable(StringName(resume.get("alcove", ""))) as HidingAlcove
+	if alcove:
+		scavenger.resume_hiding(alcove, bool(resume.get("hidden", false)))
 	return scavenger
 
 
-func _spawn_npcs(configs: Array) -> void:
+func _spawn_npcs(configs: Array, people: Dictionary) -> void:
 	var rs := GameState.run_state
 	var location_id := GameState.get_active_location_id()
 	for npc_cfg in configs:
@@ -78,6 +96,8 @@ func _spawn_npcs(configs: Array) -> void:
 		var npc := preload("res://scenes/characters/night_npc.tscn").instantiate() as NightNpcAgent
 		_npcs_root.add_child(npc)
 		npc.setup(npc_cfg, nav_graph, persisted_npc)
+		if people.get(String(nid)) is Dictionary and not npc.is_downed():
+			npc.restore_presence(people[String(nid)])
 		npc.refresh_fog_visibility()
 
 

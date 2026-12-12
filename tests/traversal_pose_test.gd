@@ -53,9 +53,13 @@ func _run() -> void:
 			(_visual as NightNpcVisual).build(Color.GRAY, Color.WHITE, &"neutral", &"")
 		_rig = (_visual.get_node("RigRoot/RigAdapter") as CharacterRigAdapter).get_skeleton()
 		await _ground()
+		if _visual is SurvivorVisual:
+			await _crouch_stop()
 		await _ladder()
 		await _stairs()
 		if _visual is SurvivorVisual:
+			await _stair_support(3.2)
+			await _stair_support(3.0)
 			await _yard()
 			await _continuous()
 		_visual.queue_free()
@@ -86,10 +90,13 @@ func _ground() -> void:
 		var planted := Vector3.ZERO
 		var drift := 0.0
 		var lift := 0.0
+		var torso := TorsoMotion.new()
 		# One full cycle for the blend, then the flat and rolling contact
 		# of the left boot. Neither wall time nor heading changes the stride.
 		for i in 47:
 			await _sample(mode, segment, i / 80.0, dt)
+			if i >= 16:
+				torso.record(_rig)
 			if i >= 40:
 				var tip := _rig.to_global(_rig.get_bone_global_pose(foot) * toe)
 				if i == 40:
@@ -98,6 +105,8 @@ func _ground() -> void:
 				lift = maxf(lift, absf(tip.y))
 		_check(drift < 0.01 and lift < 0.012, "%s support foot drift %.4f height %.4f" % [mode, drift, lift])
 		_check(_contacts == 2, "%s expected two footfalls, got %d" % [mode, _contacts])
+		_check(torso.excursion(torso.chest) >= 0.008, "%s shoulders rigid relative to hips" % mode)
+		_check(torso.excursion(torso.head) >= 0.012, "%s head rigid relative to hips" % mode)
 		if mode != &"crouch_walk":
 			var phase := player.current_animation_position
 			for tick in 4:
@@ -105,6 +114,25 @@ func _ground() -> void:
 			_check(is_equal_approx(player.current_animation_position, phase), "Paused %s must hold the same pose" % mode)
 	var yaw := CharacterRigAdapter.turn(-PI * 0.5, PI * 0.5, 1.0 / 24.0)
 	_check(absf(angle_difference(-PI * 0.5, yaw)) < deg_to_rad(35.0), "Instant turn at 24 fps")
+
+
+func _crouch_stop() -> void:
+	var path := NavGraph.PathSegment.new(Vector3.ZERO, Vector3.RIGHT, NavGraph.EdgeType.WALK)
+	var adapter := _visual.get_node("RigRoot/RigAdapter") as CharacterRigAdapter
+	for phase in [0.113, 0.613]:
+		await _sample(&"idle", path, 0.0)
+		adapter._phase = phase
+		var left: bool = phase < 0.5
+		var foot := _rig.find_bone(&"LeftFoot" if left else &"RightFoot")
+		var toe := _rig.get_bone_global_rest(foot).affine_inverse() * Vector3(0.095 if left else -0.095, 0, 0.191)
+		await _sample(&"crouch_walk", path, 0.0, 0.22)
+		var contact := _rig.to_global(_rig.get_bone_global_pose(foot) * toe)
+		var drift := 0.0
+		for frame in 14:
+			await _sample(&"crouch", path, 0.0, 1.0 / 60.0)
+			var point := _rig.to_global(_rig.get_bone_global_pose(foot) * toe)
+			drift = maxf(drift, absf(point.x - contact.x))
+		_check(drift < 0.001, "Crouch stop slid the planted toe %.3f m at phase %.3f" % [drift, phase])
 
 
 func _ladder() -> void:
@@ -138,6 +166,55 @@ func _stairs() -> void:
 		_check(absf(tread - roundf(tread)) < 0.025, "Foot not on a tread")
 
 
+## Probe both ends of the actual boot. A stationary ankle alone misses heel
+## rotation, the rolling contact and a toe striking the next board in flight.
+func _stair_support(run: float) -> void:
+	var segment := NavGraph.PathSegment.new(Vector3.ZERO, Vector3(run, 3.2, 0), NavGraph.EdgeType.STAIR)
+	var foot := _rig.find_bone(&"LeftFoot")
+	var rest := _rig.get_bone_global_rest(foot).affine_inverse()
+	var toe := rest * Vector3(0.095, 0, 0.191)
+	var heel := rest * Vector3(0.095, 0, -0.065)
+	var tread := run / Passage.TREAD_COUNT
+	var planted := Vector3.ZERO
+	var drift := 0.0
+	var clearance := INF
+	var heel_lift := 0.0
+	var low_hip := INF
+	var high_hip := -INF
+	var compressed := INF
+	var extended := 0.0
+	# Left boot on tread 7, rolling off and clearing 8 on the way to 9.
+	for sample in 101:
+		var phase := sample / 50.0
+		await _sample(&"stair", segment, (6.0 + phase) / Passage.TREAD_COUNT)
+		var pose := _rig.get_bone_global_pose(foot)
+		var tip := _rig.to_global(pose * toe)
+		var rear := _rig.to_global(pose * heel)
+		var hip := _bone(&"Hips").y - _visual.position.y
+		if sample == 0:
+			planted = tip
+		if phase <= 1.06:
+			drift = maxf(drift, planted.distance_to(tip))
+			heel_lift = maxf(heel_lift, rear.y - tip.y)
+			var reach := _bone(&"LeftUpperLeg").distance_to(_bone(&"LeftFoot"))
+			extended = maxf(extended, reach)
+			compressed = minf(compressed, reach)
+			low_hip = minf(low_hip, hip)
+			high_hip = maxf(high_hip, hip)
+		else:
+			for edge: int in [7, 8]:
+				var overhang := Passage.TREAD_OVERHANG * run / 3.2
+				var distance := tip.x - (edge * tread - overhang)
+				if distance >= 0.0 and distance < 0.04:
+					clearance = minf(clearance, tip.y - (edge + 1) * Passage.TREAD_RISE)
+	_check(absf(planted.y - 7 * Passage.TREAD_RISE) < 0.003, "support boot off the seventh tread")
+	_check(drift < 0.003, "toe moved %.3f m during stance" % drift)
+	_check(heel_lift > 0.012, "heel failed to rise over a fixed toe")
+	_check(clearance > 0.005 and clearance < INF, "toe clearance at board edge %.3f m" % clearance)
+	_check(high_hip - low_hip > 0.04, "pelvis moves at constant speed up the incline")
+	_check(extended > 0.78 and extended - compressed > 0.23, "support knee never extends")
+
+
 func _yard() -> void:
 	var deck := Vector3(-12.35, 1.05, 0)
 	var yard := Vector3(-11.45, 0, 0)
@@ -160,6 +237,77 @@ func _yard() -> void:
 	_check(adapter.get_visual_head().distance_to(expected) < 0.01, "Speech anchor lost the modified head position")
 	await _sample(&"walk", path, 0.90)
 	_check(_bone(&"Head").y > 1.35, "Normal motion did not recover")
+
+
+## Measure in skeleton space so path motion, turning, and the vertical bounce
+## of the whole rig cannot hide a stiff torso. The rig faces local +Z.
+class TorsoMotion:
+	var head := PackedVector2Array()
+	var chest := PackedVector2Array()
+	var shoulder_side := 0
+	var alternations := 0
+	var gaze_sum := 0.0
+
+	func record(rig: Skeleton3D) -> void:
+		var pelvis := rig.get_bone_global_pose(rig.find_bone(&"Hips")).origin
+		var skull := rig.get_bone_global_pose(rig.find_bone(&"Head"))
+		var left := rig.get_bone_global_pose(rig.find_bone(&"LeftUpperArm")).origin
+		var right := rig.get_bone_global_pose(rig.find_bone(&"RightUpperArm")).origin
+		var center := (left + right) * 0.5 - pelvis
+		var offset := skull.origin - pelvis
+		head.append(Vector2(offset.z, offset.y))
+		chest.append(Vector2(center.z, center.y))
+		gaze_sum += rad_to_deg(asin(clampf(skull.basis.z.normalized().y, -1.0, 1.0)))
+		# Require the high shoulder to alternate, with a dead zone near level.
+		if absf(left.y - right.y) >= 0.005:
+			var side := 1 if left.y > right.y else -1
+			if shoulder_side == -side:
+				alternations += 1
+			shoulder_side = side
+
+	## Check both halves to reject a single lurch or a brief entry blend.
+	func excursion(points: PackedVector2Array) -> float:
+		var halfway := floori(points.size() * 0.5)
+		var first := Rect2(points[0], Vector2.ZERO)
+		var second := Rect2(points[halfway], Vector2.ZERO)
+		for i in range(1, halfway):
+			first = first.expand(points[i])
+		for i in range(halfway + 1, points.size()):
+			second = second.expand(points[i])
+		return minf(first.size.length(), second.size.length())
+
+
+func _check_climb(motion: TorsoMotion, ladder: bool, up: bool) -> void:
+	var label := "%s %s" % ["ladder" if ladder else "stairs", "up" if up else "down"]
+	if motion.head.size() < 8:
+		_check(false, "%s did not sample a full change of support" % label)
+		return
+	var head := motion.excursion(motion.head)
+	var chest := motion.excursion(motion.chest)
+	var gaze := motion.gaze_sum / motion.head.size()
+	_check(head >= 0.012, "%s head moved only %.1f mm relative to hips" % [label, head * 1000])
+	_check(chest >= 0.008, "%s chest moved only %.1f mm relative to hips" % [label, chest * 1000])
+	_check(motion.alternations >= 2, "%s high shoulder switched %d times" % [label, motion.alternations])
+	if ladder:
+		_check((gaze if up else -gaze) >= 3.0, "%s mean gaze %.1f degrees" % [label, gaze])
+	elif not up:
+		_check(gaze <= -5.0, "%s mean gaze %.1f degrees" % [label, gaze])
+
+
+## The hand bone starts at the wrist. Test the centre of the curled palm
+## against the actual finite rung, including its angle to the camera.
+func _grip_error() -> float:
+	var axis := Vector3.BACK.rotated(Vector3.UP, Passage.LADDER_YAW)
+	var across := Vector3.RIGHT.rotated(Vector3.UP, Passage.LADDER_YAW)
+	var origin := Vector3(0.0, Passage.FIRST_RUNG, Passage.LADDER_Z) + axis * Passage.LADDER_REACH
+	var nearest := INF
+	for hand in [&"LeftHand", &"RightHand"]:
+		var pose := _rig.get_bone_global_pose(_rig.find_bone(hand))
+		var palm := _rig.to_global(pose * (Vector3.UP * 0.067)) - origin
+		var rung := roundf(palm.y / Passage.RUNG_HEIGHT) * Passage.RUNG_HEIGHT
+		var contact := across * clampf(palm.dot(across), -0.25, 0.25) + Vector3.UP * rung
+		nearest = minf(nearest, palm.distance_to(contact))
+	return nearest
 
 
 ## Sample a fast traversal at 30 Hz. A contact may be correct at its key pose
@@ -187,8 +335,16 @@ func _continuous() -> void:
 		var last_step := Vector3.ZERO
 		var peak_turn := 0.0
 		var peak_change := 0.0
+		var max_grip_error := 0.0
+		var ladder: bool = sample[0] == &"ladder"
+		var climb := TorsoMotion.new() if ladder or sample[0] == &"stair" else null
 		for frame in range(frames + 1):
 			await _sample(sample[0], segment, float(frame) / frames, DT)
+			# Exclude entering, leaving, and the pull over the top rail.
+			if climb and _visual.position.y > 0.80 and _visual.position.y < (1.86 if ladder else 2.40):
+				climb.record(_rig)
+				if ladder:
+					max_grip_error = maxf(max_grip_error, _grip_error())
 			for i in _rig.get_bone_count():
 				var rotation := _rig.get_bone_pose_rotation(i)
 				if frame > 0:
@@ -200,5 +356,9 @@ func _continuous() -> void:
 				peak_change = maxf(peak_change, step.distance_to(last_step))
 			last_hip = hip
 			last_step = step
+		if climb:
+			_check_climb(climb, ladder, segment.to_pos.y > segment.from_pos.y)
+		if ladder:
+			_check(max_grip_error < 0.02, "Both hands off the rungs by %.3f m" % max_grip_error)
 		_check(peak_turn < deg_to_rad(52.0), "%s joint snap %.1f degrees" % [sample[0], rad_to_deg(peak_turn)])
 		_check(peak_change < 0.14, "%s hip displacement changed by %.3f m" % [sample[0], peak_change])

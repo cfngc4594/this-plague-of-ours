@@ -11,7 +11,7 @@ static func encode(run: RunState) -> Dictionary:
 		var st: SurvivorSurvivalState = run.survivors[sid]
 		surv_dict[sid] = st.to_dict()
 
-	return {
+	var data := {
 		"version": run.version,
 		"day": run.day,
 		"day_minutes": snappedf(run.day_minutes, 0.1),
@@ -41,6 +41,9 @@ static func encode(run: RunState) -> Dictionary:
 		"pending_gifts": run.pending_gifts.duplicate(true),
 		"away_helper": run.away_helper.duplicate(true),
 	}
+	if not run.night_resume.is_empty():
+		data["night_resume"] = run.night_resume.duplicate(true)
+	return data
 
 
 static func restore(run: RunState, data: Dictionary) -> bool:
@@ -59,6 +62,7 @@ static func restore(run: RunState, data: Dictionary) -> bool:
 	run.weather_temp_override = float(data.get("weather_temp_override", -999.0))
 
 	run.inventory = ItemDatabase.clean_counts(data.get("inventory", {}))
+	run.night_resume = data.night_resume.duplicate(true) if data.get("night_resume") is Dictionary else {}
 	_restore_roster(run, data)
 	_restore_shelter(run, data)
 	_restore_locations(run, data)

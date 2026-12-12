@@ -16,4 +16,4 @@ model_path = "res://assets/models/facilities/bed_facility.glb"
 position = Vector3(0, 0, 0)
 
 [node name="BubbleAnchor" type="Marker3D" parent="."]
-position = Vector3(0.0, 1.25, 0.55)
+position = Vector3(0.62, 0.76, 0.55)

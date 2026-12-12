@@ -473,6 +473,10 @@ func _check_epilogue() -> void:
 ## Extra long run for the project check script. Alternate maps, late returns
 ## and restarts, comparing node counts only at equivalent fresh-day states.
 func _stress_transitions() -> void:
+	# The last iteration deliberately restarts at night. Keep its automatic
+	# checkpoints separate from the authored shelter used by the boot test.
+	var stress_slot := _save + ".stress"
+	_main.active_save_path = stress_slot
 	_main.start_new_run()
 	await get_tree().process_frame
 	var home := _listeners()
@@ -507,6 +511,9 @@ func _stress_transitions() -> void:
 				node_count = nodes
 			_check(node_count == nodes, "A fresh day keeps a stable node count after cycle %d" % i)
 	await _check_cleanup()
+	_check(SaveManager.has_save(stress_slot), "Live night checkpoints use the selected stress slot")
+	_main.active_save_path = _save
+	SaveManager.delete_save(stress_slot)
 	print("100 round trips completed, nodes at fresh-day checkpoints: ", node_count)
 
 
