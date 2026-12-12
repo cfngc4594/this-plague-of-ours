@@ -192,7 +192,9 @@ func _refresh_text_colors() -> void:
 func _gui_input(event: InputEvent) -> void:
 	if Engine.is_editor_hint():
 		return
-	if event is InputEventMouseButton:
+	if event is InputEventGesture and _bio_open:
+		accept_event()
+	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			accept_event()

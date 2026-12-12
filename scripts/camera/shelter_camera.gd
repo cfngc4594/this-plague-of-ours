@@ -7,7 +7,7 @@ extends Camera3D
 ##   Following or centering on a survivor NEVER forcibly alters or locks zoom distance.
 ## - Follow tracks the target survivor smoothly while allowing floor/bubble commands to execute
 ##   without dropping follow.
-## - Follow exits ONLY on explicit manual camera control (mouse drag pan or WASD/Arrow keys)
+## - Follow exits ONLY on explicit manual camera control (drag, horizontal swipe or WASD/Arrow keys)
 ##   or explicit toggle off (F/Space, double-click card, or ESC).
 ## - In Night Scavenging mode, follow starts ON by default; manual drag scouting pauses follow,
 ##   and issuing a new move/interact order or pressing F/Space smoothly resumes follow.
@@ -16,10 +16,19 @@ signal floor_clicked(screen_pos: Vector2, is_double_click: bool)
 signal right_clicked(screen_pos: Vector2)
 signal focus_state_changed(focused_node: Node3D)
 
+enum ScrollAxis { UNDECIDED, HORIZONTAL, VERTICAL }
+
 const WHEEL_Z_STEP := 1.85
+const SCROLL_IDLE_SECONDS := 0.15
+# Godot scales precise macOS scrolling deltas by 0.03.
+const PAN_PIXELS_PER_UNIT := 1.0 / 0.03
+const SCROLL_START_PIXELS := 3.0
 
 var _last_pinch := 1.0
 var _last_scroll := Vector2.ZERO
+var _scroll_axis := ScrollAxis.UNDECIDED
+var _pending_scroll := Vector2.ZERO
+var _scroll_time_left := 0.0
 var _day_center: Vector3
 var _target_pos := Vector3(0.0, 3.85, ShelterConstants.CAMERA_DEFAULT_Z)
 var _is_left_down: bool = false
@@ -84,7 +93,7 @@ func frame_exploration(bounds: Dictionary, scavenger: Node3D) -> void:
 func reset_area_input() -> void:
 	clear_focus()
 	_last_pinch = 1.0
-	_last_scroll = Vector2.ZERO
+	_end_scroll()
 	_is_left_down = false
 	_is_left_dragging = false
 	_is_right_down = false
@@ -245,6 +254,7 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if GameState.is_modal_open():
+		_end_scroll()
 		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -269,14 +279,47 @@ func _unhandled_input(event: InputEvent) -> void:
 				MOUSE_BUTTON_WHEEL_DOWN:
 					_zoom_by(WHEEL_Z_STEP)
 	elif event is InputEventMagnifyGesture:
+		_end_scroll()
 		# Perspective scale on the play plane is inversely proportional to Z.
 		if event.factor > 0.0 and event.factor != _last_pinch:
 			_last_pinch = event.factor
 			set_zoom_z(_target_pos.z / event.factor)
 	elif event is InputEventPanGesture:
-		if absf(event.delta.y) > absf(event.delta.x) and event.delta != _last_scroll:
-			_last_scroll = event.delta
-			_zoom_by(event.delta.y * WHEEL_Z_STEP)
+		_handle_scroll(event.delta)
+
+
+func _end_scroll() -> void:
+	_last_scroll = Vector2.ZERO
+	_scroll_axis = ScrollAxis.UNDECIDED
+	_pending_scroll = Vector2.ZERO
+	_scroll_time_left = 0.0
+
+
+func _handle_scroll(motion: Vector2) -> void:
+	if motion.is_zero_approx():
+		_end_scroll()
+		return
+	if motion == _last_scroll:
+		return
+	_last_scroll = motion
+	_scroll_time_left = SCROLL_IDLE_SECONDS
+	# Choose once per swipe. Slow beginnings accumulate without breaking follow.
+	if _scroll_axis == ScrollAxis.UNDECIDED:
+		_pending_scroll += motion
+		if _pending_scroll.length() * PAN_PIXELS_PER_UNIT < SCROLL_START_PIXELS:
+			return
+		motion = _pending_scroll
+		if absf(motion.x) > absf(motion.y):
+			_scroll_axis = ScrollAxis.HORIZONTAL
+			clear_focus()
+		else:
+			_scroll_axis = ScrollAxis.VERTICAL
+
+	if _scroll_axis == ScrollAxis.HORIZONTAL:
+		# Scroll deltas describe viewport movement, opposite to dragging the scene.
+		_apply_screen_pan(Vector2(-motion.x * PAN_PIXELS_PER_UNIT, 0.0))
+	elif motion.y != 0.0:
+		_zoom_by(motion.y * WHEEL_Z_STEP)
 
 
 func _handle_left_click_release(screen_pos: Vector2) -> void:
@@ -300,9 +343,13 @@ func _apply_screen_pan(delta_px: Vector2) -> void:
 	# Match drag 1:1 with world units at the Z = 0 gameplay plane
 	var visible_world_h: float = 2.0 * _target_pos.z * tan(deg_to_rad(fov * 0.5))
 	var world_per_px: float = visible_world_h / vp_h
-	_target_pos.x -= delta_px.x * world_per_px
-	_target_pos.y += delta_px.y * world_per_px
+	var start := _target_pos
+	var requested := start + Vector3(-delta_px.x, delta_px.y, 0.0) * world_per_px
+	_target_pos = requested
 	_clamp_target()
+	# Visitor framing can start outside the normal pan limits. Clamping may
+	# shorten the requested motion, but must never reverse it or add a jump.
+	_target_pos = _target_pos.clamp(start.min(requested), start.max(requested))
 
 
 func _process(delta: float) -> void:
@@ -310,6 +357,11 @@ func _process(delta: float) -> void:
 	# Coalesce repeats only within this frame, never across continuous scrolling.
 	_last_pinch = 1.0
 	_last_scroll = Vector2.ZERO
+	# InputEventPanGesture has no end phase. Some devices simply stop sending deltas.
+	if _scroll_time_left > 0.0:
+		_scroll_time_left -= delta
+		if _scroll_time_left <= 0.0 or GameState.is_modal_open():
+			_end_scroll()
 	if not GameState.is_modal_open():
 		# WASD & Arrow keys smooth panning (exits follow naturally)
 		var pan_dir := Vector2.ZERO

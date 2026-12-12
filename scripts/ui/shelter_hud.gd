@@ -68,6 +68,10 @@ func setup(camera: Camera3D, slot_manager: BuildSlotManager) -> void:
 	sound_wave_layer.setup(camera)
 	action_choice_popup.setup(camera)
 	action_choice_popup.action_chosen.connect(interactable_action_selected.emit)
+	# These menus do not pause the world. Consume trackpad input only over
+	# their panels, after sliders and action buttons have had first refusal.
+	audio_settings_panel.get_node("PanelBox").gui_input.connect(_on_menu_input)
+	action_choice_popup.get_node("%Panel").gui_input.connect(_on_menu_input)
 	_toast_layer.setup(camera)
 	_day_top_bar.setup()
 	_day_top_bar.our_things_pressed.connect(open_inventory_panel)
@@ -120,6 +124,11 @@ func setup(camera: Camera3D, slot_manager: BuildSlotManager) -> void:
 		_on_interactable_registered(item)
 	for npc in GameState.get_all_npcs():
 		_on_npc_registered(npc)
+
+
+func _on_menu_input(event: InputEvent) -> void:
+	if event is InputEventGesture:
+		get_viewport().set_input_as_handled()
 
 
 func _open_new_run_dialog() -> void:

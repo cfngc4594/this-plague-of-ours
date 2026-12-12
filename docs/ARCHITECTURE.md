@@ -83,9 +83,13 @@ ShelterMain                       scenes/main.tscn
 
 [PlayerCommands](../scripts/flow/player_commands.gd) 处理地面移动、气泡操作、制作、撤离和快捷键。`ShelterMain._unhandled_key_input` 将 UI 尚未消费的按键交给命令脚本。
 
-[ShelterCamera](../scripts/camera/shelter_camera.gd) 负责投影、平移、缩放及跟随。将指针放在运行中的游戏画面上，使用滚轮、触控板双指张开或合拢、双指纵向滚动，或按住 `=` / `-` 连续缩放。`Z` 在远景和近景之间切换。缩放保留跟随目标，打开背包等暂停弹窗时会拦截镜头输入。点击前门访客提示时，镜头按场景中实际门的位置取景，保留当前缩放距离。
+[ShelterCamera](../scripts/camera/shelter_camera.gd) 负责投影、平移、缩放及跟随。将指针放在运行中的游戏画面上操作。
 
-Godot 4.7 的 macOS 触控板输入会产生 `InputEventMagnifyGesture` 或 `InputEventPanGesture`。在编辑器嵌入运行时，一次手势可能重复送达。相机在当前帧内合并连续相同的手势增量，下一帧继续响应。这里处理的是 Godot 传入的手势事件，不接管浏览器或操作系统的页面缩放。
+- **平移**　触控板双指左右滑动可以横向查看房间。按住拖动、WASD 和方向键仍可自由平移。主动平移会解除角色跟随，按 `F` 或空格可恢复。
+- **缩放**　触控板双指上下滚动、张开或合拢，鼠标滚轮或按住 `=` / `-` 都可以缩放。`Z` 在远景和近景之间切换。缩放保留跟随目标。
+- **界面交互**　背包等暂停弹窗会拦截镜头输入。音频设置、角色详情和门的动作菜单在各自区域内接收手势，画面其他区域仍可操作。点击前门访客提示时，镜头按场景中实际门的位置取景，保留当前缩放距离。
+
+Godot 4.7 在 macOS 上将捏合和滚动分别作为 `InputEventMagnifyGesture` 与 `InputEventPanGesture` 传入。滚动起始的少量位移先累积，达到阈值后按主方向锁定为平移或缩放。横向位移沿用鼠标拖动的屏幕坐标换算和场景边界。收到零位移、停顿 0.15 秒、开始捏合、打开暂停弹窗或切换区域时解除方向锁定。编辑器嵌入运行时相同事件可能重复送达，镜头在同帧内合并连续相同的增量，下一帧继续响应。
 
 **全局只有两个 Autoload。** [GameState](../scripts/core/game_state.gd) 的脚本类型是 `GameSession`。它持有一份 `RunState`，管理时钟、模式、暂停计数、选中角色、现场对象注册表、夜间临时数据与信号。[AudioManager](../scripts/core/audio_manager.gd) 控制音频、总线及独立设置文件。下列模块位于 [scripts/core/systems](../scripts/core/systems/)，使用当前会话，读档时随会话访问新进度。
 
@@ -151,7 +155,7 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot
 ```
 
 - [冒烟测试](../tests/smoke_test.gd) 保留原有功能断言，覆盖主要玩法、结算、存读档、资源和音频。运行时测试使用独立的进度和设置写入路径。添加测试时，在主场景入树前指定 `active_save_path`，按需设置 `ShelterMain.skip_autoload_on_boot`。直接调用保存接口时显式传入测试路径。
-- [镜头输入测试](../tests/camera_input_test.gd) 通过 `Input.parse_input_event` 向游戏注入按键、滚轮和触控板手势，检查日夜往返、跟随、弹窗拦截、缩放范围及实际投影大小。
+- [镜头输入测试](../tests/camera_input_test.gd) 通过输入系统和视口注入按键、滚轮和触控板手势，检查日夜往返、平移边界、方向锁定、跟随、弹窗拦截、缩放范围和画面实际位移。
 - [生命周期测试](../tests/scene_lifecycle_test.gd) 检查连续替换、同帧 UI 更新、物资守恒、场景销毁、信号计数、旧节点弱引用、模型降级、前门取景和可编辑标记。
 - [编辑器预览测试](../tests/editor_preview_test.gd) 在无窗口编辑器中依次实例化正式场景，切换全部地点并检查 GLB 挂点、房间、交互物与手工节点。需要看到 `Editor previews` 汇总且失败数为零，防止把超时退出当作成功。
 
