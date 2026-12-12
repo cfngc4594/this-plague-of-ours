@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/shelter_hud.gd" id="hud"]
 [ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="theme"]
 [ext_resource type="Script" path="res://scripts/ui/sound_wave_layer.gd" id="waves"]
+[ext_resource type="Script" path="res://scripts/ui/actor_overlay.gd" id="voices"]
 [ext_resource type="Script" path="res://scripts/ui/world_toast_layer.gd" id="toasts"]
 [ext_resource type="Script" path="res://scripts/ui/survivor_switcher_panel.gd" id="switcher"]
 [ext_resource type="PackedScene" path="res://scenes/ui/action_choice_popup.tscn" id="action_choice_popup"]
@@ -20,6 +21,11 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/epilogue_panel.tscn" id="epilogue_panel"]
 [ext_resource type="PackedScene" path="res://scenes/ui/new_run_dialog.tscn" id="new_run_dialog"]
 [ext_resource type="PackedScene" path="res://scenes/ui/audio_settings_panel.tscn" id="audio_settings_panel"]
+
+[ext_resource type="Shader" path="res://scenes/ui/components/focus_blur.gdshader" id="focus"]
+
+[sub_resource type="ShaderMaterial" id="Blur"]
+shader = ExtResource("focus")
 
 [node name="HUD" type="CanvasLayer"]
 layer = 10
@@ -86,6 +92,14 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("toasts")
 
+[node name="Voices" type="Control" parent="HudRoot/WorldToastLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("voices")
+
 [node name="DayHUD" parent="HudRoot" instance=ExtResource("day_hud")]
 layout_mode = 0
 offset_top = 10.0
@@ -114,6 +128,21 @@ mouse_filter = 2
 script = ExtResource("switcher")
 
 [node name="Controls" parent="HudRoot" instance=ExtResource("hud_controls")]
+
+[node name="ModalCopy" type="BackBufferCopy" parent="HudRoot"]
+z_index = 98
+visible = false
+copy_mode = 2
+
+[node name="SoftFocus" type="ColorRect" parent="HudRoot"]
+z_index = 99
+visible = false
+material = SubResource("Blur")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 
 [node name="ModalsRoot" type="Control" parent="HudRoot"]
 layout_mode = 1

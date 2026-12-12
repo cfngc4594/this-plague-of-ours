@@ -20,10 +20,11 @@ const DOORWAY_Z_HALF: float = 0.68
 ## Survivor locomotion speeds (m/s)
 const WALK_SPEED: float = 1.65
 const RUN_SPEED: float = 3.55
-const STAIR_WALK_SPEED: float = 1.25
-const STAIR_RUN_SPEED: float = 2.25
-const LADDER_WALK_SPEED: float = 1.15
-const LADDER_RUN_SPEED: float = 1.75
+## Measured along each incline. Leave time to transfer weight to the next tread/rung.
+const STAIR_WALK_SPEED: float = 0.88
+const STAIR_RUN_SPEED: float = 1.29
+const LADDER_WALK_SPEED: float = 0.73
+const LADDER_RUN_SPEED: float = 1.01
 
 ## Input thresholds (desktop + landscape touch friendly)
 const DRAG_THRESHOLD_PX: float = 10.0

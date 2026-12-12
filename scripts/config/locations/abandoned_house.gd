@@ -11,14 +11,20 @@ static func definition() -> Dictionary:
 		"danger_tier": 0,
 		"danger_label": "低危 · 无人盘踞（安全）",
 		"loot_bias": "偏重：大量木头、零件、燃料与基础食物",
-		"description": "城西一栋炮火震损的两层老民宅，外墙开裂但结构尚存。一楼杂物间与二楼东侧储藏间上着铁锁，屋内堆着不少木材、金属零件与遗留食物。",
+		"description": "城西一栋炮火震损的两层老民宅，西侧断裂的卸货台尽头还有一只旧柜子。一楼杂物间与二楼东侧储藏间上着铁锁，屋内堆着不少木材、金属零件与遗留食物。",
 		"house_x_min": -8.6,
 		"house_x_max": 8.6,
-		"exterior_x_min": -11.6,
+		"exterior_x_min": -16.8,
+		"walkway": [
+			{"a": Vector2(-16.8, 1.05), "b": Vector2(-14.65, 1.05), "kind": &"deck"},
+			{"a": Vector2(-14.65, 1.05), "b": Vector2(-13.30, 1.05), "kind": &"gap"},
+			{"a": Vector2(-13.30, 1.05), "b": Vector2(-12.35, 1.05), "kind": &"deck"},
+			{"a": Vector2(-12.35, 1.05), "b": Vector2(-11.45, 0.0), "kind": &"ledge"},
+		],
 		"exterior_x_max": 11.6,
 		"floor_levels": [0.0, 3.2],
 		"floor_x_bounds": [
-			Vector2(-11.2, 11.2), # Floor 0 extends to left & right exterior exit yards
+			Vector2(-16.35, 11.2),
 			Vector2(-8.15, 8.15), # Floor 1 stays strictly inside outer walls
 		],
 		"spawn_floor": 0,
@@ -26,14 +32,14 @@ static func definition() -> Dictionary:
 		"spawn_facing": 1.0,
 		"roof_style": &"pitched",
 		"camera_bounds": {
-			"min_x": -12.5,
+			"min_x": -16.8,
 			"max_x": 12.5,
 			"min_y": 0.9,
 			"max_y": 6.4,
 			"overview_z": 24.5,
 		},
 		"exterior_zones": [
-			{"id": "ext_left", "name": "西侧街口", "x_min": -11.6, "x_max": -8.6, "exit_id": "ah_exit_left", "exit_x": -10.9, "lamp_x": -10.5},
+			{"id": "ext_left", "name": "西侧街口", "x_min": -16.8, "x_max": -8.6, "exit_id": "ah_exit_left", "exit_x": -10.9, "lamp_x": -10.5},
 			{"id": "ext_right", "name": "东侧小巷", "x_min": 8.6, "x_max": 11.6, "exit_id": "ah_exit_right", "exit_x": 10.9, "lamp_x": 10.5},
 		],
 		"room_bays": [
@@ -183,6 +189,11 @@ static func definition() -> Dictionary:
 		],
 		"open_archways": [],
 		"props": [
+			{
+				"id": "ah_dock_locker", "type": "cabinet", "label": "西侧卸货台 · 工人储物柜",
+				"floor": 0, "x": -15.76, "height": 1.05, "z": -0.86,
+				"starts_locked": false, "loot": {"bandage": 1, "parts": 2, "water": 1},
+			},
 			{
 				"id": "ah_rubble_porch",
 				"type": "rubble",

@@ -3,6 +3,8 @@ extends Node
 
 ## Routes camera, HUD and keyboard commands to the current area. No actor or
 ## navigation reference is cached across a day/night transition.
+const ActorOverlay := preload("res://scripts/ui/actor_overlay.gd")
+var actors: ActorOverlay
 var _world: WorldRoot
 var shelter_camera: ShelterCamera
 var shelter_hud: ShelterHud
@@ -63,6 +65,9 @@ func on_floor_clicked(screen_pos: Vector2, is_double_click: bool) -> void:
 		return
 	if shelter_hud != null:
 		shelter_hud.close_action_popup()
+
+	if actors and actors.handle_click(screen_pos):
+		return
 
 	var plane_hit: Dictionary = shelter_camera.screen_to_play_plane(screen_pos)
 	if not plane_hit.get("hit", false):

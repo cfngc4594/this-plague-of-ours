@@ -12,6 +12,9 @@ enum EdgeType {
 	WALK = 0,
 	STAIR = 1,
 	LADDER = 2,
+	MANTLE,
+	JUMP,
+	DROP,
 }
 
 class NavNode:
@@ -65,6 +68,9 @@ var floor_x_bounds: Array[Vector2] = ShelterLayoutConfig.get_floor_x_bounds()
 ## Currently locked doors blocking horizontal passage:
 ## StringName(door_id) -> {"floor": int, "x": float}
 var locked_doors: Dictionary = {}
+## Raised walkways are still part of the same room for fog, doors and saves.
+## Each span is ordered left to right and has stable landing points at its ends.
+var _spans: Array = []
 
 ## Vertical connector metadata (kept for daytime shelter compatibility)
 var stair_bottom_id: int = -1
@@ -93,6 +99,7 @@ func build_default_shelter_graph() -> void:
 ## inserting explicit doorway edges tagged with `door_id` so locked doors cleanly block pathing.
 func build_from_location_config(loc: Dictionary, initial_locked_doors: Dictionary = {}) -> void:
 	clear()
+	_spans = loc.get("walkway", [])
 	floor_levels.clear()
 	for lv in loc.get("floor_levels", ShelterLayoutConfig.FLOOR_LEVELS):
 		floor_levels.append(float(lv))
@@ -228,6 +235,7 @@ func is_door_locked(door_id: StringName) -> bool:
 
 
 func clear() -> void:
+	_spans = []
 	nodes.clear()
 	adjacency.clear()
 	unique_edges.clear()
@@ -300,6 +308,60 @@ func clamp_x_for_floor(x: float, floor_idx: int) -> float:
 ## Computes an ordered list of PathSegments from start_pos to goal_pos.
 ## Respects per-floor X bounds, multi-floor connectors, mid-stair turnaround, AND locked doors.
 func find_path(start_pos: Vector3, goal_pos: Vector3) -> Array[PathSegment]:
+	if _spans.is_empty():
+		return _find_floor_path(start_pos, goal_pos)
+	# Route doors and stairs on the existing graph first. Then subdivide the
+	# walk, including direct same-storey paths, at every physical landing.
+	var start := start_pos
+	if start.x <= _spans.back().b.x:
+		start.y = 0.0
+	var goal := goal_pos
+	if snap_y_to_floor(goal.y) == 0.0:
+		goal = walkway_point(goal.x)
+	var result: Array[PathSegment] = []
+	for path in _find_floor_path(start, goal):
+		if path.edge_type != EdgeType.WALK or not is_zero_approx(path.from_pos.y):
+			result.append(path)
+			continue
+		var left := minf(path.from_pos.x, path.to_pos.x)
+		var right := maxf(path.from_pos.x, path.to_pos.x)
+		var direction := signf(path.to_pos.x - path.from_pos.x)
+		var cuts: Array[float] = [path.from_pos.x, path.to_pos.x]
+		for span in _spans:
+			for x: float in [span.a.x, span.b.x]:
+				if x > left and x < right and not cuts.has(x):
+					cuts.append(x)
+		cuts.sort()
+		if direction < 0.0:
+			cuts.reverse()
+		for i in range(1, cuts.size()):
+			var a := walkway_point(cuts[i - 1], false)
+			var b := walkway_point(cuts[i], false)
+			var type := EdgeType.WALK
+			for span in _spans:
+				if minf(a.x, b.x) >= span.a.x and maxf(a.x, b.x) <= span.b.x:
+					if span.kind == &"gap":
+						type = EdgeType.JUMP
+					elif span.kind == &"ledge":
+						type = EdgeType.MANTLE if b.y > a.y else EdgeType.DROP
+			result.append(PathSegment.new(a, b, type))
+	return result
+
+
+func walkway_point(x: float, snap_landing := true) -> Vector3:
+	for span in _spans:
+		var a: Vector2 = span.a
+		var b: Vector2 = span.b
+		if x >= a.x and x <= b.x:
+			var t := inverse_lerp(a.x, b.x, x)
+			if snap_landing and span.kind != &"deck":
+				t = roundf(t)
+			var p := a.lerp(b, t)
+			return Vector3(p.x, p.y, 0.0)
+	return Vector3(x, 0, 0)
+
+
+func _find_floor_path(start_pos: Vector3, goal_pos: Vector3) -> Array[PathSegment]:
 	var goal_y: float = snap_y_to_floor(goal_pos.y)
 	var goal_floor: int = get_floor_index(goal_y)
 	if goal_floor < 0:
@@ -533,7 +595,7 @@ func pick_floor_point_in_world(z0_hit: Vector3) -> Dictionary:
 			return {
 				"valid": true,
 				"floor": floor_idx,
-				"pos": Vector3(clamped_x, fy, ShelterConstants.PLAY_Z),
+				"pos": walkway_point(clamped_x) if floor_idx == 0 else Vector3(clamped_x, fy, ShelterConstants.PLAY_Z),
 			}
 	return {"valid": false}
 

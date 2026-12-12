@@ -3,14 +3,17 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/components/item_tile.tscn" id="tile"]
 
 [node name="RecipeTile" instance=ExtResource("tile")]
-custom_minimum_size = Vector2(78, 74)
+custom_minimum_size = Vector2(92, 80)
 recipe_style = true
 
 [node name="Icon" parent="." index="0"]
-offset_bottom = 58.0
-radius = 16.0
+offset_right = 92.0
+offset_bottom = 52.0
+radius = 22.0
 
 [node name="Caption" parent="." index="1"]
-offset_top = 54.0
-offset_bottom = 78.0
+offset_top = 52.0
+offset_right = 90.0
+offset_bottom = 72.0
+theme_override_font_sizes/font_size = 13
 text = "木材燃料"

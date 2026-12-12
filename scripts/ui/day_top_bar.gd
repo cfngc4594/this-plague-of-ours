@@ -28,7 +28,7 @@ func _on_day_time_updated(day: int, minutes: float, speed: float, paused: bool) 
 
 func _refresh_count_badge() -> void:
 	if GameState.run_state != null:
-		%Count.text = "(%d)" % GameState.run_state.get_total_item_count()
+		%Count.text = "%d" % GameState.run_state.get_total_item_count()
 
 
 func _on_temperature_changed(_indoor_c: float, _outside_c: float, _is_cold: bool) -> void:
@@ -59,7 +59,7 @@ func _refresh_temperature_and_alerts() -> void:
 	$TimeStrip.indoor_temp_c = indoor_temp_c
 	$TimeStrip.queue_redraw()
 
-	var goal_txt: String = "无尽生存模式" if rs.endless_mode else "停火目标：第 %d/%d 天" % [rs.day, rs.ceasefire_target_day]
+	var goal_txt: String = "无尽生存模式" if rs.endless_mode else "停火目标  第 %d 天" % rs.ceasefire_target_day
 	var weather_txt: String = "  ·  寒潮（室外 %+d°C）" % int(round(out_c)) if is_cold_wave else ("  ·  微冷（室外 %+d°C）" % int(round(out_c)) if out_c <= 8.0 else "")
 	_day_info_lbl.text = goal_txt + weather_txt
 	if indoor_temp_c < ShelterConstants.COLD_DANGER_TEMP_C:

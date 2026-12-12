@@ -8,12 +8,12 @@
 resource_local_to_scene = true
 shading_mode = 0
 transparency = 1
-albedo_color = Color(0.95, 0.92, 0.84, 0.78)
+albedo_color = Color(0.95, 0.92, 0.84, 0.53)
 cull_mode = 2
 
 [sub_resource type="TorusMesh" id="Ring"]
 inner_radius = 0.3
-outer_radius = 0.37
+outer_radius = 0.337
 rings = 24
 ring_segments = 6
 

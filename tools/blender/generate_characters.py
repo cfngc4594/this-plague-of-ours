@@ -521,9 +521,14 @@ def ankle_path(t, keys):
     return result
 
 
+# Outsole extents relative to each ankle, in metres along the forward axis.
+HEEL, TOE, ANKLE_HEIGHT = -.065, .191, .085
+
+
 def plant_foot(pose, side, height, forward, clearance=0.0, pitch=0.0):
     """Solve hip/knee/ankle angles for a planted heel, flat sole or toe-off."""
-    ankle = .085 * math.cos(pitch) + max(.065 * math.sin(pitch), -.191 * math.sin(pitch))
+    anchor = HEEL if pitch > 0 else TOE
+    ankle = ANKLE_HEIGHT * math.cos(pitch) - anchor * math.sin(pitch)
     down = height - ankle - max(0, clearance)
     upper, lower = .415, .400
     cosine = (down*down + forward*forward - upper*upper - lower*lower) / (2*upper*lower)
@@ -534,8 +539,12 @@ def plant_foot(pose, side, height, forward, clearance=0.0, pitch=0.0):
     pose[side + "Foot"] = (pitch - angle + bend, 0, 0)
 
 
-# Stance speed matches 1.65 m/s at 1.08 cycles/s and 3.55 m/s at 1.68
-# cycles/s respectively. Coordinates are relative to the moving pelvis.
+# Metres per full cycle. Both feet land at phase 0 of their own cycle,
+# with the right foot half a cycle behind the left.
+WALK_STRIDE = 1.65 / 1.08
+RUN_STRIDE = 3.55 / 1.68
+
+# Coordinates relative to the moving pelvis.
 WALK_PATH = (
     (0,    .348, 0, .19), (.09, .211, 0, 0), (.24, -.019, 0, 0),
     (.39, -.247, 0, -.04), (.49, -.400, 0, -.32), (.54, -.452, 0, -.53),
@@ -549,16 +558,41 @@ RUN_PATH = (
 )
 
 
+def _smoothstep(start, end, phase):
+    t = max(0.0, min(1.0, (phase - start) / (end - start)))
+    return t*t * (3.0 - 2.0*t)
+
+
+def step_ankle(phase, running):
+    """Keep the rolling sole's contact point fixed while the body advances."""
+    path = RUN_PATH if running else WALK_PATH
+    stride = RUN_STRIDE if running else WALK_STRIDE
+    release, airborne = (.34, .47) if running else (.55, .70)
+    forward, clearance, pitch = ankle_path(phase, path)
+
+    # Ease between the free swing and the next heel strike across the loop.
+    # The new stance starts at phase 1, so its lead-in uses negative time.
+    if phase >= .91:
+        weight = _smoothstep(.91, 1.0, phase)
+        phase -= 1.0
+    else:
+        weight = 1.0 - _smoothstep(release, airborne, phase)
+    anchor = HEEL if pitch > 0 else TOE
+    roll = anchor * (1.0 - math.cos(pitch)) - ANKLE_HEIGHT * math.sin(pitch)
+    planted = path[0][1] - stride * phase + roll
+    return forward + weight * (planted - forward), clearance, pitch
+
+
 def locomotion(t, running):
     phase = t * math.tau
     step = math.cos(phase)
     bounce = math.cos(2 * phase)
     if running:
         height = .815 - .05 * math.cos(2 * (phase - 1.01))
-        gait, lean, twist, swing = RUN_PATH, .31, .13, .69
+        lean, twist, swing = .31, .13, .69
     else:
         height = .848 - .029 * bounce
-        gait, lean, twist, swing = WALK_PATH, .13, .08, .36
+        lean, twist, swing = .13, .08, .36
     pose = {
         "Hips": (.09 if running else .025, 0, 0),
         "Spine": (.49 * lean, .53 * twist * step, .023 * math.sin(phase)),
@@ -566,7 +600,7 @@ def locomotion(t, running):
         "Head": (-lean * .67 - .012 * bounce, -.69 * twist * step, 0),
     }
     for side, sign, offset in (("Left", 1, 0), ("Right", -1, .5)):
-        plant_foot(pose, side, height, *ankle_path((t + offset) % 1, gait))
+        plant_foot(pose, side, height, *step_ankle((t + offset) % 1, running))
         arm = -sign * math.cos(phase - .24)
         pose[side + "UpperArm"] = (swing * arm, 0, sign * .03)
         pose[side + "LowerArm"] = (1.12 + .24*arm if running else .31 + .15*arm, 0, 0)

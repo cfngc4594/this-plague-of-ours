@@ -1,8 +1,8 @@
 class_name WorldToastLayer
 extends Control
 
-## Renders world-projected dark-background speech/toast bubbles (ref_02 style),
-## hover action tooltips, and subtle Walk/Run floor click destination ripples.
+## Short system messages stay in the margin. ActorOverlay owns speech.
+## Action hints and movement feedback remain projected into the scene.
 
 var _camera: Camera3D
 var _font: Font
@@ -35,12 +35,14 @@ func set_hover_tooltip(active: bool, text: String, screen_pos: Vector2) -> void:
 
 
 func _on_toast_requested(world_pos: Vector3, text: String, accent: bool) -> void:
+	if _toasts.size() >= 3:
+		_toasts.pop_front()
 	_toasts.append({
 		"world_pos": world_pos,
 		"text": text,
 		"accent": accent,
 		"age": 0.0,
-		"lifetime": 2.6,
+		"lifetime": clampf(2.0 + text.length() * 0.09, 2.6, 6.5),
 	})
 
 
@@ -96,11 +98,9 @@ func _draw() -> void:
 			var col2 := Color(col.r, col.g, col.b, alpha * 0.65)
 			draw_arc(sp, r2, 0.0, TAU, 28, col2, 1.6, true)
 
-	# 2. World-projected dark-background toast/bark bubbles (ref_02 speech box aesthetic!)
-	for toast in _toasts:
-		var wp: Vector3 = toast["world_pos"]
-		if _camera.is_position_behind(wp):
-			continue
+	var bottom := size.y - 18.0
+	for idx in range(_toasts.size() - 1, -1, -1):
+		var toast: Dictionary = _toasts[idx]
 		var age: float = toast["age"]
 		var life: float = toast["lifetime"]
 		var alpha: float = 1.0
@@ -109,8 +109,19 @@ func _draw() -> void:
 		elif age > life - 0.55:
 			alpha = clampf((life - age) / 0.55, 0.0, 1.0)
 
-		var sp: Vector2 = _camera.unproject_position(wp) - Vector2(0.0, age * 14.0)
-		_draw_dark_pill(font, sp, toast["text"], alpha, toast["accent"], 13)
+		var body: String = toast.text
+		var limit := maxi(14, floori(minf(475, size.x * 0.41) / 14.0))
+		var rows := ceili(body.length() / float(limit))
+		var extent := Vector2(mini(limit, body.length()) * 14 + 36, rows * 21 + 12)
+		bottom -= extent.y
+		var rect := Rect2(Vector2(16 * alpha, bottom), extent)
+		var tint := ShelterConstants.COLOR_ACCENT_ORANGE if toast.accent else Color("aea895")
+		draw_texture_rect(ChalkIcons.paper_texture(Vector2(272, 52), ChalkIcons.Stock.INK), rect, false, Color(0.08, 0.08, 0.08, 0.93 * alpha))
+		draw_line(rect.position + Vector2(6, 6), rect.position + Vector2(6, extent.y - 6), Color(tint, alpha), 2)
+		for i in rows:
+			var row := body.substr(i * limit, limit)
+			draw_string(font, rect.position + Vector2(16, 22 + 21 * i), row, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.96, 0.94, 0.86, alpha))
+		bottom -= 3
 
 	# 3. Hover action tooltip right above hovered interaction bubble
 	if _hover_active and not _hover_text.is_empty():
@@ -133,8 +144,8 @@ func _draw_dark_pill(font: Font, anchor_center: Vector2, text: String, alpha: fl
 	border.a *= alpha
 
 	var rect := Rect2(box_pos, box_size)
-	draw_rect(rect, bg, true)
-	draw_rect(rect, border, false, 1.2)
+	draw_texture_rect(ChalkIcons.paper_texture(Vector2(272, 52), ChalkIcons.Stock.INK), rect.grow(3), false, bg)
+	draw_line(rect.position, rect.position + Vector2(0, rect.size.y), border, 2.2)
 
 	var text_col := Color(0.95, 0.94, 0.91, alpha)
 	var baseline := Vector2(box_pos.x + pad.x, box_pos.y + pad.y + font.get_ascent(font_size) - 1.0)

@@ -11,6 +11,7 @@ var active_recipe_id: StringName = &""
 var active_batch_count: int = 1
 var _paid_ingredients: Dictionary = {}
 var _reserved_worker_id: StringName = &""
+var _steam: MeshInstance3D
 var _ember_mat: StandardMaterial3D
 var _work_sfx_timer: float = 0.0
 var _cooking_audio_active: bool = false
@@ -62,6 +63,19 @@ func build_stove(p_slot_id: StringName, p_floor: int, pos: Vector3, mats: Proced
 		pot.position = Vector3(0.14, 0.96, 0.04)
 		_visual_root.add_child(pot)
 
+	_steam = MeshInstance3D.new()
+	_steam.name = "Steam"
+	_steam.position = Vector3(0.14, 1.6, 0.12)
+	var vapor := QuadMesh.new()
+	vapor.size = Vector2(0.86, 1.16)
+	_steam.mesh = vapor
+	_steam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/stove_steam.gdshader")
+	mat.set_shader_parameter("smoke", preload("res://assets/textures/scarred_plaster.png"))
+	_steam.material_override = mat
+	_steam.visible = false
+	_visual_root.add_child(_steam)
 	register_to_state()
 
 
@@ -171,6 +185,7 @@ func update_work(delta: float, survivor_id: StringName, speed_mult: float = 1.0)
 
 
 func _on_work_progress_visual(progress: float) -> void:
+	_steam.visible = progress > 0.01
 	if _ember_mat != null:
 		if progress > 0.01:
 			_ember_mat.albedo_color = Color(1.0, 0.56, 0.16, 1.0)

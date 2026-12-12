@@ -34,3 +34,9 @@ check_godot "镜头输入" "Camera input: [1-9][0-9]* passed, 0 failed" \
   --fixed-fps 60 --quit-after 240 res://tests/camera_input_test.tscn
 check_godot "场景生命周期及换区压力测试" "Scene lifecycle: [1-9][0-9]* passed, 0 failed" \
   --quit-after 1800 res://tests/scene_lifecycle_test.tscn -- --stress
+check_godot "人物动作和楼层接触" "Traversal poses: [1-9][0-9]* passed, 0 failed" \
+  --fixed-fps 60 --quit-after 1200 res://tests/traversal_pose_test.tscn
+check_godot "居民日常和手记" "Shelter life: [1-9][0-9]* passed, 0 failed" \
+  --fixed-fps 60 --quit-after 300 res://tests/life_test.tscn
+check_godot "对话、翻越和存档迁移" "Field check: [1-9][0-9]* passed, 0 failed" \
+  --fixed-fps 60 --quit-after 300 res://tests/field_check.tscn

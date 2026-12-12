@@ -70,14 +70,14 @@ func _refresh_all() -> void:
 	var cap: int = bp.capacity if bp != null else ShelterConstants.DEFAULT_BACKPACK_SLOTS
 
 	if _backpack_only:
-		_header_lbl.text = "BACKPACK  ·  随身背包"
+		_header_lbl.text = "随身背包"
 		_left_title_lbl.text = "物品详情"
 		_left_sub_lbl.text = "点击右侧背包格查看物品说明与堆叠上限。"
 		_right_title_lbl.text = "随身背包  （已用 %d / %d 格）" % [used, cap]
 		_right_sub_lbl.text = "撤离回家后，背包内所有物资与工具将自动汇入庇护所公共仓库。"
 		_take_all_btn.visible = false
 	else:
-		_header_lbl.text = "SCAVENGE  ·  夜间搜刮"
+		_header_lbl.text = "夜间搜刮"
 		_left_title_lbl.text = "容器物资 · %s" % _container_title
 		_left_sub_lbl.text = "点击装入背包；留在这里的物资会持久保留，下次夜晚仍可来取。"
 		_right_title_lbl.text = "随身背包  （已用 %d / %d 格）" % [used, cap]

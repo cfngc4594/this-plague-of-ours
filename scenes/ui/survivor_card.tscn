@@ -2,33 +2,26 @@
 
 [ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="1_8o65w"]
 [ext_resource type="Script" path="res://scripts/ui/survivor_card.gd" id="2_65xik"]
-
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_naqvp"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="journal"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_yl6b5"]
 content_margin_left = 3.0
 content_margin_right = 3.0
-bg_color = Color(0.04, 0.04, 0.05, 0.45)
+bg_color = Color(0.04, 0.04, 0.05, 0.85)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_htmvh"]
-content_margin_left = 10.0
-content_margin_top = 8.0
-content_margin_right = 10.0
-content_margin_bottom = 8.0
-bg_color = Color(0.06, 0.065, 0.075, 0.94)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.86, 0.85, 0.81, 0.8)
+[sub_resource type="StyleBoxEmpty" id="JournalPadding"]
+content_margin_left = 18.0
+content_margin_top = 15.0
+content_margin_right = 18.0
+content_margin_bottom = 18.0
 
 [node name="SurvivorCard" type="Control" unique_id=706420743]
-custom_minimum_size = Vector2(248, 136)
+custom_minimum_size = Vector2(156, 136)
 layout_mode = 3
 anchors_preset = 0
-offset_right = 248.0
+offset_right = 268.0
 offset_bottom = 136.0
-pivot_offset = Vector2(124, 68)
+pivot_offset = Vector2(134, 68)
 mouse_default_cursor_shape = 2
 theme = ExtResource("1_8o65w")
 script = ExtResource("2_65xik")
@@ -39,7 +32,8 @@ clip_contents = true
 anchors_preset = 0
 offset_left = 6.0
 offset_top = 6.0
-offset_right = 242.0
+anchor_right = 1.0
+offset_right = -6.0
 offset_bottom = 130.0
 mouse_filter = 2
 
@@ -47,16 +41,17 @@ mouse_filter = 2
 unique_name_in_owner = true
 layout_mode = 0
 offset_left = 9.0
-offset_top = 4.0
-offset_right = 125.0
-offset_bottom = 120.0
+offset_top = 2.0
+offset_right = 120.0
+offset_bottom = 122.0
 mouse_filter = 2
 theme_override_constants/separation = -1
 
 [node name="NameLabel" type="Label" parent="InnerClip/Details" unique_id=245689201]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_type_variation = &"Headline"
+theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.96, 0.95, 0.92, 1)
 theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
 theme_override_constants/shadow_offset_x = 1
@@ -67,7 +62,7 @@ text_overrun_behavior = 3
 [node name="SubtitleLabel" type="Label" parent="InnerClip/Details" unique_id=1375746399]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.76, 0.75, 0.72, 1)
 clip_text = true
 text_overrun_behavior = 3
@@ -86,7 +81,7 @@ mouse_filter = 2
 [node name="StatusLabel" type="Label" parent="InnerClip/Details" unique_id=2048486087]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 11
 theme_override_colors/font_color = Color(0.64, 0.66, 0.68, 1)
 text = "空闲"
 clip_text = true
@@ -95,34 +90,78 @@ text_overrun_behavior = 3
 [node name="BioButton" type="Button" parent="InnerClip" unique_id=1113044822]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 168.0
-offset_top = 3.0
-offset_right = 232.0
-offset_bottom = 35.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -58.0
+offset_top = 0.0
+offset_right = -1.0
+offset_bottom = 24.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_styles/normal = SubResource("StyleBoxEmpty_naqvp")
+theme_override_styles/normal = SubResource("StyleBoxFlat_yl6b5")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_yl6b5")
 theme_override_styles/hover = SubResource("StyleBoxFlat_yl6b5")
 theme_override_colors/font_color = Color(0.92, 0.91, 0.88, 0.86)
 theme_override_colors/font_hover_color = Color(0.91, 0.5, 0.15, 1)
-theme_override_font_sizes/font_size = 10
-text = "详情 [1]"
-alignment = 2
+theme_override_font_sizes/font_size = 11
+text = "手记"
+tooltip_text = "状态与手记"
 
 [node name="BioPopover" type="PanelContainer" parent="." unique_id=1094906030]
 unique_name_in_owner = true
 visible = false
 z_index = 20
-custom_minimum_size = Vector2(236, 156)
+custom_minimum_size = Vector2(352, 372)
 layout_mode = 0
-offset_left = 6.0
-offset_top = -168.0
-offset_right = 6.0
-offset_bottom = -168.0
-theme_override_styles/panel = SubResource("StyleBoxFlat_htmvh")
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -360.0
+offset_top = -387.0
+offset_right = -8.0
+offset_bottom = -15.0
+theme_override_styles/panel = SubResource("JournalPadding")
+script = ExtResource("journal")
+border_width = 4.0
 
-[node name="BioContent" type="VBoxContainer" parent="BioPopover" unique_id=1912114918]
+[node name="Sheet" type="VBoxContainer" parent="BioPopover"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Top" type="HBoxContainer" parent="BioPopover/Sheet"]
+layout_mode = 2
+
+[node name="JournalTitle" type="Label" parent="BioPopover/Sheet/Top"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 4
+size_flags_horizontal = 3
+theme_type_variation = &"Headline"
+theme_override_font_sizes/font_size = 19
+
+[node name="Close" type="Button" parent="BioPopover/Sheet/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"DarkButton"
+text = "关闭"
+
+[node name="BioContent" type="VBoxContainer" parent="BioPopover/Sheet" unique_id=1912114918]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="Divider" type="HSeparator" parent="BioPopover/Sheet"]
+layout_mode = 2
+modulate = Color(0.94, 0.85, 0.72, 0.45)
+
+[node name="JournalScroll" type="ScrollContainer" parent="BioPopover/Sheet"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Entries" type="VBoxContainer" parent="BioPopover/Sheet/JournalScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10

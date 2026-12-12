@@ -1,8 +1,7 @@
 class_name SurvivorSwitcherPanel
 extends Control
 
-## Bottom-right anchored container holding the two slightly tilted monochrome survivor cards
-## (modeled directly on ref_01 & ref_02's iconic angled photo-stack switcher).
+## Keep roster order stable as the selected photograph opens into a full card.
 
 var _cards: Dictionary = {} # StringName -> SurvivorCard
 var _card_order: Array[StringName] = []
@@ -53,43 +52,19 @@ func _on_survivor_registered(survivor: Node) -> void:
 
 
 func _layout_cards() -> void:
-	# Right-aligned layouts cleanly supporting 1 (night), 2 (initial day), and 3 (recruited Bruno!) cards
-	if _card_order.size() == 1:
-		var sid: StringName = _card_order[0]
-		var card: SurvivorCard = _cards[sid]
-		card.position = Vector2(506.0, 6.0)
-		card.rotation_degrees = -1.6
-		card.scale = Vector2(1.03, 1.03)
-		card.set_selected_state(true)
-		return
-
-	var base_positions: Array[Vector2]
-	var base_rotations: Array[float]
-	if _card_order.size() == 2:
-		base_positions = [
-			Vector2(252.0, 6.0),
-			Vector2(506.0, 10.0),
-		]
-		base_rotations = [-2.2, 1.6]
-	else:
-		base_positions = [
-			Vector2(8.0, 10.0),
-			Vector2(258.0, 5.0),
-			Vector2(508.0, 10.0),
-		]
-		base_rotations = [-2.2, 1.4, -1.6]
-
-	for i in range(_card_order.size()):
+	# Anchor the stack to the lower right and keep a generous click target on
+	# every photograph. Only the unprinted margins overlap.
+	var right := size.x - 5.0
+	for i in range(_card_order.size() - 1, -1, -1):
 		var sid: StringName = _card_order[i]
 		var card: SurvivorCard = _cards[sid]
-		var slot: int = mini(i, base_positions.size() - 1)
-		var is_sel: bool = (sid == GameState.selected_survivor_id)
-		var is_away: bool = GameState.run_state != null and GameState.run_state.is_survivor_away_helping(sid)
-		card.position = base_positions[slot] + (Vector2(0.0, -7.0) if is_sel else Vector2.ZERO)
-		card.rotation_degrees = base_rotations[slot]
-		card.scale = Vector2(1.04, 1.04) if is_sel else Vector2(0.96, 0.96)
-		card.modulate = Color(0.65, 0.72, 0.68, 0.85) if is_away else Color.WHITE
-		card.set_selected_state(is_sel)
+		var active := sid == GameState.selected_survivor_id or _card_order.size() == 1
+		var away := GameState.run_state != null and GameState.run_state.is_survivor_away_helping(sid)
+		card.set_selected_state(active)
+		card.position = Vector2(right - card.size.x, -1.0 if active else 11.0)
+		card.rotation_degrees = -1.25 if active else (1.4 if i % 2 else -1.75)
+		card.modulate = Color(0.65, 0.72, 0.68, 0.85) if away else Color.WHITE
+		right -= card.size.x - 6.0
 
 
 func _on_away_helper_changed(_ah: Dictionary) -> void:
@@ -124,11 +99,13 @@ func _on_bio_toggled(opened_id: StringName) -> void:
 			(_cards[sid] as SurvivorCard).close_bio_popover()
 
 
-func close_all_bio_popovers() -> void:
+func close_all_bio_popovers() -> bool:
+	var closed := false
 	for sid in _cards.keys():
 		var card: SurvivorCard = _cards[sid] as SurvivorCard
 		if is_instance_valid(card):
-			card.close_bio_popover()
+			closed = card.close_bio_popover() or closed
+	return closed
 
 
 func _on_card_clicked(survivor_id: StringName) -> void:

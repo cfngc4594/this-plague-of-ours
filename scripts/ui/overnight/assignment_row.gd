@@ -4,10 +4,11 @@ signal role_picked(survivor_id: StringName, role: StringName)
 
 
 func configure(agent: SurvivorAgent, state: SurvivorSurvivalState, choice: StringName, beds_full: bool) -> void:
-	%Survivor.text = "%s  （背包 %d 格）" % [agent.display_name, agent.backpack_slots]
+	%Portrait.texture = ModelLibrary.get_portrait_texture(agent.survivor_id)
+	%Survivor.text = "%s    ·    背包 %d 格" % [agent.display_name, agent.backpack_slots]
 	%Status.visible = state != null
 	if state != null:
-		%Status.text = "饥饿:%s · 疲劳:%s · 健康:%s · 心情:%s" % [
+		%Status.text = "%s  ·  %s  ·  %s  ·  %s" % [
 			state.get_hunger_tier(), state.get_fatigue_tier(), state.get_health_tier(), state.get_mood_tier()
 		]
 	if choice == &"scavenge":

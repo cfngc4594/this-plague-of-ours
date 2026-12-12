@@ -2,6 +2,7 @@
 extends CutawaySection
 
 ## Outer shell, roof, internal partitions, vertical connectors and cut faces.
+const Passage := preload("res://scripts/visual/traversal_geometry.gd")
 
 
 func build(loc: Dictionary) -> void:
@@ -178,7 +179,7 @@ func _build_staircase_parametric(parent: Node3D, x0: float, x1: float, y0: float
 	visual.name = "Visual"
 	stair_root.add_child(visual)
 
-	var z_center: float = -0.86
+	var z_center: float = Passage.STAIR_Z
 	var dx: float = x1 - x0
 	var dy: float = y1 - y0
 
@@ -186,7 +187,8 @@ func _build_staircase_parametric(parent: Node3D, x0: float, x1: float, y0: float
 	if stair_inst != null:
 		stair_inst.name = "StaircaseModel"
 		stair_inst.position = Vector3((x0 + x1) * 0.5, y0, z_center)
-		stair_inst.scale = Vector3(dx / 3.2, dy / 3.2, 1.0)
+		# Keep the rail on the far side of the tread so the legs remain visible.
+		stair_inst.scale = Vector3(dx / 3.2, dy / 3.2, -1.0)
 		visual.add_child(stair_inst)
 		return
 
@@ -194,7 +196,7 @@ func _build_staircase_parametric(parent: Node3D, x0: float, x1: float, y0: float
 	var stair_depth: float = 1.12
 	var slope_len: float = sqrt(dx * dx + dy * dy)
 	var slope_angle: float = atan2(dy, dx)
-	var step_count: int = 14
+	var step_count: int = Passage.TREAD_COUNT
 	var tread_w: float = dx / float(step_count)
 	var step_h: float = dy / float(step_count)
 	for i in range(step_count):
@@ -224,19 +226,52 @@ func _build_ladder_parametric(parent: Node3D, lx: float, y0: float, y1: float) -
 	visual.name = "Visual"
 	ladder_root.add_child(visual)
 
-	var lz: float = -0.34
+	# Turn the ladder into profile. The runner can move out beside it at
+	# either landing without passing through the rungs or the deck.
+	var reach := Vector3.BACK.rotated(Vector3.UP, Passage.LADDER_YAW) * Passage.LADDER_REACH
+	visual.position = Vector3(lx, y0, Passage.LADDER_Z) + reach
+	visual.rotation.y = Passage.LADDER_YAW - PI
+	visual.scale.y = (y1 - y0) / ShelterConstants.FLOOR_HEIGHT
 	var ladder_inst: Node3D = ModelLibrary.instantiate_model(ShelterBuilder.GLB_LADDER)
 	if ladder_inst != null:
 		ladder_inst.name = "LadderModel"
-		ladder_inst.position = Vector3(lx, y0, lz)
-		ladder_inst.scale = Vector3(1.0, (y1 - y0) / 3.2, 1.0)
+		# The original mesh's timber collar encloses a different, closed hatch.
+		# Only remove that surface from ModelLibrary's per-instance mesh copy.
+		for child in ladder_inst.find_children("*", "MeshInstance3D", true, false):
+			var mesh := (child as MeshInstance3D).mesh as ArrayMesh
+			if mesh == null:
+				continue
+			for i in range(mesh.get_surface_count() - 1, -1, -1):
+				var mat := mesh.surface_get_material(i)
+				if mat and mat.resource_name == "Wood_Dark":
+					mesh.surface_remove(i)
 		visual.add_child(ladder_inst)
 		return
 
-	var total_h: float = (y1 - y0) + 0.48
-	var half_w: float = 0.25
-	_add_box(visual, "Rail_L", Vector3(0.055, total_h, 0.06), Vector3(lx - half_w, y0 + total_h * 0.5, lz), materials.metal_ladder)
-	_add_box(visual, "Rail_R", Vector3(0.055, total_h, 0.06), Vector3(lx + half_w, y0 + total_h * 0.5, lz), materials.metal_ladder)
+	var total_h: float = Passage.RAIL_TOP
+	for sign_x in [-1.0, 1.0]:
+		_add_box(visual, "Rail", Vector3(0.055, total_h, 0.06), Vector3(sign_x * 0.25, total_h * 0.5, 0.0), materials.metal_ladder)
+	for index in Passage.RUNG_COUNT:
+		_add_box(visual, "Rung", Vector3(0.50, 0.04, 0.04), Vector3(0.0, Passage.FIRST_RUNG + index * Passage.RUNG_HEIGHT, 0.0), materials.metal_ladder)
+
+
+## Use the very same opening intervals as the rooms. A continuous foreground
+## beam here used to visually cut every climbing character in two.
+func _build_floor_cut(visual: Node3D, bays: Array, level: int, fy: float, left: float, right: float) -> void:
+	var openings: Array[Vector2] = []
+	for bay in bays:
+		if int(bay["floor"]) == level and (bay.has("stair_cutout") or bay.has("ladder_cutout")):
+			openings.append(bay.get("stair_cutout", bay.get("ladder_cutout")))
+	openings.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	openings.append(Vector2(right, right))
+	var slab_t := ShelterConstants.SLAB_THICKNESS
+	for gap in openings:
+		if gap.x > left:
+			_add_box(visual, "Floor%dSlabCut" % level,
+				Vector3(gap.x - left, slab_t + 0.04, 0.08),
+				Vector3((left + gap.x) * 0.5, fy - slab_t * 0.5, ShelterConstants.ROOM_Z_FRONT + 0.025),
+				materials.cut_black, false)
+		left = maxf(left, gap.y)
 
 
 func _build_cutaway_black_frame(parent: Node3D) -> void:
@@ -264,7 +299,8 @@ func _build_cutaway_black_frame(parent: Node3D) -> void:
 		var emi := _add_box(visual, "GroundEdge_%d" % idx, Vector3(float(er[1]), float(er[2]), 0.18), Vector3(float(er[0]), float(er[2]) * 0.25, z_cut), materials.cut_black, false)
 		emi.rotation.z = float(er[3])
 
-	_add_box(visual, "Floor1SlabCut", Vector3(full_w + 0.06, slab_t + 0.04, 0.08), Vector3(0.0, ShelterLayoutConfig.FLOOR_LEVELS[1] - slab_t * 0.5, z_cut), materials.cut_black, false)
+	_build_floor_cut(visual, ShelterLayoutConfig.get_room_bays(), 1,
+		ShelterLayoutConfig.FLOOR_LEVELS[1], x_min - t_out - 0.03, x_max + t_out + 0.03)
 	var top_y: float = ShelterConstants.FLOOR_HEIGHT * 2.0
 	_add_box(visual, "TopSlabCut", Vector3(full_w + 0.10, slab_t + 0.06, 0.08), Vector3(0.0, top_y + slab_t * 0.5, z_cut), materials.cut_black, false)
 	_add_box(visual, "OuterLeftCut", Vector3(t_out + 0.06, total_h + 0.06, 0.08), Vector3(x_min - t_out * 0.5, total_h * 0.5 - slab_t, z_cut), materials.cut_black, false)
@@ -353,7 +389,7 @@ func _build_night_cutaway_black_frame(parent: Node3D, loc: Dictionary) -> void:
 	_add_box(visual, "GroundEarthCut", Vector3(76.0, 14.0, 0.16), Vector3(0.0, -7.0, z_cut), materials.cut_black, false)
 	for f in range(1, floors):
 		var fy: float = float(floor_levels[f])
-		_add_box(visual, "Floor%dSlabCut" % f, Vector3(full_w + 0.06, slab_t + 0.04, 0.08), Vector3(0.0, fy - slab_t * 0.5, z_cut), materials.cut_black, false)
+		_build_floor_cut(visual, loc["room_bays"], f, fy, x_min - t_out - 0.03, x_max + t_out + 0.03)
 	var top_y: float = ShelterConstants.FLOOR_HEIGHT * float(floors)
 	_add_box(visual, "TopSlabCut", Vector3(full_w + 0.10, slab_t + 0.06, 0.08), Vector3(0.0, top_y + slab_t * 0.5, z_cut), materials.cut_black, false)
 	_add_box(visual, "OuterLeftCut", Vector3(t_out + 0.06, total_h + 0.06, 0.08), Vector3(x_min - t_out * 0.5, total_h * 0.5 - slab_t, z_cut), materials.cut_black, false)

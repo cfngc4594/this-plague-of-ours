@@ -1,6 +1,9 @@
 class_name SurvivorSurvivalState
 extends RefCounted
 
+const Voice := preload("res://scripts/life/resident_voice.gd")
+const JOURNAL_LIMIT := 18
+
 ## Pure-data 4-axis survival state for a single survivor:
 ## - Hunger (0 = Well Fed .. 100 = Starving)
 ## - Fatigue (0 = Rested .. 100 = Exhausted)
@@ -24,6 +27,26 @@ var saved_facing: float = 1.0
 
 ## Phase 4: Per-survivor biography & deed statistics for the Postwar Epilogue Polaroid wall
 var history: Dictionary = {}
+## Oldest to newest. Keep the recent entries even in an endless campaign.
+var journal: Array[String] = []
+var journal_unread := false
+
+
+func get_background() -> String:
+	return Voice.background(survivor_id)
+
+
+func add_journal_entry(day: int, text: String) -> void:
+	var note := text.strip_edges()
+	if note.is_empty():
+		return
+	var entry := "第 %d 天 · %s" % [maxi(day, 1), note]
+	if journal.has(entry):
+		return
+	journal.append(entry)
+	if journal.size() > JOURNAL_LIMIT:
+		journal.pop_front()
+	journal_unread = true
 
 
 static func _default_history(join_day: int = 1) -> Dictionary:
@@ -59,17 +82,29 @@ func init_from_config(cfg: Dictionary, join_day: int = 1) -> void:
 	is_alive = true
 	death_note = ""
 	history = _default_history(join_day)
+	journal.clear()
+	add_journal_entry(join_day, Voice.arrival(survivor_id))
 	_clamp_all()
 
 
-func record_stat(stat_key: String, delta: int = 1) -> void:
+func record_stat(stat_key: String, delta: int = 1, day: int = 0) -> void:
 	if history.is_empty():
 		history = _default_history(1)
 	history[stat_key] = int(history.get(stat_key, 0)) + delta
+	if day > 0 and delta > 0:
+		add_journal_entry(day, Voice.event_note(survivor_id, stat_key))
 
 
 func get_stat(stat_key: String) -> int:
 	return int(history.get(stat_key, 0))
+
+
+## Independent of the rolling journal, so pruning or reloading can't award a
+## second mood change. Only the listener who needed comfort benefits.
+func receive_comfort(day: int) -> void:
+	if is_alive and mood < 45.0 and get_stat("last_comfort_day") < day:
+		mood += 3.0
+		history["last_comfort_day"] = day
 
 
 ## Generates a dynamic postwar fate epitaph reflecting this survivor's choices & deeds.
@@ -403,10 +438,10 @@ func get_warning_tags() -> Array[Dictionary]:
 		tags.append({"text": get_fatigue_tier(), "severe": fatigue >= 75.0})
 	if injury >= 25.0:
 		var lbl: String = "重伤" if injury >= 80.0 else ("受伤" if injury >= 55.0 else "轻伤")
-		tags.append({"text": lbl, "severe": injury >= 55.0})
+		tags.append({"text": lbl, "severe": injury >= 55.0, "critical": injury >= 80.0})
 	if illness >= 25.0:
 		var lbl: String = "重病" if illness >= 80.0 else ("生病" if illness >= 55.0 else "轻微生病")
-		tags.append({"text": lbl, "severe": illness >= 55.0})
+		tags.append({"text": lbl, "severe": illness >= 55.0, "critical": illness >= 80.0})
 	if mood < 45.0:
 		tags.append({"text": get_mood_tier(), "severe": mood < 25.0})
 	return tags
@@ -448,6 +483,8 @@ func to_dict() -> Dictionary:
 		"saved_x": snappedf(saved_x, 0.01),
 		"saved_facing": saved_facing,
 		"history": history.duplicate(true),
+		"journal": journal.duplicate(),
+		"journal_unread": journal_unread,
 	}
 
 
@@ -468,4 +505,11 @@ func from_dict(d: Dictionary) -> void:
 	if h_raw is Dictionary:
 		for hk in (h_raw as Dictionary).keys():
 			history[String(hk)] = int(h_raw[hk])
+	journal.clear()
+	var entries: Variant = d.get("journal", [])
+	if entries is Array:
+		for line in entries.slice(-JOURNAL_LIMIT):
+			if line is String and not line.strip_edges().is_empty():
+				journal.append(line)
+	journal_unread = not journal.is_empty() and bool(d.get("journal_unread", false))
 	_clamp_all()

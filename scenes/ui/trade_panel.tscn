@@ -75,7 +75,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.02, 0.024, 0.03, 0.78)
+color = Color(0.02, 0.024, 0.03, 0.48)
 
 [node name="Center" type="CenterContainer" parent="." unique_id=690915600]
 layout_mode = 1
@@ -114,9 +114,10 @@ stretch_mode = 6
 
 [node name="Title" type="Label" parent="Center/ModalShell/Header" unique_id=277322017]
 layout_mode = 2
+theme_type_variation = &"Headline"
 theme_override_font_sizes/font_size = 22
 theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
-text = "BARTER  ·  流浪商人「弗兰科」以物易物"
+text = "流浪商人「弗兰科」以物易物"
 vertical_alignment = 1
 
 [node name="MarketLabel" type="Label" parent="Center/ModalShell/Header" unique_id=640090353]
@@ -343,5 +344,5 @@ layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"AccentButton"
-text = "成交  TRADE"
+text = "成交"
 script = ExtResource("6_p8p72")

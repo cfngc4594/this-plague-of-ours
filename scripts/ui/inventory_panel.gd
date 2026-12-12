@@ -4,7 +4,7 @@ extends ModalPanel
 const TILE := preload("res://scenes/ui/components/item_tile.tscn")
 const ItemIcon = preload("res://scripts/ui/components/item_icon.gd")
 
-## OUR THINGS (公共仓库) two-card chalkboard modal matching ref_03 aesthetic.
+## Browse the shared stock and choose the resident to receive an item.
 ## Uses responsive container flow so all 12 items & consumable details fit cleanly at 1280x720+.
 
 var _selected_item_id: StringName = &""
@@ -99,7 +99,11 @@ func _rebuild_survivor_row() -> void:
 		if not (s is SurvivorAgent):
 			continue
 		var agent := s as SurvivorAgent
-		var btn: Button = ChalkIcons.make_dark_button(agent.display_name, Vector2(92.0, 28.0))
+		var btn: Button = ChalkIcons.make_dark_button(agent.display_name, Vector2(100.0, 44.0))
+		btn.icon = ModelLibrary.get_portrait_texture(agent.survivor_id)
+		btn.expand_icon = true
+		btn.add_theme_constant_override("icon_max_width", 34)
+		btn.add_theme_constant_override("h_separation", 7)
 		if agent.survivor_id == _target_survivor_id:
 			var sb := StyleBoxFlat.new()
 			sb.bg_color = Color(0.24, 0.16, 0.08, 0.96)
@@ -131,8 +135,8 @@ func _refresh_detail() -> void:
 	var snode: Node = GameState.get_survivor(_target_survivor_id)
 	var sname: String = snode.display_name if is_instance_valid(snode) else ""
 	if st != null:
-		_survivor_stat_lbl.text = "%s 当前：饥饿[%s] · 疲劳[%s] · 健康[%s] · 心情[%s]" % [
-			sname, st.get_hunger_tier(), st.get_fatigue_tier(), st.get_health_tier(), st.get_mood_tier()
+		_survivor_stat_lbl.text = "%s  ·  %s  ·  %s  ·  %s" % [
+			st.get_hunger_tier(), st.get_fatigue_tier(), st.get_health_tier(), st.get_mood_tier()
 		]
 	else:
 		_survivor_stat_lbl.text = ""

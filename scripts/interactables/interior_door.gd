@@ -15,7 +15,7 @@ var left_room_id: String = ""
 var right_room_id: String = ""
 
 var _hinge_pivot: Node3D
-var _closed_angle: float
+var _closed_hinge: Transform3D
 var _lock_visual: ModelMount
 var _open_anim: float = 0.0
 var _peeking_room_id: String = ""
@@ -48,7 +48,7 @@ func build_door(
 	var door_h: float = ShelterConstants.DOORWAY_HEIGHT - 0.08
 
 	_hinge_pivot = $Visual/DoorHingePivot
-	_closed_angle = _hinge_pivot.rotation.y
+	_closed_hinge = _hinge_pivot.transform
 	var door_glb: Node3D = $Visual/DoorHingePivot/DoorLeaf.instantiate_model()
 	if door_glb != null:
 		door_glb.name = "DoorLeafModel"
@@ -364,5 +364,4 @@ func _process(delta: float) -> void:
 
 func _apply_hinge_angle() -> void:
 	if _hinge_pivot != null:
-		# Swing right-side partition doors into +X room & left-side doors into -X room so open doors never block center facilities!
-		_hinge_pivot.rotation.y = _closed_angle + _open_anim * PropLayout.door_swing(position.x)
+		_hinge_pivot.transform = PropLayout.door_pose(_closed_hinge, position.x, _open_anim)

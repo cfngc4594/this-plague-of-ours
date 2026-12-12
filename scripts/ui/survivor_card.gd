@@ -2,11 +2,8 @@
 class_name SurvivorCard
 extends Control
 
-## Reference-inspired weathered monochrome tilted survivor card (ref_01 & ref_02 bottom-right).
-## - Single click selects the survivor (or exits focus lock if already focused on this survivor)
-## - Double click toggles smooth camera focus onto this survivor
-## - Displays ref_02-style burnt-orange warning status tags (饥饿 / 疲惫 / 轻伤 / 生病)
-## - "详情" (Bio) button toggles a crisp 4-axis survival status popover above the card
+## A survivor portrait opens into a live, scrollable journal. The most urgent
+## health changes stay visible even if several needs cross a threshold at once.
 
 signal card_clicked(survivor_id: StringName)
 signal card_double_clicked(survivor_id: StringName)
@@ -27,6 +24,11 @@ var _portrait_tex: Texture2D = null
 var _is_hovered: bool = false
 var _last_click_sec: float = -10.0
 var _bio_open: bool = false
+var _last_journal: Array[String] = []
+var _last_tags: Array[Dictionary] = []
+var _away := false
+var _hover_tween: Tween
+var _bio_values: Array = []
 
 @onready var _inner_clip: Control = %InnerClip
 @onready var _vbox: VBoxContainer = %Details
@@ -54,7 +56,8 @@ func setup(survivor: SurvivorAgent, p_hotkey_index: int) -> void:
 	name = "Card_%s" % String(survivor_id)
 	_name_label.text = display_name
 	_sub_label.text = subtitle
-	_bio_btn.text = "详情 [%d]" % hotkey_index
+	%JournalTitle.text = "%s的手记" % display_name
+	tooltip_text = "%s [%d]   双击跟随" % [display_name, hotkey_index]
 	_refresh_text_colors()
 	refresh_survival_tags()
 	queue_redraw()
@@ -64,8 +67,20 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	_bio_btn.pressed.connect(toggle_bio_popover)
-	mouse_entered.connect(func() -> void: _is_hovered = true; queue_redraw())
-	mouse_exited.connect(func() -> void: _is_hovered = false; queue_redraw())
+	%Close.pressed.connect(close_bio_popover)
+	mouse_entered.connect(_hover.bind(true))
+	mouse_exited.connect(_hover.bind(false))
+
+
+func _hover(active: bool) -> void:
+	if not is_inside_tree():
+		return
+	_is_hovered = active
+	if _hover_tween:
+		_hover_tween.kill()
+	_hover_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_hover_tween.tween_property(self, "scale", Vector2.ONE * (1.025 if active else 1.0), 0.12)
+	queue_redraw()
 
 
 func toggle_bio_popover() -> void:
@@ -73,90 +88,149 @@ func toggle_bio_popover() -> void:
 	_bio_popover.visible = _bio_open
 	if _bio_open:
 		_refresh_bio_content()
+		%JournalScroll.scroll_vertical = 0
 		bio_toggled.emit(survivor_id)
 
 
-func close_bio_popover() -> void:
+func close_bio_popover() -> bool:
+	var was_open := _bio_open
 	_bio_open = false
 	if _bio_popover != null:
 		_bio_popover.visible = false
+	return was_open
 
 
 func refresh_survival_tags() -> void:
 	if _tags_box == null or GameState.run_state == null:
 		return
-	DynamicControls.clear(_tags_box)
-
-	var st: SurvivorSurvivalState = GameState.run_state.get_survivor_state(survivor_id)
+	var st := GameState.run_state.get_survivor_state(survivor_id)
 	if st == null:
 		return
-
-	var tags: Array[Dictionary] = st.get_warning_tags()
-	if GameState.run_state.is_survivor_away_helping(survivor_id):
-		var away_lbl := Label.new()
-		away_lbl.text = "外出助人中"
-		away_lbl.clip_text = true
-		away_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		away_lbl.add_theme_font_size_override("font_size", 10)
-		away_lbl.add_theme_color_override("font_color", ShelterConstants.COLOR_GOOD_GREEN)
-		_tags_box.add_child(away_lbl)
-	# Show up to 3 most urgent tags right on the card (fits cleanly inside 120px inner frame with zero overflow!)
-	var shown: int = mini(tags.size(), 2 if GameState.run_state.is_survivor_away_helping(survivor_id) else 3)
-	for i in range(shown):
-		var tag: Dictionary = tags[i]
-		var lbl := Label.new()
-		lbl.text = String(tag["text"])
-		lbl.clip_text = true
-		lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		lbl.add_theme_font_size_override("font_size", 10)
-		var col: Color = ShelterConstants.COLOR_DANGER_RED if tag["severe"] else ShelterConstants.COLOR_ACCENT_ORANGE
-		lbl.add_theme_color_override("font_color", col)
-		_tags_box.add_child(lbl)
+	var tags := st.get_warning_tags()
+	var away := GameState.run_state.is_survivor_away_helping(survivor_id)
+	if _last_tags != tags or _away != away:
+		_away = away
+		_last_tags = tags.duplicate()
+		DynamicControls.clear(_tags_box)
+		# Preserve the game's ordering within each priority level. Always
+		# show critical health first, even when hunger and fatigue are severe.
+		var ordered: Array[Dictionary] = []
+		for priority in [2, 1, 0]:
+			for tag in tags:
+				var rank := 2 if tag.get("critical", false) else int(tag.severe)
+				if rank == priority:
+					ordered.append(tag)
+		if away:
+			_add_tag("外出助人中", ShelterConstants.COLOR_GOOD_GREEN)
+		var shown := mini(ordered.size(), 2 if away else 3)
+		for i in shown:
+			var t := ordered[i]
+			var more := "  +%d" % (ordered.size() - shown) if i == shown - 1 and shown < ordered.size() else ""
+			_add_tag(t.text + more, Color("ff7864") if t.severe else Color("f6ad63"))
 
 	if _bio_open:
 		_refresh_bio_content()
+	else:
+		_mark_journal(st.journal_unread)
+
+
+func _add_tag(caption: String, ink: Color) -> void:
+	var tag := Label.new()
+	tag.text = caption
+	tag.clip_text = true
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.add_theme_font_size_override("font_size", 12)
+	tag.add_theme_color_override("font_color", ink)
+	tag.add_theme_color_override("font_shadow_color", Color.BLACK)
+	tag.add_theme_constant_override("shadow_offset_y", 1)
+	_tags_box.add_child(tag)
+
+
+func _mark_journal(unread: bool) -> void:
+	var caption := "新手记" if unread else "手记"
+	if _bio_btn.text == caption:
+		return
+	_bio_btn.text = caption
+	_bio_btn.add_theme_color_override("font_color", Color("ffbb69") if unread else Color("f3ead7"))
+
+
+func _append_record(text: String, color: Color) -> void:
+	var entry := Label.new()
+	entry.text = text
+	entry.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	entry.add_theme_color_override("font_color", color)
+	entry.add_theme_font_size_override("font_size", 14)
+	entry.add_theme_constant_override("line_spacing", 3)
+	%Entries.add_child(entry)
 
 
 func _refresh_bio_content() -> void:
 	if _bio_content == null or GameState.run_state == null:
 		return
-	DynamicControls.clear(_bio_content)
-
 	var st: SurvivorSurvivalState = GameState.run_state.get_survivor_state(survivor_id)
 	if st == null:
 		return
 
-	var title := Label.new()
-	title.text = "%s · 状态详情" % display_name
-	title.add_theme_font_size_override("font_size", 13)
-	title.add_theme_color_override("font_color", ShelterConstants.COLOR_ACCENT_ORANGE)
-	_bio_content.add_child(title)
+	if st.journal_unread or _last_journal != st.journal or %Entries.get_child_count() == 0:
+		DynamicControls.clear(%Entries)
+		_append_record(st.get_background(), Color("b7b2a7"))
+		for i in range(st.journal.size() - 1, -1, -1):
+			_append_record(st.journal[i], Color("ffbe81") if i == st.journal.size() - 1 else Color("edeae3"))
+		_last_journal = st.journal.duplicate()
+		%JournalScroll.scroll_vertical = 0
+	st.journal_unread = false
+	_mark_journal(false)
 
-	for row in st.get_detailed_rows():
+	# Survival ticks can be much faster than visible changes in a percentage.
+	var rows := st.get_detailed_rows()
+	for row in rows:
+		row.ratio = roundi(row.ratio * 100.0)
+	var speed := roundi(st.get_move_speed_multiplier() * 100.0)
+	var work := roundi(st.get_work_speed_multiplier() * 100.0)
+	var values := [rows, speed, work]
+	if _bio_values == values:
+		return
+	_bio_values = values
+	DynamicControls.clear(_bio_content)
+	for row in rows:
 		var hbox := HBoxContainer.new()
 		_bio_content.add_child(hbox)
 		var ax := Label.new()
-		ax.text = "%s:" % row["axis"]
+		# The state API reports reserves (1 - hunger, 1 - fatigue).
+		ax.text = {"饥饿": "饱腹", "疲劳": "体力"}.get(row["axis"], row["axis"])
 		ax.custom_minimum_size = Vector2(44.0, 0.0)
-		ax.add_theme_font_size_override("font_size", 12)
+		ax.add_theme_font_size_override("font_size", 13)
 		ax.add_theme_color_override("font_color", Color(0.75, 0.74, 0.72))
 		hbox.add_child(ax)
 
 		var val := Label.new()
-		val.text = "%s (%d%%)" % [row["tier"], int(round(float(row["ratio"]) * 100.0))]
-		val.add_theme_font_size_override("font_size", 12)
+		val.text = row["tier"]
+		val.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		val.add_theme_font_size_override("font_size", 13)
 		val.add_theme_color_override("font_color", ShelterConstants.COLOR_ACCENT_ORANGE if row["warn"] else Color(0.90, 0.90, 0.88))
 		hbox.add_child(val)
-
-	var sep := HSeparator.new()
-	_bio_content.add_child(sep)
+		var meter := ProgressBar.new()
+		meter.show_percentage = false
+		meter.custom_minimum_size = Vector2(96.0, 5.0)
+		meter.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		meter.value = row.ratio
+		var track := StyleBoxFlat.new()
+		track.bg_color = Color("3d3e40")
+		meter.add_theme_stylebox_override("background", track)
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = Color("e0a466") if row.warn else Color("c4c8be")
+		meter.add_theme_stylebox_override("fill", fill)
+		hbox.add_child(meter)
+		var count := Label.new()
+		count.custom_minimum_size.x = 42.0
+		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		count.add_theme_font_size_override("font_size", 12)
+		count.text = "%d%%" % int(meter.value)
+		hbox.add_child(count)
 
 	var eff := Label.new()
-	eff.text = "移速 %d%%  |  工作效率 %d%%" % [
-		int(round(st.get_move_speed_multiplier() * 100.0)),
-		int(round(st.get_work_speed_multiplier() * 100.0)),
-	]
+	eff.text = "移速 %d%%  |  工作效率 %d%%" % [speed, work]
 	eff.add_theme_font_size_override("font_size", 11)
 	eff.add_theme_color_override("font_color", Color(0.78, 0.78, 0.76))
 	_bio_content.add_child(eff)
@@ -164,6 +238,11 @@ func _refresh_bio_content() -> void:
 
 func set_selected_state(selected: bool) -> void:
 	is_selected = selected
+	size.x = 268.0 if selected else 156.0
+	pivot_offset = size * 0.5
+	_vbox.size.x = 116.0 if selected else 91.0
+	_name_label.add_theme_font_size_override("font_size", 19 if selected else 16)
+	_bio_btn.offset_left = -54.0 if selected else -46.0
 	z_index = 4 if selected else 2
 	_refresh_text_colors()
 	queue_redraw()
@@ -218,18 +297,18 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(3.0, 5.0), size), Color(0.0, 0.0, 0.0, 0.72))
 	draw_texture(paper, Vector2.ZERO, tint_paper)
 
-	# Inner dark B&W photographic backdrop + charcoal portrait texture (ref_01 / ref_02)
+	# Let the portrait run under the lettering on compact cards.
 	draw_rect(inner, Color(0.075, 0.08, 0.09, 1.0), true)
-	var portrait_x_off: float = 104.0
+	var portrait_x_off := 116.0 if is_selected else 20.0
 	var portrait_bg := Rect2(Vector2(inner.position.x + portrait_x_off, inner.position.y), Vector2(inner.size.x - portrait_x_off, inner.size.y))
 	if _portrait_tex != null:
 		var tint: Color = Color(0.96, 0.95, 0.92, 1.0) if is_selected else Color(0.70, 0.70, 0.69, 0.94)
 		# Preserve square aspect cleanly by cropping top-biased head-and-shoulders framing
 		var tex_sz: Vector2 = _portrait_tex.get_size()
 		var dst_aspect: float = portrait_bg.size.x / maxf(portrait_bg.size.y, 1.0)
-		var src_w: float = tex_sz.x
-		var src_h: float = minf(tex_sz.y, src_w / maxf(dst_aspect, 0.1))
-		var src_rect := Rect2(Vector2(0.0, 0.0), Vector2(src_w, src_h))
+		var src_w := minf(tex_sz.x, tex_sz.y * dst_aspect) * (0.92 if is_selected else 0.88)
+		var src_h := src_w / dst_aspect
+		var src_rect := Rect2(Vector2((tex_sz.x - src_w) * 0.5, 0.0), Vector2(src_w, src_h))
 		draw_texture_rect_region(_portrait_tex, portrait_bg, src_rect, tint)
 	else:
 		draw_rect(portrait_bg, Color(0.26, 0.265, 0.27, 1.0), true)
@@ -238,16 +317,22 @@ func _draw() -> void:
 	# A continuous feather blends the photograph into the dark name panel.
 	var start := portrait_bg.position
 	var down := Vector2(0.0, inner.size.y)
-	var across := Vector2(47.0, 0.0)
+	var across := Vector2(42.0 if is_selected else 100.0, 0.0)
 	var shade := Color(0.075, 0.08, 0.09)
 	var clear := Color(shade, 0.0)
+	if not is_selected:
+		draw_rect(Rect2(start, Vector2(25.0, inner.size.y)), shade)
+		start.x += 25.0
+		across.x -= 25.0
 	draw_polygon(PackedVector2Array([start, start + across, start + across + down, start + down]),
 			PackedColorArray([shade, clear, clear, shade]))
 	var emulsion := ChalkIcons.paper_texture(inner.size, ChalkIcons.Stock.PRINT, portrait_style)
 	draw_texture(emulsion, inner.position)
 
 	if is_selected:
-		draw_rect(Rect2(inner.position, Vector2(3.0, inner.size.y)), Color(0.95, 0.94, 0.90, 0.95), true)
+		draw_rect(Rect2(inner.position, Vector2(3.0, 44.0)), Color("de8844"))
+	draw_string(get_theme_font("font", "Label"), inner.end - Vector2(21, 7), str(hotkey_index),
+		HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("e7dcc9"))
 
 
 func _draw_monochrome_portrait(area: Rect2) -> void:
@@ -288,7 +373,6 @@ func _draw_monochrome_portrait(area: Rect2) -> void:
 		])
 		draw_colored_polygon(hair, shadow_tone)
 	elif portrait_style == 2:
-		# Bruno (bearded + glasses monochrome portrait matching ref_06 middle card!)
 		var face := PackedVector2Array([
 			Vector2(cx - 18.0, cy - 22.0), Vector2(cx + 18.0, cy - 22.0),
 			Vector2(cx + 20.0, cy - 3.0), Vector2(cx + 15.0, cy + 12.0),

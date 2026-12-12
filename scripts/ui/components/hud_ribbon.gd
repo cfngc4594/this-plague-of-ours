@@ -10,6 +10,7 @@ enum Style { ACTION, MODE, EQUIPMENT }
 
 var _is_combat := false
 var _hovered := false
+var _motion: Tween
 
 
 func _ready() -> void:
@@ -21,12 +22,16 @@ func _ready() -> void:
 
 func _set_hovered(value: bool) -> void:
 	_hovered = value
+	if _motion:
+		_motion.kill()
+	_motion = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_motion.tween_property(self, "scale:x", 1.04 if value else 1.0, 0.12)
 	queue_redraw()
 
 
 func set_combat_state(in_combat: bool) -> void:
 	_is_combat = in_combat
-	$Caption.text = "COMBAT  战斗模式" if _is_combat else "SCAVENGE  拾荒模式"
+	$Caption.text = "战斗模式" if _is_combat else "拾荒模式"
 	queue_redraw()
 
 
@@ -63,15 +68,12 @@ func _draw_action() -> void:
 	var w: float = size.x
 	var h: float = size.y
 	var bg := Color(0.14, 0.145, 0.16, 0.94) if _hovered else Color(0.05, 0.055, 0.065, 0.88)
-	var ribbon_end: float = w - 38.0
-	ChalkIcons.draw_ink_strip(self, Vector2(ribbon_end, h), bg)
+	ChalkIcons.draw_ink_strip(self, Vector2(w, h), bg)
 	if _hovered:
-		draw_rect(Rect2(Vector2(0.0, 0.0), Vector2(4.0, h)), ShelterConstants.COLOR_ACCENT_ORANGE, true)
-	var ic_pos := Vector2(w - 19.0, h * 0.5)
-	# Crisp dark halo behind external white icon so it stays razor visible over bright overcast sky (ref_01!)
-	draw_circle(ic_pos + Vector2(0.0, 1.0), 13.5, Color(0.04, 0.045, 0.055, 0.52))
-	var ic_col := Color(1.0, 0.98, 0.92) if _hovered else Color(0.95, 0.94, 0.91)
-	ChalkIcons.draw_icon(self, icon_id, ic_pos, 10.8, ic_col)
+		draw_rect(Rect2(Vector2(0.0, 0.0), Vector2(4.0, h)), ShelterConstants.COLOR_ACCENT_ORANGE)
+	var ic_col := Color("ffbd84") if _hovered else Color("f0e9dc")
+	ChalkIcons.draw_icon(self, icon_id, Vector2(28.0, h * 0.5), 11.8, ic_col)
+	draw_line(Vector2(45.0, 7.0), Vector2(44.0, h - 7.0), Color(ic_col, 0.27), 1.0, true)
 
 
 func _draw_mode() -> void:

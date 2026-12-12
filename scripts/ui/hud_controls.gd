@@ -1,11 +1,13 @@
 class_name HudControls
 extends Control
 
-## Persistent shortcuts and status banners, above both day and night bars.
+## Utility controls fold away between uses. Keyboard shortcuts stay active.
 signal audio_pressed()
 signal load_pressed()
 signal new_run_pressed()
 
+@onready var _menu: Button = %Menu
+@onready var _actions: HBoxContainer = %Actions
 @onready var _hint_panel: PanelContainer = %HintPanel
 @onready var _hint_lbl: Label = %HintLabel
 @onready var _charcoal_btn: Button = %CharcoalButton
@@ -20,6 +22,9 @@ signal new_run_pressed()
 
 
 func setup(camera: Camera3D) -> void:
+	_menu.pressed.connect(_toggle_menu)
+	for button in [_audio_btn, _load_btn, _new_btn]:
+		button.pressed.connect(close_menu)
 	_charcoal_btn.pressed.connect(GameState.toggle_charcoal)
 	_nav_btn.pressed.connect(GameState.toggle_nav_debug)
 	_audio_btn.pressed.connect(audio_pressed.emit)
@@ -36,6 +41,32 @@ func setup(camera: Camera3D) -> void:
 	_on_audio_settings_updated()
 
 
+func _toggle_menu() -> void:
+	if _actions.visible:
+		close_menu()
+	else:
+		_actions.show()
+		_menu.text = "收起"
+
+
+func close_menu() -> bool:
+	var was_open := _actions.visible or _hint_panel.visible
+	_actions.hide()
+	_hint_panel.hide()
+	_menu.text = "菜单"
+	return was_open
+
+
+func _input(event: InputEvent) -> void:
+	if not (_actions.visible or _hint_panel.visible):
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		for target in [_menu, _actions, _hint_panel]:
+			if target.visible and target.get_global_rect().has_point(event.position):
+				return
+		close_menu()
+
+
 func toggle_hint() -> void:
 	_hint_panel.visible = not _hint_panel.visible
 
@@ -44,19 +75,20 @@ func set_placement(recipe_id: StringName) -> void:
 	_placement_banner.visible = recipe_id != &""
 	if _placement_banner.visible:
 		var recipe := RecipeDatabase.get_recipe(recipe_id)
-		_placement_lbl.text = "点击高亮地板空槽建造【%s】  |  右键 / ESC 取消" % recipe.get("name", "设施")
+		_placement_lbl.text = "点击高亮位置建造%s    ·    右键 / Esc 取消" % recipe.get("name", "设施")
 
 
 func set_night_mode(is_night: bool) -> void:
+	close_menu()
 	if _load_btn != null:
 		_load_btn.visible = not is_night
 	if _new_btn != null:
 		_new_btn.visible = not is_night
 	if _hint_lbl != null:
 		if is_night:
-			_hint_lbl.text = "单击慢走(小声) / 双击奔跑(大声) | Q: 切换拾荒/战斗模式 | E: 切换近战武器 | I/B: 背包 | M: 静音\n门前点击: 开门/门缝偷窥/撬锁 | 阴影凹槽: 潜行隐蔽/背刺伏击 | 红声波: 隔墙辨位"
+			_hint_lbl.text = "单击慢走    双击奔跑    Q 切换拾荒与战斗    E 切换近战武器    I / B 背包    M 静音\n点击门选择开门、偷窥或撬锁    阴影凹槽可隐蔽或伏击    红色声波指示动静"
 		else:
-			_hint_lbl.text = "单击地面: 步行 | 双击: 奔跑 | 拖拽/WASD: 平移 | 滚轮 / = / - / Z: 独立缩放\n1/2/3/Tab: 切人 | F/Space/双击头像: 开关跟随 | I: 公共仓库 | P: 暂停 | M: 静音"
+			_hint_lbl.text = "单击步行    双击奔跑    拖拽 / WASD 平移    滚轮 / = / - / Z 缩放\n1 / 2 / 3 / Tab 切人    F / 空格 / 双击头像切换跟随    I 公共仓库    P 暂停    M 静音"
 
 
 func _on_camera_focus_changed(focused_node: Node3D) -> void:
@@ -71,9 +103,9 @@ func set_has_save(has_save_file: bool) -> void:
 
 func _on_visual_toggles_updated(_ignored: bool) -> void:
 	if _charcoal_btn != null:
-		_charcoal_btn.text = "炭笔 [C]: %s" % ("开" if GameState.charcoal_enabled else "关")
+		_charcoal_btn.text = "炭笔 [C]  %s" % ("开" if GameState.charcoal_enabled else "关")
 	if _nav_btn != null:
-		_nav_btn.text = "路点 [V]: %s" % ("开" if GameState.nav_debug_enabled else "关")
+		_nav_btn.text = "路点 [V]  %s" % ("开" if GameState.nav_debug_enabled else "关")
 	if _nav_legend != null:
 		_nav_legend.visible = GameState.nav_debug_enabled
 
@@ -81,8 +113,8 @@ func _on_visual_toggles_updated(_ignored: bool) -> void:
 func _on_audio_settings_updated() -> void:
 	if _audio_btn != null and AudioManager != null:
 		if AudioManager.is_muted:
-			_audio_btn.text = "音频 [M]: 静音"
+			_audio_btn.text = "音频 [M]  静音"
 			_audio_btn.add_theme_color_override("font_color", ShelterConstants.COLOR_DANGER_RED)
 		else:
-			_audio_btn.text = "音频 [M]: 开"
+			_audio_btn.text = "音频 [M]  开"
 			_audio_btn.add_theme_color_override("font_color", Color(0.92, 0.91, 0.88))

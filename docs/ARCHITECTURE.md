@@ -57,6 +57,16 @@ ShelterMain                       scenes/main.tscn
 - [cutaway.tscn](../scenes/world/cutaway.tscn) 由 `ShelterBuilder` 协调。[building](../scripts/world/building/) 中的 `rooms.gd`、`structure.gd`、`exterior.gd` 分别构建房间、结构连接和室外部分。`WinterDistrict` 保留远景。室内灯、窗光和路灯各有可编辑场景，实例的颜色和位置取自布局。`environment.tscn` 保存昼夜环境，寒潮使用白天环境的副本。炭笔后处理位于 HUD 之下。灯光晕纹理 `lamp_halo.png` 保留原有无损导入且不生成 mipmap，关闭了编辑器首次用于 3D 时的自动压缩转换。
 - [NavGraph](../scripts/navigation/nav_graph.gd) 为同层点连边，按楼梯、竖梯和门锁信息连接或切断路径。房间几何、行走边界和视野判定共享地点坐标。移动楼梯或门后要同时验证玩家和 NPC 的通行。
 
+### 人物、日常与地形
+
+- 白天点击人物选中，点另一人头旁的「…」邀请交谈。两人空闲时发起者会沿可走路径靠近，转身对话。若一方心情低于 45，完整交谈可让状态较差的一方恢复 3 点心情，每人每天一次。中断交谈不加分。点人物卡片的「手记」查看背景和最近 18 条记录，阅读后未读标志清除。
+- [ShelterLife](../scripts/life/shelter_life.gd) 在白天时钟推进时安排空闲活动。玩家指令优先，活动只取消自己发起的行走。进入探索、结算过夜和卸载场景前会结束活动。手记、未读状态和最近一次获得安慰的日期随存档恢复。
+- [ActorOverlay](../scripts/ui/actor_overlay.gd) 将头部投影成想法、对白和交谈入口。位置来自骨骼修改完成后的头部坐标。角色选择和交谈都由镜头的点击释放事件转发。操作结果显示在左下角，暂停弹窗期间隐藏对白。
+- 夜间单击地面低姿移动，双击奔跑。选择「废弃老宅」后，点击西侧卸货台尽头的柜子，角色会翻上高台、跳过缺口。点街口返回时会反向跨越并跳下。途中改点目的地会先完成当前翻越或跳跃。
+- 卸货台由地点数据中的 `walkway` 定义，第一层各段的端点按横坐标递增。外景据此放置台板，导航据此将平路分成普通路面、断口和高差。点击缺口时会取最近的落点。旧档恢复会为已到访且未搜索新柜子的玩家补齐其中的物资。
+- [TraversalGeometry](../scripts/visual/traversal_geometry.gd) 定义踏步、横档、通道深度和楼板开口。[TraversalPose](../scripts/visual/traversal_pose.gd) 按当前路段、层高和移动方向求出骨骼位置。现有角色按 3.2 米层高标定。新骨架或不同规格的梯子需要复查腕部支撑点、膝盖和落脚高度。
+- `C` 或 `F2` 开关炭笔效果。纸上长线条跟随场景，短笔触分区以每秒 6 至 7 次变化。窗光与地面投影由窗户坐标控制。[住宅细节](../scripts/world/building/shelter_details.gd) 管理窗上凝露、漏水、衣物和日期刻痕。低温呼气以头部为起点。
+
 ### 编辑器预览与正式数据
 
 `ShelterWorld` 的 `@tool` 预览与运行时共用建筑生成代码。选择 `shelter`、`abandoned_house`、`ruined_grocery` 或 `occupied_clinic` 后，点击检查器里的「刷新建筑预览」可重新读取布局。单独打开 `cutaway.tscn` 适合看建筑。区域场景额外通过 `preview_built` 让 [PropLayout](../scripts/world/prop_layout.gd) 生成门、容器和出口等预览，`Interactables` 的导出属性可替换这些场景。
@@ -65,6 +75,7 @@ ShelterMain                       scenes/main.tscn
 
 ### 模型和动作
 
+- 平地行走和奔跑按实际位移推进动画，左右脚在每个循环的起点和中点触地。若改变 [Blender 步幅](../tools/blender/generate_characters.py)，请同步调整 [角色适配器](../scripts/visual/character_rig_adapter.gd) 的 `WALK_CYCLE` 与 `RUN_CYCLE` 并重新导出模型。低姿行走和翻越使用 [骨骼接触求解](../scripts/visual/traversal_pose.gd)。脚步声跟随落脚，夜间 NPC 听到的移动噪音由游戏逻辑单独计算。
 - [survivor.tscn](../scenes/characters/survivor.tscn) 与 [night_npc.tscn](../scenes/characters/night_npc.tscn) 将行为脚本留在根节点，`Visual/RigRoot/RigAdapter` 挂载角色模型。`CharacterRigAdapter` 从导入资源中识别骨架、`AnimationPlayer` 和现有动画。角色朝向、选择圈、补光与降级显示由视觉子树负责。
 - [ModelMount](../scripts/visual/model_mount.gd) 通过 `model_path` 软引用 GLB。`ModelLibrary` 复用模型和材质处理。替换模型只卸下挂点自己加载的实例，手工放置的标记保留。角色、门和设施继续采用各自已有的缺失资源处理。固定陈设可使用 `load_on_ready`，依赖人物或物品配置的模型留在初始化阶段加载。
 - [InteractableBase](../scripts/interactables/interactable_base.gd) 用 `InteractionPoint` 的世界 X 坐标确定站位，限制在物体所在楼层的可走范围，并投影到 `PLAY_Z`。`BubbleAnchor` 决定交互提示位置。内门另有 `RightInteractionPoint` 和 `Visual/DoorHingePivot`，分别调整另一侧站位和门轴。将工作台、前门或到达点移到另一层时，楼层由最近地面确定。
@@ -113,7 +124,7 @@ Godot 4.7 在 macOS 上将捏合和滚动分别作为 `InputEventMagnifyGesture`
 
 ## UI 组织与输入拦截
 
-`UI/HudRoot` 中，世界投影、动作选单、建造徽标和飘字位于日夜栏、角色切换和右上角控件下方，`ModalsRoot` 管理弹窗。日间 [day_hud.tscn](../scenes/ui/day_hud.tscn) 与夜间 [night_hud.tscn](../scenes/ui/night_hud.tscn) 共用 `time_strip.tscn`，各自保留操作按钮。独立打开弹窗场景便于编辑默认隐藏的内容。
+`UI/HudRoot` 中，世界投影、动作选单、建造徽标、人物对白和系统通知位于日夜栏、角色切换和右上角控件下方，`ModalsRoot` 管理弹窗。日间 [day_hud.tscn](../scenes/ui/day_hud.tscn) 与夜间 [night_hud.tscn](../scenes/ui/night_hud.tscn) 共用 `time_strip.tscn`，各自保留操作按钮。独立打开弹窗场景便于编辑默认隐藏的内容。
 
 - [chalk_theme.tres](../scenes/ui/chalk_theme.tres) 保存按钮样式和随项目发布的中文字体。运行时 `ChalkIcons` 处理字体回退与图标绘制。由场景主题加载字体，可避免首次导入前读取不存在的字体缓存。[ModalShell](../scripts/ui/components/modal_shell.gd) 结合视口、边距和尺寸上下限调整布局，长列表使用容器和滚动区域。
 - [ModalPanel](../scripts/ui/components/modal_panel.gd) 让普通弹窗只申请和释放一次暂停。可在检查器的 `Transient Lists` 指定弹窗关闭时应清空的列表，手工放置的子节点会保留。音频设置沿用 `pause_world = false`。过夜与结局使用流程暂停标记。增加弹窗时在 `ModalsRoot` 中实例化，同时检查 `ShelterHud.close_non_overnight_modals`、快捷键返回和背景输入拦截。
@@ -140,7 +151,7 @@ Godot 4.7 在 macOS 上将捏合和滚动分别作为 `InputEventMagnifyGesture`
 
 ## 运行验证
 
-在仓库根目录运行 `./tools/check_godot.sh` 可以一次完成资源导入、编辑器预览、冒烟测试、镜头输入测试和含 100 轮换区的生命周期测试。脚本同时检查退出状态、错误日志和汇总，防止脚本异常被成功退出码掩盖。可用环境变量 `GODOT` 指定可执行文件。
+在仓库根目录运行 `./tools/check_godot.sh` 可以一次完成资源导入、编辑器预览、冒烟测试、镜头输入测试、含 100 轮换区的生命周期测试，以及动作、居民日常与场景联动检查。脚本同时检查退出状态、错误日志和汇总，防止脚本异常被成功退出码掩盖。可用环境变量 `GODOT` 指定可执行文件。
 
 也可逐项运行。下例是 macOS 安装路径，其他环境可将 `GODOT` 指向对应的 Godot 4.7 可执行文件。干净检出先导入资源。
 
@@ -158,6 +169,10 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot
 - [镜头输入测试](../tests/camera_input_test.gd) 通过输入系统和视口注入按键、滚轮和触控板手势，检查日夜往返、平移边界、方向锁定、跟随、弹窗拦截、缩放范围和画面实际位移。
 - [生命周期测试](../tests/scene_lifecycle_test.gd) 检查连续替换、同帧 UI 更新、物资守恒、场景销毁、信号计数、旧节点弱引用、模型降级、前门取景和可编辑标记。
 - [编辑器预览测试](../tests/editor_preview_test.gd) 在无窗口编辑器中依次实例化正式场景，切换全部地点并检查 GLB 挂点、房间、交互物与手工节点。需要看到 `Editor previews` 汇总且失败数为零，防止把超时退出当作成功。
+
+- [人物动作测试](../tests/traversal_pose_test.gd) 检查承重脚的滑动、步频、暂停与转身，并逐帧检查竖梯出口、上下台阶、翻越和落地时的关节与重心变化。
+- [居民日常测试](../tests/life_test.gd) 覆盖自主活动、交谈和安慰次数、打断、进食、手记与读档。
+- [场景联动检查](../tests/field_check.gd) 验证点击人物、跨楼层交谈、床与炉灶反馈、改道和柜子迁移。在有图形环境时执行 `"$GODOT" --fixed-fps 30 res://tests/field_check.tscn -- "$(mktemp -d)"` 可同时生成近景截图。
 
 有图形环境时用[画面检查](../tests/visual_check.gd)生成截图。输出目录须为空，建议重复检查 1280×720、1024×768、1536×720 和 960×540。脚本检查可见性、弹窗边界和日夜按钮布局，也验证诊所观察门缝前后的 NPC 可见性。画面细节还需与基线截图对照。
 

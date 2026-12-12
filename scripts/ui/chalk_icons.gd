@@ -2,8 +2,7 @@
 class_name ChalkIcons
 extends RefCounted
 
-## Pure-code chalk-white vector icon renderer, shared Simplified-Chinese-first UI font/theme,
-## and shared chalkboard / torn-paper UI styling matching This War of Mine (ref_01..ref_05).
+## Shared paper stock, ink, pictograms and Chinese UI type styles.
 
 const BUNDLED_FONT_PATH: String = "res://assets/fonts/NotoSansSC-Regular-Subset.otf"
 
@@ -28,6 +27,8 @@ const _SC_PROBE_CHARS: Array[int] = [0x5E87, 0x6742, 0x8FDC, 0x7A33, 0x64AC, 0x6
 static var _cached_bundled_font: FontFile = null
 static var _cached_ui_font: Font = null
 static var _ui_theme: Theme = preload("res://scenes/ui/chalk_theme.tres")
+static var _frame: StyleBoxTexture
+static var _styles_ready := false
 
 
 ## Returns the bundled open-source Simplified Chinese FontFile (Noto Sans SC subset, SIL OFL 1.1).
@@ -111,9 +112,34 @@ static func play_ui_click() -> void:
 
 static func get_ui_theme() -> Theme:
 	# The editor uses the bundled font. Add platform fallbacks only in game.
-	if not Engine.is_editor_hint():
+	if not Engine.is_editor_hint() and not _styles_ready:
 		_ui_theme.default_font = get_ui_font()
+		for style in [&"Headline", &"Numerals"]:
+			var font := _ui_theme.get_font(&"font", style) as FontVariation
+			font.base_font = _ui_theme.default_font
+		for style in [&"PaperButton", &"AccentButton"]:
+			var accent: bool = style == &"AccentButton"
+			_ui_theme.set_stylebox(&"normal", style, _paper_button_style(Color("efa562") if accent else Color("e1dece")))
+			_ui_theme.set_stylebox(&"hover", style, _paper_button_style(Color("ffc486") if accent else Color("fffaf0")))
+			_ui_theme.set_stylebox(&"pressed", style, _paper_button_style(Color("df8746") if accent else Color("d7c4ae")))
+			_ui_theme.set_stylebox(&"disabled", style, _paper_button_style(Color("4e4c49")))
+		_ui_theme.set_stylebox(&"normal", &"UtilityButton", _paper_button_style(Color("29292b")))
+		_ui_theme.set_stylebox(&"hover", &"UtilityButton", _paper_button_style(Color("49382a")))
+		_ui_theme.set_stylebox(&"pressed", &"UtilityButton", _paper_button_style(Color("131416")))
+		_styles_ready = true
 	return _ui_theme
+
+
+static func _paper_button_style(tint: Color) -> StyleBoxTexture:
+	var box := StyleBoxTexture.new()
+	box.texture = paper_texture(Vector2(156, 42), Stock.HEADER)
+	box.modulate_color = tint
+	box.set_texture_margin_all(7.0)
+	box.set_content_margin(SIDE_LEFT, 15.0)
+	box.set_content_margin(SIDE_RIGHT, 15.0)
+	box.set_content_margin(SIDE_TOP, 6.0)
+	box.set_content_margin(SIDE_BOTTOM, 6.0)
+	return box
 
 
 # Fixed-size HUD stocks. Bake fibres, torn edges and dust once, so ticking the
@@ -203,29 +229,39 @@ static func draw_ink_strip(ci: CanvasItem, extent: Vector2, tint: Color) -> void
 	ci.draw_texture(tex, Vector2.ZERO, Color(tint.r * 1.52, tint.g * 1.52, tint.b * 1.52, tint.a))
 
 
-## Draws a distressed off-white torn-paper border around a dark slate chalkboard panel (ref_03).
+## Reuse a nine-slice torn edge. Resizing a dialog only changes draw geometry.
 static func draw_chalk_card(ci: CanvasItem, rect: Rect2, border_w: float = 6.0) -> void:
-	# Drop shadow
-	ci.draw_rect(Rect2(rect.position + Vector2(5.0, 7.0), rect.size), Color(0.0, 0.0, 0.0, 0.62), true)
-	# Weathered off-white paper border
-	ci.draw_rect(rect, ShelterConstants.COLOR_PAPER_WHITE, true)
-	# Subtle charcoal distress flecks along paper border edges
-	var smudge := Color(0.24, 0.23, 0.22, 0.32)
-	ci.draw_rect(Rect2(rect.position + Vector2(14.0, 0.0), Vector2(rect.size.x * 0.24, 2.5)), smudge, true)
-	ci.draw_rect(Rect2(Vector2(rect.end.x - rect.size.x * 0.30, rect.end.y - 3.0), Vector2(rect.size.x * 0.25, 3.0)), smudge, true)
-	ci.draw_rect(Rect2(rect.position + Vector2(0.0, rect.size.y * 0.35), Vector2(2.5, rect.size.y * 0.22)), smudge, true)
-	# Dark charcoal chalkboard interior
-	var inner: Rect2 = rect.grow(-border_w)
-	ci.draw_rect(inner, ShelterConstants.COLOR_CHALK_BG, true)
-	# Subtle diagonal chalk dust scratches across the slate
-	var dust := Color(0.95, 0.94, 0.90, 0.045)
-	for i in range(6):
-		var t: float = float(i + 1) / 7.0
-		var x0: float = lerpf(inner.position.x + 12.0, inner.end.x - 12.0, t)
-		ci.draw_line(Vector2(x0, inner.position.y + 8.0), Vector2(x0 - 46.0, inner.end.y - 8.0), dust, 1.2, true)
+	if minf(rect.size.x, rect.size.y) < 32.0:
+		return
+	if _frame == null:
+		_frame = StyleBoxTexture.new()
+		_frame.texture = paper_texture(Vector2(148, 106), Stock.BORDER, 2)
+		_frame.set_texture_margin_all(10.0)
+		_frame.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+		_frame.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE_FIT
+		_frame.draw_center = false
+		_frame.modulate_color = Color("d3cbbb")
+	ci.draw_rect(Rect2(rect.position + Vector2(4.0, 6.0), rect.size), Color(0, 0, 0, 0.53))
+	ci.draw_style_box(_frame, rect)
+	var inner := rect.grow(-minf(border_w, 7.0))
+	ci.draw_rect(inner, Color("131416"))
+	ci.draw_texture_rect(_PAPER_GRAIN, inner, true, Color(0.34, 0.32, 0.28, 0.17))
+	var top := Vector2(inner.size.x, 0.0)
+	var side := Vector2(0.0, inner.size.y)
+	var highlight := Color(0.84, 0.78, 0.68, 0.052)
+	var fade := Color(0.0, 0.0, 0.0, 0.22)
+	ci.draw_polygon(PackedVector2Array([inner.position, inner.position + top, inner.end, inner.position + side]),
+		PackedColorArray([highlight, Color.TRANSPARENT, fade, Color(0, 0, 0, 0.11)]))
+	# Printed registration marks and a short binding stitch along the spine.
+	var x := inner.position.x + 4.0
+	var y := inner.position.y + 12.0
+	ci.draw_line(Vector2(x, y), Vector2(x, y + 25.0), Color("c47a43"), 2.6)
+	for i in range(3):
+		var start := Vector2(inner.end.x - 26.0 + i * 5.0, inner.end.y - 6.0)
+		ci.draw_line(start, start + Vector2(2.0, -4.0), Color(0.94, 0.87, 0.72, 0.42), 1.2, true)
 
 
-## Draws the signature 4-corner chalk bracket frame around a recipe/inventory tile (ref_03).
+## Crop marks around a tile or its pictogram.
 static func draw_corner_brackets(ci: CanvasItem, rect: Rect2, color: Color, arm: float = 9.0, width: float = 1.8) -> void:
 	var p0: Vector2 = rect.position
 	var p1: Vector2 = rect.end
@@ -243,7 +279,7 @@ static func draw_corner_brackets(ci: CanvasItem, rect: Rect2, color: Color, arm:
 	ci.draw_line(p1, p1 + Vector2(0.0, -arm), color, width, true)
 
 
-## Builds a ref_03 style weathered off-white paper button ("EXIT" / "MAKE" style).
+## Share the same paper stock on authored and runtime buttons.
 static func make_paper_button(text: String, accent_text: bool = false, min_size := Vector2(124.0, 38.0)) -> Button:
 	return _button(text, &"AccentButton" if accent_text else &"PaperButton", min_size)
 
@@ -376,18 +412,39 @@ static func draw_icon(ci: CanvasItem, icon_id: StringName, c: Vector2, r: float,
 			ci.draw_colored_polygon(blade, col)
 
 		&"bed":
-			# Classic TWoM bed icon (ref_03 top-left furniture icon!)
-			ci.draw_rect(Rect2(c + Vector2(-9.5, -5.5) * s, Vector2(2.2, 12.5) * s), col, true) # headboard
-			ci.draw_rect(Rect2(c + Vector2(7.3, -1.0) * s, Vector2(2.2, 8.0) * s), col, true) # footboard
-			ci.draw_rect(Rect2(c + Vector2(-9.5, 1.2) * s, Vector2(19.0, 3.2) * s), col, true) # mattress deck
-			ci.draw_rect(Rect2(c + Vector2(-6.6, -2.4) * s, Vector2(4.8, 2.8) * s), col, true) # pillow
+			# An oblique view of a patched blanket and a pillow, with the
+			# front corners of the frame visible below the mattress.
+			var board := PackedVector2Array([
+				c + Vector2(-10.0, -4.5) * s, c + Vector2(-4.0, -7.6) * s,
+				c + Vector2(-4.0, -2.0) * s, c + Vector2(-10.0, 1.2) * s])
+			ci.draw_colored_polygon(board, col)
+			for x in [-9.0, 4.0, 10.0]:
+				var y := 4.0 if x < 0.0 else (8.0 if x == 4.0 else 5.0)
+				ci.draw_line(c + Vector2(x, y - 4.5) * s, c + Vector2(x, y) * s, col, 1.8 * s, true)
+			var duvet := PackedVector2Array([
+				c + Vector2(-9.5, -1.0) * s, c + Vector2(-3.0, -4.8) * s,
+				c + Vector2(10.0, -1.2) * s, c + Vector2(10.0, 2.1) * s,
+				c + Vector2(4.0, 5.0) * s, c + Vector2(-9.5, 1.4) * s])
+			ci.draw_colored_polygon(duvet, col)
+			ci.draw_line(c + Vector2(-9.0, -1.2) * s, c + Vector2(-3.2, -4.4) * s, dark, 0.8 * s, true)
+			ci.draw_line(c + Vector2(-5.2, 0.3) * s, c + Vector2(0.3, -3.0) * s, dark, 1.15 * s, true)
+			ci.draw_line(c + Vector2(4.0, 2.0) * s, c + Vector2(10.0, -0.8) * s, dark, 0.75 * s, true)
+			if r >= 16.0:
+				for i in 3:
+					var pos := c + Vector2(-1.8 + 2.5 * i, 0.4 + 0.65 * i) * s
+					ci.draw_line(pos, pos + Vector2(4.0, -2.7) * s, Color(dark, 0.55), 0.45 * s, true)
 
 		&"stove":
-			# Crude stove with stovepipe & warm firebox arch (ref_03 stove motif!)
-			ci.draw_rect(Rect2(c + Vector2(-6.5, -1.0) * s, Vector2(13.0, 8.8) * s), col, true)
-			ci.draw_rect(Rect2(c + Vector2(-5.2, -9.2) * s, Vector2(2.8, 8.5) * s), col, true) # chimney
-			ci.draw_rect(Rect2(c + Vector2(-2.6, 1.5) * s, Vector2(5.2, 4.4) * s), dark, true) # firebox
-			ci.draw_rect(Rect2(c + Vector2(0.8, -5.2) * s, Vector2(5.2, 3.8) * s), col, true) # pot
+			# Two-handled saucepan on a grate.
+			ci.draw_line(c + Vector2(-10, -3) * s, c + Vector2(10, -3) * s, col, 1.7 * s, true)
+			ci.draw_rect(Rect2(c + Vector2(-6.4, -3.0) * s, Vector2(12.8, 6.8) * s), col)
+			ci.draw_line(c + Vector2(-6, -5.2) * s, c + Vector2(6, -5.2) * s, col, 1.2 * s, true)
+			ci.draw_arc(c + Vector2(0, -5.4) * s, 1.9 * s, PI, TAU, 10, col, 1.3 * s, true)
+			ci.draw_line(c + Vector2(-8, 5.5) * s, c + Vector2(8, 5.5) * s, col, 1.5 * s, true)
+			for sign_x in [-1.0, 1.0]:
+				ci.draw_line(c + Vector2(sign_x * 6, 5.5) * s, c + Vector2(sign_x * 7, 9.2) * s, col, 1.65 * s, true)
+				ci.draw_line(c + Vector2(sign_x * 2.2, 8.8) * s, c + Vector2(sign_x * 1.5, 6.4) * s, col, 1.3 * s, true)
+			ci.draw_line(c + Vector2(-4.0, -1.4) * s, c + Vector2(-4.0, 1.8) * s, dark, 0.9 * s, true)
 
 		&"workshop":
 			# Workshop hammer + wrench crossed icon
@@ -596,11 +653,18 @@ static func draw_icon(ci: CanvasItem, icon_id: StringName, c: Vector2, r: float,
 			ci.draw_colored_polygon(arr, col)
 
 		&"heater", &"heater_lit":
-			# Cast-iron drum heater with chimney & hearth glow (ref_03 Household Items heater icon!)
+			# Weathered drum, feet, flue lip and a grate.
 			ci.draw_rect(Rect2(c + Vector2(-6.2, -3.5) * s, Vector2(12.4, 11.4) * s), col, true)
 			ci.draw_rect(Rect2(c + Vector2(-2.2, -9.8) * s, Vector2(4.4, 6.8) * s), col, true)
+			ci.draw_line(c + Vector2(-7.0, -3.7) * s, c + Vector2(7.0, -3.7) * s, col, 1.5 * s, true)
+			ci.draw_line(c + Vector2(-3.0, -9.8) * s, c + Vector2(3.0, -9.8) * s, col, 1.35 * s, true)
+			for x in [-4.8, 4.8]:
+				ci.draw_line(c + Vector2(x, 7.8) * s, c + Vector2(x, 10.0) * s, col, 1.7 * s, true)
 			var grate_col: Color = ShelterConstants.COLOR_ACCENT_ORANGE if icon_id == &"heater_lit" else dark
 			ci.draw_rect(Rect2(c + Vector2(-3.4, 0.2) * s, Vector2(6.8, 4.8) * s), grate_col, true)
+			if r >= 16.0 and icon_id != &"heater_lit":
+				for x in [-1.1, 1.1]:
+					ci.draw_line(c + Vector2(x, 0) * s, c + Vector2(x, 5.0) * s, col, 0.65 * s, true)
 			if icon_id == &"heater_lit":
 				var hflame := PackedVector2Array([
 					c + Vector2(0.0, 0.4) * s, c + Vector2(2.2, 4.5) * s, c + Vector2(-2.2, 4.5) * s,

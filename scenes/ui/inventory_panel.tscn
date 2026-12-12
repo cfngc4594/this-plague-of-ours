@@ -37,7 +37,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.02, 0.025, 0.03, 0.72)
+color = Color(0.02, 0.025, 0.03, 0.48)
 
 [node name="Center" type="CenterContainer" parent="." unique_id=646979585]
 layout_mode = 1
@@ -60,9 +60,10 @@ max_extent = Vector2(940, 570)
 
 [node name="Header" type="Label" parent="Center/ModalShell" unique_id=183505616]
 layout_mode = 2
+theme_type_variation = &"Headline"
 theme_override_font_sizes/font_size = 26
 theme_override_colors/font_color = Color(0.96, 0.95, 0.92, 1)
-text = "OUR THINGS  ·  公共仓库"
+text = "公共仓库"
 
 [node name="Split" type="HBoxContainer" parent="Center/ModalShell" unique_id=1564780665]
 layout_mode = 2
@@ -89,7 +90,7 @@ theme_override_constants/separation = 8
 layout_mode = 2
 theme_override_font_sizes/font_size = 16
 theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
-text = "庇护所全部物资储备"
+text = "物资清单"
 
 [node name="Scroll" type="ScrollContainer" parent="Center/ModalShell/Split/LeftCard/LeftColumn" unique_id=1535043428]
 layout_mode = 2
@@ -132,6 +133,7 @@ theme_override_constants/separation = 10
 [node name="DetailTitle" type="Label" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=814223202]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"Headline"
 theme_override_font_sizes/font_size = 21
 theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
 autowrap_mode = 3
@@ -169,7 +171,7 @@ layout_mode = 2
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.78, 0.77, 0.74, 1)
-text = "使用对象（点击切换幸存者）"
+text = "选择使用者"
 
 [node name="SurvivorButtonRow" type="HFlowContainer" parent="Center/ModalShell/Split/DetailsColumn/RightCard/DetailsScroll/RightColumn" unique_id=206522953]
 unique_name_in_owner = true
@@ -204,7 +206,7 @@ layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"PaperButton"
-text = "关闭  EXIT"
+text = "关闭"
 script = ExtResource("5_wmmu1")
 
 [node name="UseButton" type="Button" parent="Center/ModalShell/Split/DetailsColumn/Actions" unique_id=61705794]
@@ -214,5 +216,5 @@ layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"AccentButton"
-text = "使用  USE"
+text = "使用"
 script = ExtResource("5_wmmu1")

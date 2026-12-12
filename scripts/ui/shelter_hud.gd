@@ -3,10 +3,10 @@ extends CanvasLayer
 
 ## Top-level crisp UI CanvasLayer (layer = 10, cleanly above the CharcoalOverlay at layer = 5).
 ## Single landscape anchor-adaptive layout supporting BOTH Daytime Shelter & Night Scavenging:
-## - Top-left torn-paper DAY / NIGHT bar (OUR THINGS / END DAY in day; BACKPACK / RUN TO EXIT at night)
-## - Top-right compact Charcoal / NavDebug / Save-Load / Controls strip
+## - Top-left time ticket and day or night action ribbons
+## - Top-right utility menu with visual settings, saves and controls
 ## - World-projected interaction bubbles, contextual multi-action popup, placement slot badges & toasts
-## - Bottom-right tilted monochrome survivor cards (2 cards in day, 1 card at night — ref_02 & ref_04)
+## - Bottom-right survivor portraits and personal journals
 ## - Modal chalkboard panels: Daytime Loot, Night Dual-Column Loot/Backpack, Inventory, Crafting, Overnight Prep
 
 signal interactable_bubble_activated(interactable: InteractableBase, is_double_click: bool)
@@ -65,6 +65,9 @@ func setup(camera: Camera3D, slot_manager: BuildSlotManager) -> void:
 	_camera = camera
 	_build_slot_manager = slot_manager
 	$HudRoot.theme = ChalkIcons.get_ui_theme()
+	for panel in _modals_root.get_children():
+		if panel.has_node("Backdrop"):
+			panel.visibility_changed.connect(_sync_focus)
 	sound_wave_layer.setup(camera)
 	action_choice_popup.setup(camera)
 	action_choice_popup.action_chosen.connect(interactable_action_selected.emit)
@@ -124,6 +127,17 @@ func setup(camera: Camera3D, slot_manager: BuildSlotManager) -> void:
 		_on_interactable_registered(item)
 	for npc in GameState.get_all_npcs():
 		_on_npc_registered(npc)
+
+
+# Audio and contextual menus keep the underlying room playable and sharp.
+func _sync_focus() -> void:
+	var soften := false
+	for panel in _modals_root.get_children():
+		if panel.has_node("Backdrop") and panel.is_visible_in_tree():
+			soften = true
+			break
+	$HudRoot/ModalCopy.visible = soften
+	$HudRoot/SoftFocus.visible = soften
 
 
 func _on_menu_input(event: InputEvent) -> void:
@@ -187,8 +201,9 @@ func close_action_popup() -> bool:
 
 
 func close_non_overnight_modals() -> bool:
-	_switcher_panel.close_all_bio_popovers()
-	var closed_any := close_action_popup()
+	var closed_any := _switcher_panel.close_all_bio_popovers()
+	closed_any = controls.close_menu() or closed_any
+	closed_any = close_action_popup() or closed_any
 	for panel in _modals_root.get_children():
 		if panel is ModalPanel and panel.is_panel_open():
 			panel.close_panel()

@@ -187,6 +187,8 @@ func make_bay_material(bay: Dictionary, floor_y: float, is_floor: bool) -> Mater
 	if mat is ShaderMaterial:
 		var left := float(bay["x_min"])
 		mat.set_shader_parameter("u_bay", Vector4(left, floor_y, float(bay["x_max"]) - left, finish))
+		if is_floor and bay.get("has_window", false) and (room.begins_with("g_") or room.begins_with("u_")):
+			mat.set_shader_parameter("u_window_x", float(bay["window_x"]))
 		mat.set_shader_parameter("u_variation", float(room.hash() % 101) / 100.0)
 		mat.set_shader_parameter("u_masonry", preload("res://assets/textures/scarred_plaster.png"))
 	return mat

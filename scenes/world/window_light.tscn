@@ -12,9 +12,9 @@ shader = ExtResource("1")
 [node name="WindowLight" type="Node3D"]
 
 [node name="WindowBounce" type="OmniLight3D" parent="."]
-position = Vector3(0, 1.65, -1.29)
+position = Vector3(0, 1.59, -1.09)
 light_color = Color(0.65, 0.80, 1, 1)
-light_energy = 0.64
+light_energy = 0.96
 omni_range = 3.4
 omni_attenuation = 1.4
 

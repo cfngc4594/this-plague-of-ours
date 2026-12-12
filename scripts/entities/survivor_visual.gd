@@ -14,6 +14,8 @@ extends Node3D
 	&"bruno": "res://assets/models/characters/survivor_bruno.glb",
 }
 
+const Passage := preload("res://scripts/visual/traversal_geometry.gd")
+
 const WEAPON_GLB_MAP: Dictionary = {
 	&"knife": "res://assets/models/props/weapon_knife.glb",
 	&"crowbar": "res://assets/models/props/weapon_crowbar.glb",
@@ -35,6 +37,7 @@ var _leg_r: Node3D
 
 var _weapon_mount: Node3D
 var _weapon_meshes: Dictionary = {} # StringName -> Node3D
+var _selected := false
 var _selection_ring: MeshInstance3D
 var _ring_mat: StandardMaterial3D
 var _night_fill_light: OmniLight3D
@@ -79,6 +82,11 @@ func build(coat_color: Color, accent_color: Color, survivor_id: StringName = &""
 		_rig_adapter.queue_free()
 		_rig_adapter = null
 		_build_fallback_greybox(coat_color, accent_color)
+
+
+func snap_facing(facing_x: float) -> void:
+	_current_yaw = PI * 0.5 if facing_x >= 0.0 else -PI * 0.5
+	_rig_root.rotation.y = _current_yaw
 
 
 func get_rig_adapter() -> CharacterRigAdapter:
@@ -130,6 +138,7 @@ func _build_fallback_greybox(coat_color: Color, accent_color: Color) -> void:
 
 
 func set_selected(selected: bool) -> void:
+	_selected = selected
 	if _selection_ring != null:
 		_selection_ring.visible = selected
 
@@ -167,7 +176,7 @@ func _apply_night_visibility_style() -> void:
 		elif _in_combat_stance:
 			_ring_mat.albedo_color = Color(0.94, 0.42, 0.16, 0.88)
 		else:
-			_ring_mat.albedo_color = Color(0.95, 0.92, 0.84, 0.78)
+			_ring_mat.albedo_color = Color(0.95, 0.92, 0.84, 0.53)
 
 
 func set_weapon_visual(weapon_id: StringName, in_combat: bool) -> void:
@@ -233,17 +242,21 @@ func update_animation(
 	mode: StringName,
 	facing_x: float,
 	is_running: bool,
-	weariness: float = 0.0
+	weariness: float = 0.0,
+	segment: NavGraph.PathSegment = null,
+	next_edge := NavGraph.EdgeType.WALK
 ) -> void:
 	if _rig_root == null:
 		return
 
-	# Target orientation: +X facing => yaw +PI/2, -X facing => yaw -PI/2, ladder/back work => face -Z (PI)
+	# Target orientation: +X facing => yaw +PI/2, -X facing => yaw -PI/2, the ladder is viewed in profile
 	var target_yaw: float = PI * 0.5 if facing_x >= 0.0 else -PI * 0.5
-	if mode == &"ladder" or mode == &"work_back":
+	if mode == &"ladder":
+		target_yaw = Passage.LADDER_YAW
+	elif mode == &"work_back":
 		target_yaw = PI
 
-	_current_yaw = lerp_angle(_current_yaw, target_yaw, clampf(delta * 14.0, 0.0, 1.0))
+	_current_yaw = CharacterRigAdapter.turn(_current_yaw, target_yaw, delta)
 	_rig_root.rotation.y = _current_yaw
 
 	var t_lerp: float = clampf(delta * 12.0, 0.0, 1.0)
@@ -254,7 +267,16 @@ func update_animation(
 	_rig_root.position.z = lerpf(_rig_root.position.z, target_z, t_lerp)
 
 	if _use_skeletal_rig and _rig_adapter != null:
+		var offset := _rig_adapter.update_traversal(delta, mode, global_position, segment,
+			weariness, angle_difference(_current_yaw, target_yaw), next_edge)
 		_update_skeletal_animation(delta, mode, is_running, weariness, t_lerp)
+		var traversing := mode in [&"stair", &"ladder", &"mantle", &"jump", &"drop"]
+		if traversing:
+			_rig_root.position = offset
+		else:
+			_rig_root.position.x = 0.0
+		# A horizontal selection ring has no floor to sit on during a crossing.
+		_selection_ring.visible = _selected and not traversing and mode not in [&"sleep", &"work", &"work_back"]
 	else:
 		_update_fallback_animation(delta, mode, is_running, t_lerp)
 
@@ -269,9 +291,6 @@ func _update_skeletal_animation(
 	var w: float = clampf(weariness, 0.0, 1.0)
 	var cadence: float = lerpf(1.0, 0.66, w)
 
-	# Subtle weary forward slouch when exhausted/wounded (reset during sleep/downed)
-	var target_slouch: float = w * 0.11 if (mode != &"sleep" and mode != &"downed" and mode != &"hide") else 0.0
-	_rig_adapter.rotation.x = lerpf(_rig_adapter.rotation.x, target_slouch, t_lerp)
 	_rig_root.rotation.z = lerpf(_rig_root.rotation.z, 0.0, t_lerp)
 	_rig_root.position.y = lerpf(_rig_root.position.y, 0.0, t_lerp)
 
@@ -287,14 +306,18 @@ func _update_skeletal_animation(
 		&"combat":
 			_rig_adapter.play_state(&"Idle", 1.25, 0.12)
 		&"walk":
-			_rig_adapter.play_state(&"Walk", 1.08 * cadence, 0.14)
+			_rig_adapter.play_stride(false, 1.08 * cadence)
 		&"run":
-			_rig_adapter.play_state(&"Run", 1.12 * cadence, 0.12)
-		&"stair":
-			var st_anim: StringName = &"Run" if is_running else &"Walk"
-			_rig_adapter.play_state(st_anim, (0.95 if is_running else 0.88) * cadence, 0.14)
+			_rig_adapter.play_stride(true, 1.12 * cadence)
+		&"stair", &"jump", &"drop":
+			var base := _rig_adapter.traversal_base_clip(&"Run" if is_running else &"Walk")
+			_rig_adapter.play_state(base, cadence, 0.12)
 		&"ladder":
-			_rig_adapter.play_state(&"Climb", (1.28 if is_running else 0.92) * cadence, 0.14)
+			_rig_adapter.play_state(_rig_adapter.traversal_base_clip(), (1.28 if is_running else 0.92) * cadence, 0.14)
+		&"crouch", &"crouch_walk":
+			_rig_adapter.play_state(_rig_adapter.traversal_base_clip(&"Hide"), 0.95, 0.16)
+		&"mantle":
+			_rig_adapter.play_state(_rig_adapter.traversal_base_clip(), cadence, 0.12)
 		&"work", &"work_back":
 			_rig_adapter.play_state(&"Work", 1.05 * cadence, 0.15)
 		&"sleep":
@@ -318,7 +341,7 @@ func _update_fallback_animation(delta: float, mode: StringName, is_running: bool
 			_leg_r.rotation.x = lerpf(_leg_r.rotation.x, 0.16 if _in_combat_stance else 0.0, t_lerp)
 			_arm_l.rotation.x = lerpf(_arm_l.rotation.x, -0.62 if _in_combat_stance else 0.04, t_lerp)
 			_arm_r.rotation.x = lerpf(_arm_r.rotation.x, -0.88 if _in_combat_stance else -0.04, t_lerp)
-		&"hide", &"peek":
+		&"hide", &"peek", &"crouch", &"crouch_walk":
 			_anim_phase += delta * 1.6
 			_body_pivot.position.y = lerpf(_body_pivot.position.y, 0.68, t_lerp)
 			_body_pivot.rotation.x = lerpf(_body_pivot.rotation.x, 0.36, t_lerp)

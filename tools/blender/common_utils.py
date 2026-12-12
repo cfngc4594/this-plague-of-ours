@@ -368,6 +368,9 @@ def export_glb(rel_path: str, max_tris: int = 800, with_animations: bool = False
     if with_animations:
         export_kwargs["export_animation_mode"] = "NLA_TRACKS"
         export_kwargs["export_nla_strips"] = True
+        # Character strips start on frame 1. Preserve the keyed interval
+        # without a one-frame pause before the first footfall in Godot.
+        export_kwargs["export_anim_slide_to_zero"] = True
         export_kwargs["export_bake_animation"] = True
         export_kwargs["export_optimize_animation_size"] = True
 

@@ -6,7 +6,7 @@ const TILE := preload("res://scenes/ui/components/recipe_tile.tscn")
 const INGREDIENT := preload("res://scenes/ui/components/ingredient_badge.tscn")
 const ItemIcon = preload("res://scripts/ui/components/item_icon.gd")
 
-## Chalkboard crafting & cooking modal modeled on ref_03_workshop_ui.jpg.
+## Crafting and cooking share a two-page work order.
 ## - Fully responsive container flow (zero overflow/clipping across 1280x720 and HiDPI)
 ## - Supports `- / 数量 / +` batch quantity selection for non-facility recipes
 ##   (tools, fuel, cooking), automatically clamped by current stock limits;
@@ -57,11 +57,11 @@ func open_for_station(station_type: StringName, station_id: StringName, has_free
 	_open_modal()
 
 	if _station_type == &"stove":
-		_header_lbl.text = "CRUDE STOVE  ·  简易炉灶"
-		_prompt_lbl.text = "今天烹制点什么？"
+		_header_lbl.text = "简易炉灶"
+		_prompt_lbl.text = "选择烹饪项目"
 	else:
-		_header_lbl.text = "SIMPLE WORKSHOP  ·  简易工作台"
-		_prompt_lbl.text = "我该做些什么？"
+		_header_lbl.text = "简易工作台"
+		_prompt_lbl.text = "选择制作项目"
 
 	var sel: Node = GameState.get_selected_survivor()
 	if sel is SurvivorAgent:
@@ -198,7 +198,7 @@ func _refresh_detail() -> void:
 		quantity.text = "%d/%d" % [have, need]
 		if have < need:
 			can_afford = false
-			quantity.add_theme_color_override("font_color", ShelterConstants.COLOR_DANGER_RED)
+			quantity.add_theme_color_override("font_color", Color("ff8372"))
 
 	if not can_afford or _max_craftable <= 0:
 		_make_btn.disabled = true
@@ -210,11 +210,11 @@ func _refresh_detail() -> void:
 		_make_btn.disabled = false
 		var q_tag: String = " x%d" % _selected_quantity if (not is_facility and _selected_quantity > 1) else ""
 		if _station_type == &"stove":
-			_make_btn.text = "烹饪%s  COOK" % q_tag
+			_make_btn.text = "烹饪%s" % q_tag
 		elif is_facility:
-			_make_btn.text = "摆放建造  BUILD"
+			_make_btn.text = "摆放建造"
 		else:
-			_make_btn.text = "制作%s  MAKE" % q_tag
+			_make_btn.text = "制作%s" % q_tag
 
 
 func _on_make_pressed() -> void:

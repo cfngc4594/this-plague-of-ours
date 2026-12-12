@@ -2,6 +2,7 @@
 extends CutawaySection
 
 ## Room bays, slab cutouts, windows, lamps and location-dependent furniture.
+const Passage := preload("res://scripts/visual/traversal_geometry.gd")
 const ROOM_LAMP := preload("res://scenes/world/room_lamp.tscn")
 const WINDOW_LIGHT := preload("res://scenes/world/window_light.tscn")
 
@@ -15,8 +16,8 @@ func build(loc: Dictionary) -> void:
 	if night:
 		_build_night_interior_decor(self, loc, floors)
 	else:
-		_hang_cable(self, Vector3(-2.84, 2.87, 1.64), Vector3(2.85, 2.78, 1.63), 0.39)
-		_hang_cable(self, Vector3(3.03, 2.77, 1.23), Vector3(8.5, 2.96, 1.23), 0.25)
+		_hang_cable(self, Vector3(-2.84, 2.87, -0.55), Vector3(2.85, 2.78, -0.55), 0.39)
+		_hang_cable(self, Vector3(3.03, 2.77, -0.47), Vector3(8.5, 2.96, -0.47), 0.25)
 		_hang_cable(self, Vector3(0.94, 6.18, 1.76), Vector3(8.6, 6.11, 1.76), 0.46)
 
 
@@ -43,12 +44,10 @@ func _build_room_bay(parent: Node3D, bay: Dictionary, floor_levels: Array = Shel
 	var ceil_mat: Material = materials.make_room_wall_material(bay["wall_color"].darkened(0.28))
 
 	# 1. Floor deck (chunked per bay, with real stairwell or ladder hatch cutouts)
-	if bay.has("stair_cutout"):
-		var cut: Vector2 = bay["stair_cutout"]
-		_build_floor_with_cutout(visual, x_min, x_max, floor_y, slab_t, cut.x, cut.y, -1.55, -0.22, floor_mat)
-	elif bay.has("ladder_cutout"):
-		var cut: Vector2 = bay["ladder_cutout"]
-		_build_floor_with_cutout(visual, x_min, x_max, floor_y, slab_t, cut.x, cut.y, -1.02, -0.18, floor_mat)
+	if bay.has("stair_cutout") or bay.has("ladder_cutout"):
+		var cut: Vector2 = bay.get("stair_cutout", bay.get("ladder_cutout"))
+		# The camera looks through the open side. Keep the cross-room walk behind it.
+		_build_floor_with_cutout(visual, x_min, x_max, floor_y, slab_t, cut.x, cut.y, Passage.LANDING_EDGE, floor_mat)
 	else:
 		_add_box(
 			visual,
@@ -58,12 +57,13 @@ func _build_room_bay(parent: Node3D, bay: Dictionary, floor_levels: Array = Shel
 			floor_mat
 		)
 
-	# Split planks and scattered fragments live in front of the path.
-	var fragments := ModelLibrary.instantiate_model(ShelterBuilder.GLB_FRAGMENT, false, {}, false)
-	if fragments:
-		fragments.position = Vector3(x_center, floor_y, 0.0)
-		fragments.scale.x = width / 5.6 * (1.0 if String(bay["id"]).hash() % 2 == 0 else -1.0)
-		visual.add_child(fragments)
+	# Keep broken planks off the openings. They are solid foreground meshes.
+	if not bay.has("stair_cutout") and not bay.has("ladder_cutout"):
+		var fragments := ModelLibrary.instantiate_model(ShelterBuilder.GLB_FRAGMENT, false, {}, false)
+		if fragments:
+			fragments.position = Vector3(x_center, floor_y, 0.0)
+			fragments.scale.x = width / 5.6 * (1.0 if String(bay["id"]).hash() % 2 == 0 else -1.0)
+			visual.add_child(fragments)
 
 	# 2. Ceiling underside panel (only top floor needs its own ceiling slab)
 	if floor_idx == floor_levels.size() - 1:
@@ -235,12 +235,10 @@ func _build_floor_with_cutout(
 	cut_x0: float,
 	cut_x1: float,
 	cut_z0: float,
-	cut_z1: float,
 	mat: Material
 ) -> void:
 	var y_mid: float = floor_y - slab_t * 0.5
 	var z_back: float = ShelterConstants.ROOM_Z_BACK
-	var z_front: float = ShelterConstants.ROOM_Z_FRONT
 
 	if cut_x0 > x_min + 0.02:
 		_add_box(visual, "Floor_Left", Vector3(cut_x0 - x_min, slab_t, ShelterConstants.ROOM_DEPTH), Vector3((x_min + cut_x0) * 0.5, y_mid, 0.0), mat)
@@ -248,8 +246,6 @@ func _build_floor_with_cutout(
 		_add_box(visual, "Floor_Right", Vector3(x_max - cut_x1, slab_t, ShelterConstants.ROOM_DEPTH), Vector3((cut_x1 + x_max) * 0.5, y_mid, 0.0), mat)
 	if cut_z0 > z_back + 0.02:
 		_add_box(visual, "Floor_BackStrip", Vector3(cut_x1 - cut_x0, slab_t, cut_z0 - z_back), Vector3((cut_x0 + cut_x1) * 0.5, y_mid, (z_back + cut_z0) * 0.5), mat)
-	if z_front > cut_z1 + 0.02:
-		_add_box(visual, "Floor_FrontStrip", Vector3(cut_x1 - cut_x0, slab_t, z_front - cut_z1), Vector3((cut_x0 + cut_x1) * 0.5, y_mid, (cut_z1 + z_front) * 0.5), mat)
 
 
 ## Automatically populates Night Scavenging room bays with non-blocking lived-in wartime decor

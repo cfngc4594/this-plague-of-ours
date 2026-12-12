@@ -31,7 +31,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.02, 0.024, 0.03, 0.76)
+color = Color(0.02, 0.024, 0.03, 0.48)
 
 [node name="Center" type="CenterContainer" parent="." unique_id=1809776824]
 layout_mode = 1
@@ -70,9 +70,10 @@ theme_override_constants/separation = 10
 [node name="Title" type="Label" parent="Center/ModalShell/Card/Content" unique_id=1264055687]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"Headline"
 theme_override_font_sizes/font_size = 21
 theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
-text = "SHORTWAVE RADIO  ·  战时短波广播"
+text = "战时短波广播"
 
 [node name="Dial" type="Control" parent="Center/ModalShell/Card/Content" unique_id=1968980741]
 custom_minimum_size = Vector2(0, 40)
@@ -102,5 +103,5 @@ layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"PaperButton"
-text = "关闭收音机  CLOSE"
+text = "关闭收音机"
 script = ExtResource("5_xuhdl")

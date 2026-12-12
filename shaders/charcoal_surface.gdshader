@@ -20,6 +20,7 @@ uniform float u_emission_energy = 0.0;
 // 4 = boards, 5 = tile floor. xyz = left edge, floor level, bay width.
 uniform vec4 u_bay = vec4(0.0);
 uniform sampler2D u_masonry : source_color, filter_linear_mipmap, repeat_disable;
+uniform float u_window_x = 1000.0;
 uniform float u_variation = 0.0;
 uniform bool u_wet_road = false;
 
@@ -94,11 +95,26 @@ void fragment() {
 			if (n.y < -0.5) { ao *= 0.56; }
 		}
 	}
+	// Anchor the exposure on each small cluster. A lighter pass lifts wisps
+	// from the dark hatch without sliding the masonry or wood grain.
+	vec2 block = floor(plane * vec2(2.4, 3.8));
+	float tick = floor(TIME * 6.0 + random_cell(block));
+	float pressure = random_cell(block + vec2(mod(tick, 5.0), 2.1)) - 0.5;
 	float depth = clamp(0.4 - n.y * 0.34 + (1.0 - ao), 0.0, 1.0);
 	float ink = mix(light_hatch, mid_hatch, smoothstep(0.2, 0.65, depth));
 	ink = mix(ink, dark_hatch, smoothstep(0.61, 1.0, depth));
-	color *= grain * ao * mix(1.0, ink, 0.48 * u_charcoal_strength);
+	color *= grain * ao * mix(1.0, ink, (0.55 + pressure * 0.13 * depth) * u_charcoal_strength);
 	vec3 puddles = vec3(0.0);
+	// Project the window's panes and uprights on the floor, broken up by
+	// gaps in the floorboards. Only daylight rooms have a window coordinate.
+	if (kind > 3.5 && u_window_x < 100.0 && n.y > 0.7) {
+		float z = p.z + 1.65;
+		float dx = (p.x - u_window_x + z * 0.42) / (1.0 + 0.085 * z);
+		float beam = (1.0 - smoothstep(0.69, 0.86, abs(dx))) * smoothstep(0.2, 0.55, z)
+			* (1.0 - smoothstep(2.77, 3.15, z));
+		float panes = smoothstep(0.0, 0.076, abs(abs(dx) - 0.24)) * smoothstep(0.0, 0.11, abs(z - 1.54));
+		puddles += (color + vec3(0.15, 0.17, 0.21)) * beam * (0.17 + panes * 0.61) * grain;
+	}
 	if (u_wet_road && n.y > 0.9) {
 		// Wet cobbles with interrupted streaks of reflected lamplight.
 		vec2 stone = p.xz / vec2(0.52, 0.35);

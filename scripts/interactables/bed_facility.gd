@@ -5,6 +5,7 @@ extends InteractableBase
 ## - Survivors can rest/sleep here during daytime to steadily recover Fatigue (and mild Mood/Health).
 ## - Counts toward available shelter beds during Overnight Assignment.
 
+var _quilt: MeshInstance3D
 var slot_id: StringName = &""
 
 
@@ -37,6 +38,21 @@ func build_bed(p_slot_id: StringName, p_floor: int, pos: Vector3, mats: Procedur
 		_add_box("Pillow", Vector3(0.32, 0.12, 0.54), Vector3(-0.50, 0.57, 0.0), mattress_mat)
 		_add_box("Blanket", Vector3(0.96, 0.08, 0.74), Vector3(0.18, 0.55, 0.0), blanket_mat)
 
+	_quilt = MeshInstance3D.new()
+	_quilt.name = "RestQuilt"
+	var cloth := PlaneMesh.new()
+	cloth.size = Vector2(0.86, 0.818)
+	cloth.center_offset = Vector3(0.285, 0.615, 0)
+	cloth.subdivide_width = 35
+	cloth.subdivide_depth = 20
+	var wool := ShaderMaterial.new()
+	wool.shader = preload("res://shaders/rest_quilt.gdshader")
+	wool.set_shader_parameter("yarn", preload("res://assets/textures/paper_grain.png"))
+	_quilt.mesh = cloth
+	_quilt.material_override = wool
+	_quilt.extra_cull_margin = 0.55
+	_quilt.visible = false
+	_visual_root.add_child(_quilt)
 	register_to_state()
 
 
@@ -49,6 +65,18 @@ func _add_box(node_name: String, size: Vector3, pos: Vector3, mat: Material) -> 
 	mi.material_override = mat
 	mi.position = pos
 	_visual_root.add_child(mi)
+
+
+func begin_work(survivor_id: StringName) -> bool:
+	if not super.begin_work(survivor_id):
+		return false
+	_quilt.visible = true
+	return true
+
+
+func cancel_work(survivor_id: StringName) -> void:
+	super.cancel_work(survivor_id)
+	_quilt.visible = is_working()
 
 
 func is_sleep_interaction() -> bool:
@@ -93,6 +121,7 @@ func update_work(_delta: float, survivor_id: StringName, _speed_mult: float = 1.
 
 
 func complete_work(_survivor_id: StringName) -> void:
+	_quilt.visible = false
 	work_progress = 0.0
 	GameState.emit_toast(global_position + Vector3(0.0, 1.55, 0.0), "休息充分，疲惫已消散。", true)
 	GameState.interactable_state_changed.emit(interactable_id)

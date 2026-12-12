@@ -9,6 +9,7 @@ extends InteractableBase
 
 signal cleared_with_loot(container_id: StringName, label: String, floor_idx: int, world_pos: Vector3)
 
+var _dust: CPUParticles3D
 var _debris_group: Node3D
 var _used_shovel: bool = false
 var _shovel_holder_id: StringName = &""
@@ -47,6 +48,30 @@ func build_rubble(p_id: StringName, p_label: String, p_floor: int, pos: Vector3,
 			mi.rotation = b["rot"]
 			_debris_group.add_child(mi)
 
+	_dust = CPUParticles3D.new()
+	_dust.name = "MortarDust"
+	_dust.amount = 16
+	_dust.lifetime = 0.54
+	_dust.explosiveness = 0.65
+	_dust.direction = Vector3.UP
+	_dust.spread = 74
+	_dust.initial_velocity_min = 0.54
+	_dust.initial_velocity_max = 1.35
+	_dust.gravity = Vector3(0.0, -3.65, 0.0)
+	_dust.scale_amount_min = 0.35
+	_dust.scale_amount_max = 1.64
+	var flake := QuadMesh.new()
+	flake.size = Vector2(0.036, 0.041)
+	var grit := StandardMaterial3D.new()
+	grit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	grit.albedo_color = Color(0.64, 0.60, 0.55, 0.68)
+	grit.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	grit.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	flake.material = grit
+	_dust.mesh = flake
+	_dust.emitting = false
+	_dust.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_visual_root.add_child(_dust)
 	register_to_state()
 
 
@@ -133,8 +158,10 @@ func get_action_tooltip() -> String:
 func _on_work_progress_visual(progress: float) -> void:
 	if _debris_group == null:
 		return
-	var scale_y: float = lerpf(1.0, 0.58, progress)
-	_debris_group.scale = Vector3(1.0, scale_y, 1.0)
+	var scale_y := lerpf(1.0, 0.24, progress)
+	_debris_group.scale = Vector3(1.0 - progress * 0.22, scale_y, 1.0 - progress * 0.15)
+	_dust.position = Vector3(-0.16, 0.62 * scale_y, 0.53)
+	_dust.emitting = progress > 0.0 and progress < 1.0
 
 
 func complete_work(_survivor_id: StringName) -> void:

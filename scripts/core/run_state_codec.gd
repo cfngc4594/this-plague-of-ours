@@ -210,6 +210,11 @@ static func _restore_locations(run: RunState, data: Dictionary) -> void:
 							"z": float(dd.get("z", -0.38)),
 						}
 
+			# Older visits predate the loading bay. Never replenish an emptied locker.
+			if String(loc_id) == "abandoned_house" and not "ah_dock_locker" in clean_searched and not clean_loot_map.has("ah_dock_locker"):
+				for prop in ScavengeLocationDatabase.get_location(&"abandoned_house").props:
+					if prop.id == "ah_dock_locker":
+						clean_loot_map[prop.id] = ItemDatabase.clean_counts(prop.loot)
 			run.visited_locations[String(loc_id)] = {
 				"visited": bool(ld.get("visited", true)),
 				"cleared_rubble_ids": clean_cleared,

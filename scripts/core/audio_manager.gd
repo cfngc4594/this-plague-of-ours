@@ -256,7 +256,8 @@ func is_web_audio_unlocked() -> bool:
 
 
 func _can_output_audio() -> bool:
-	return _web_unlocked and AudioServer.get_driver_name() != "Dummy"
+	# Movie Maker pulls the offline mix through Dummy, even with no hardware.
+	return _web_unlocked and (OS.has_feature("movie") or AudioServer.get_driver_name() != "Dummy")
 
 
 func _input(event: InputEvent) -> void:

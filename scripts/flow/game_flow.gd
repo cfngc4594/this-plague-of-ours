@@ -10,6 +10,11 @@ var _environment: AreaEnvironment
 var _camera: ShelterCamera
 var _hud: ShelterHud
 var _transitioning := false
+var life := preload("res://scripts/life/shelter_life.gd").new()
+const ActorOverlay := preload("res://scripts/ui/actor_overlay.gd")
+var voices: ActorOverlay
+var _at_dusk: Array[StringName] = []
+var _helper: StringName
 
 
 func start(
@@ -31,6 +36,13 @@ func start(
 	_hud.save_path = active_save_path
 	_hud.setup(_camera, null)
 	commands.setup(_world, _camera, _hud)
+	voices = _hud.get_node("HudRoot/WorldToastLayer/Voices")
+	voices.setup(_camera)
+	commands.actors = voices
+	life.speak.connect(_on_resident_line)
+	life.chat_ended.connect(voices.end_turn)
+	voices.talk_requested.connect(_invite)
+	GameState.away_helper_changed.connect(_helper_changed)
 	_hud.overnight_confirmed.connect(confirm_overnight)
 	_hud.night_scavenge_started.connect(enter_night_scavenge)
 	_hud.morning_continued.connect(_on_morning_continued)
@@ -45,14 +57,35 @@ func start(
 	if GameState.is_overnight_active:
 		return
 
-	var selected: Node = GameState.get_selected_survivor()
-	if selected is Node3D:
-		var welcome: String = (
-			"已读取存档：第 %d 天。" % GameState.run_state.day
-			if loaded != null
-			else "第 1 天。搜集物资、在工作台建造床、炉灶与撬锁工具，入夜后外出拾荒。"
-		)
-		GameState.emit_toast((selected as Node3D).global_position + Vector3(0.0, 2.0, 0.0), welcome, loaded != null)
+	if loaded:
+		voices.announce("第 %d 天" % loaded.day, "继续上次的记录")
+	else:
+		_first_day()
+
+
+func _first_day() -> void:
+	var selected := GameState.get_selected_survivor() as SurvivorAgent
+	if selected:
+		voices.speak(selected, "先找些木头吧。天黑前，得想办法搭张床。", &"thought")
+
+
+func _invite(actor: SurvivorAgent, other: SurvivorAgent) -> void:
+	if not life.invite_talk(actor, other):
+		voices.speak(actor, "现在不方便，过会儿再聊吧。", &"thought")
+
+
+func _on_resident_line(actor: Node3D, text: String, kind: StringName) -> void:
+	voices.speak(actor, text, kind, life.TURN_SECONDS if kind == &"speech" else 0.0)
+
+
+func _helper_changed(info: Dictionary) -> void:
+	if not info.is_empty():
+		_helper = StringName(info.get("survivor_id", ""))
+	elif _helper != &"":
+		var actor := GameState.get_survivor(_helper) as SurvivorAgent
+		if actor and not GameState.is_overnight_active:
+			voices.speak(actor, "我回来了！邻居们托我带了点东西。")
+		_helper = &""
 
 
 func _process(delta: float) -> void:
@@ -60,9 +93,12 @@ func _process(delta: float) -> void:
 		GameState.advance_night_clock(delta)
 	else:
 		GameState.advance_daytime_clock(delta)
+		if _world and _world.area:
+			life.tick(delta, _world.area)
 
 
 func _exit_tree() -> void:
+	life.reset()
 	if _world != null:
 		GameState.reset_scene_registries()
 
@@ -74,6 +110,8 @@ func _interrupt_survivors() -> void:
 
 
 func _leave_area() -> void:
+	life.reset()
+	voices.clear()
 	_interrupt_survivors()
 	_hud.close_non_overnight_modals()
 	_hud.overnight_panel.close_panel()
@@ -91,6 +129,7 @@ func _enter_shelter(show_report: bool = false) -> void:
 	GameState.game_mode_changed.emit(GameState.GameMode.DAY_SHELTER, &"")
 	_hud.sync_after_world_rebuild(_world.build_slots)
 	var rs := GameState.run_state
+	_helper = StringName(rs.away_helper.get("survivor_id", ""))
 	if show_report or not rs.has_any_alive_survivor() or rs.is_victory_reached():
 		GameState.is_overnight_active = true
 		_hud.overnight_panel.show_morning_report(rs.day, rs.last_morning_report)
@@ -113,6 +152,7 @@ func enter_night_scavenge(
 	if _transitioning or GameState.is_night_scavenge_active():
 		return false
 	_transitioning = true
+	_at_dusk = GameState.run_state.get_alive_survivor_ids()
 	GameState.sync_survivor_positions_to_run_state()
 	_leave_area()
 	GameState.begin_night_scavenge_session(scavenger_id, location_id, assignments, packed_backpack)
@@ -122,11 +162,9 @@ func enter_night_scavenge(
 	_hud.sync_after_world_rebuild(null)
 	GameState.emit_time_update()
 	GameState.backpack_changed.emit()
-	GameState.emit_toast(
-		scavenger.global_position + Vector3(0.0, 2.05, 0.0),
-		"第 %d 晚 · 抵达「%s」。天亮前（05:00 am）请带物资撤离。" % [GameState.run_state.day, loc["name"]],
-		true
-	)
+	voices.announce("第 %d 夜   ·   %s" % [GameState.run_state.day, loc["name"]], "天亮前撤离    05:00")
+	if loc.has("walkway"):
+		voices.speak(scavenger, "左边断台上好像有个柜子。我应该能跳过去。", &"thought")
 	_transitioning = false
 	return true
 
@@ -175,6 +213,7 @@ func rebuild_world_from_run_state(new_state: RunState) -> void:
 		return
 	_transitioning = true
 	_leave_area()
+	_at_dusk.clear()
 	GameState.load_run_state(new_state)
 	_enter_shelter()
 	_transitioning = false
@@ -182,13 +221,7 @@ func rebuild_world_from_run_state(new_state: RunState) -> void:
 
 func start_new_run(target_days: int = ShelterConstants.DEFAULT_CEASEFIRE_DAYS) -> void:
 	rebuild_world_from_run_state(RunState.create_new_run(target_days))
-	var s: Node = GameState.get_selected_survivor()
-	if s is Node3D:
-		GameState.emit_toast(
-			(s as Node3D).global_position + Vector3(0.0, 2.0, 0.0),
-			"已开始全新第 1 天档案（停火目标：%d 天）。" % target_days,
-			true
-		)
+	_first_day()
 
 
 func reload_from_save(save_path: String) -> bool:
@@ -196,13 +229,14 @@ func reload_from_save(save_path: String) -> bool:
 	if loaded == null:
 		return false
 	rebuild_world_from_run_state(loaded)
-	var s: Node = GameState.get_selected_survivor()
-	if s is Node3D:
-		GameState.emit_toast((s as Node3D).global_position + Vector3(0.0, 2.0, 0.0), "已读档恢复至第 %d 天。" % loaded.day, true)
+	voices.announce("第 %d 天" % loaded.day, "继续上次的记录")
 	return true
 
 
 func confirm_overnight(assignments: Dictionary) -> void:
+	_at_dusk = GameState.run_state.get_alive_survivor_ids()
+	life.reset()
+	voices.clear()
 	_interrupt_survivors()
 	var report: Array[String] = GameState.settle_overnight_and_advance_day(assignments, true, active_save_path, true)
 	_environment.sync_from_state()
@@ -216,9 +250,18 @@ func _on_morning_continued() -> void:
 	_environment.sync_from_state()
 	GameState.finish_morning_transition()
 	GameState.emit_temperature_update()
-	var s: Node = GameState.get_selected_survivor()
-	if s is Node3D:
-		GameState.emit_toast((s as Node3D).global_position + Vector3(0.0, 2.0, 0.0), "第 %d 天清晨。进度已自动保存。" % GameState.run_state.day, true)
+	var rs := GameState.run_state
+	var lost := false
+	for id in _at_dusk:
+		var st := rs.get_survivor_state(id)
+		if st and not st.is_alive:
+			voices.announce("失去了" + ShelterLayoutConfig.get_survivor_display_name(id), "第 %d 天   ·   我们会记住你。" % rs.day, id)
+			lost = true
+	_at_dusk.clear()
+	if rs.is_cold_wave_day() and not rs.is_cold_wave_day(rs.day - 1):
+		voices.announce("寒潮到了", "往暖炉里添些燃料，把屋子暖起来。")
+	elif not lost:
+		voices.announce("第 %d 天   ·   清晨" % rs.day, "庇护所    %d°C" % roundi(rs.get_indoor_temperature()))
 
 
 func _on_endless_mode_requested() -> void:

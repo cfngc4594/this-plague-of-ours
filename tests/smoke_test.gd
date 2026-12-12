@@ -764,8 +764,12 @@ func _run_all_tests() -> void:
 	var night_katia: SurvivorAgent = GameState.get_survivor(&"katia") as SurvivorAgent
 	night_katia.position = Vector3(-1.5, 0.0, 0.0)
 	_assert(night_katia.command_move_to(Vector3(0.5, 6.4, 0.0), true), "Katia plots 3-story route (Stairs F0->F1 + Ladder F1->F2)")
-	_step_world(9.5)
-	_assert(night_katia.state == SurvivorAgent.State.IDLE and absf(night_katia.position.y - 6.4) < 0.06, "Katia climbed to Floor 2 (Y=6.4m) cleanly in Ruined Grocery")
+	# Include the survivor's current hunger penalty and allow for starting
+	# and turning at the landings on this two-storey route.
+	var grocery_time := Vector2(3.0, 3.2).length() / ShelterConstants.STAIR_RUN_SPEED
+	grocery_time += 3.2 / ShelterConstants.LADDER_RUN_SPEED + 8.8 / ShelterConstants.RUN_SPEED
+	_step_world(grocery_time / night_katia.get_move_speed_multiplier() + 0.7)
+	_assert(night_katia.state == SurvivorAgent.State.IDLE and night_katia.position.distance_to(Vector3(0.5, 6.4, 0.0)) < 0.06, "Katia reached the destination on Floor 2 of Ruined Grocery")
 
 	# =========================================================================
 	# SECTION J: Phase 3B — 3-Tier Maps, Noise Waves, Hiding, 4-State NPC AI,

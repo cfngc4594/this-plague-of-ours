@@ -100,6 +100,7 @@ func setup(config: Dictionary, nav_graph: NavGraph, persisted_state: Dictionary 
 		faction,
 		weapon_id
 	)
+	CharacterRigAdapter.outline(_visual.get_node("RigRoot"))
 	_visual.snap_facing(facing_x)
 
 	if not starts_alive:
@@ -156,6 +157,13 @@ func get_state_label() -> String:
 			return "已击倒"
 		_:
 			return ""
+
+
+func head_position() -> Vector3:
+	var adapter := _visual.get_rig_adapter()
+	if is_instance_valid(adapter):
+		return adapter.get_visual_head()
+	return global_position + Vector3.UP * 1.8
 
 
 func get_bubble_world_pos() -> Vector3:
@@ -258,7 +266,7 @@ func _on_noise_emitted(world_pos: Vector3, radius: float, source_kind: StringNam
 		AudioManager.play_sfx(&"npc_alert", -5.0, 0.04, 0.65)
 		GameState.emit_noise(global_position, ShelterConstants.NOISE_RADIUS_NPC_VOICE, &"npc", npc_id, 0.85)
 		if is_visible_in_fog:
-			GameState.emit_toast(global_position + Vector3(0.0, 2.05, 0.0), "%s：嗯？什么声音？" % display_name, false)
+			GameState.speech_requested.emit(self, "嗯？什么声音？", &"speech")
 
 
 func _on_player_loot_activity(_world_pos: Vector3, _floor_idx: int) -> void:
@@ -271,7 +279,7 @@ func _on_player_loot_activity(_world_pos: Vector3, _floor_idx: int) -> void:
 		AudioManager.play_sfx(&"npc_alert", -2.0, 0.04, 0.65)
 		GameState.emit_noise(global_position, ShelterConstants.NOISE_RADIUS_NPC_VOICE, &"npc", npc_id, 0.95)
 		if is_visible_in_fog:
-			GameState.emit_toast(global_position + Vector3(0.0, 2.08, 0.0), "%s：别碰我的东西！" % display_name, true)
+			GameState.speech_requested.emit(self, "别碰我的东西！", &"speech")
 
 
 func receive_player_attack(dmg: float, is_backstab: bool, weapon_name: String, attacker: SurvivorAgent) -> void:
@@ -400,7 +408,8 @@ func step_simulation(delta: float) -> void:
 
 	if _visual != null:
 		var is_fast: bool = (ai_state == AiState.HOSTILE and not _path.is_empty())
-		_visual.update_animation(delta, _resolve_anim_mode(), facing_x, is_fast)
+		_visual.update_animation(delta, _resolve_anim_mode(), facing_x, is_fast,
+			_path[0] if not _path.is_empty() else null)
 
 
 func _step_patrol(delta: float) -> void:
@@ -530,11 +539,11 @@ func _step_hostile(delta: float, player: SurvivorAgent, sees_player: bool) -> vo
 		_emit_npc_footstep(delta, true)
 
 
-func _emit_alert_bark(text: String, accent: bool) -> void:
+func _emit_alert_bark(text: String, _accent: bool) -> void:
 	AudioManager.play_sfx(&"npc_alert", -2.0, 0.04, 0.65)
 	GameState.emit_noise(global_position, ShelterConstants.NOISE_RADIUS_NPC_VOICE, &"npc", npc_id, 0.95)
 	if is_visible_in_fog:
-		GameState.emit_toast(global_position + Vector3(0.0, 2.08, 0.0), text, accent)
+		GameState.speech_requested.emit(self, text.trim_prefix(display_name + "："), &"speech")
 
 
 func _emit_npc_footstep(delta: float, chasing: bool) -> void:
@@ -576,9 +585,9 @@ func _advance_path(delta: float, walk_speed: float) -> void:
 		current_edge_type = seg.edge_type
 		var speed: float = walk_speed
 		if seg.edge_type == NavGraph.EdgeType.STAIR:
-			speed = walk_speed * 0.78
+			speed = minf(ShelterConstants.STAIR_RUN_SPEED, walk_speed * ShelterConstants.STAIR_WALK_SPEED / ShelterConstants.WALK_SPEED)
 		elif seg.edge_type == NavGraph.EdgeType.LADDER:
-			speed = walk_speed * 0.68
+			speed = minf(ShelterConstants.LADDER_RUN_SPEED, walk_speed * ShelterConstants.LADDER_WALK_SPEED / ShelterConstants.WALK_SPEED)
 
 		var prev_pos: Vector3 = position
 		var to_target: Vector3 = seg.to_pos - position

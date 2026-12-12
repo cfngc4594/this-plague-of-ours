@@ -36,7 +36,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.015, 0.018, 0.025, 0.76)
+color = Color(0.015, 0.018, 0.025, 0.48)
 
 [node name="Center" type="CenterContainer" parent="." unique_id=293628379]
 layout_mode = 1
@@ -60,6 +60,7 @@ max_extent = Vector2(980, 590)
 [node name="HeaderLabel" type="Label" parent="Center/ModalShell" unique_id=967733056]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"Headline"
 theme_override_font_sizes/font_size = 24
 theme_override_colors/font_color = Color(0.96, 0.95, 0.92, 1)
 
@@ -170,7 +171,7 @@ layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"PaperButton"
-text = "离开  EXIT"
+text = "离开"
 script = ExtResource("4_hssqi")
 
 [node name="TakeAllButton" type="Button" parent="Center/ModalShell/Actions" unique_id=866580364]
@@ -180,5 +181,5 @@ layout_mode = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
 theme_type_variation = &"AccentButton"
-text = "尽力全拿  TAKE ALL"
+text = "尽力全拿"
 script = ExtResource("4_hssqi")

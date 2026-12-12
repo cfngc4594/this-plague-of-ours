@@ -34,6 +34,9 @@ var _pending_interactable: InteractableBase = null
 var _pending_action_id: StringName = &"default"
 var _active_interactable: InteractableBase = null
 var _visual: SurvivorVisual
+var _rim: ShaderMaterial
+var _selected := false
+var _hovered := false
 
 ## Phase 3B: Stealth hiding, footstep noise, and melee combat target state
 var _is_hiding: bool = false
@@ -41,6 +44,8 @@ var _entered_hiding_undetected: bool = false
 var _hiding_alcove: Node = null
 var _step_noise_timer: float = 0.0
 var _step_audio_timer: float = 0.0
+var _use_stride_contacts := false
+var _launch_time := 0.0
 var _combat_target: Node = null
 var _attack_cooldown: float = 0.0
 var _ambush_from_hiding: bool = false
@@ -79,7 +84,13 @@ func setup(config: Dictionary, nav_graph: NavGraph, spawn_override: Dictionary =
 
 	_visual = $Visual
 	_visual.build(coat_color, accent_color, survivor_id)
+	_visual.snap_facing(facing_x)
+	var rig := _visual.get_rig_adapter()
+	_use_stride_contacts = rig != null and rig.has_stride_contacts()
+	if _use_stride_contacts:
+		rig.foot_planted.connect(_on_foot_planted)
 	_visual.set_selected(false)
+	_rim = CharacterRigAdapter.outline(_visual.get_node("RigRoot"))
 
 	GameState.night_action_mode_changed.connect(_on_night_action_mode_changed)
 	GameState.equipped_weapon_changed.connect(_on_equipped_weapon_changed)
@@ -119,8 +130,30 @@ func _sync_weapon_visual() -> void:
 
 
 func set_selected(selected: bool) -> void:
+	_selected = selected
+	_set_outline()
 	if _visual != null:
 		_visual.set_selected(selected)
+
+
+func set_hovered(hovered: bool) -> void:
+	if _hovered != hovered:
+		_hovered = hovered
+		_set_outline()
+
+
+func _set_outline() -> void:
+	if _rim:
+		_rim.set_shader_parameter("focus", 0.04 if _is_hiding else (1.0 if _hovered else (0.72 if _selected else 0.0)))
+
+
+func head_position() -> Vector3:
+	if has_meta(&"life_head"):
+		return get_meta(&"life_head")
+	var rig := _visual.get_rig_adapter()
+	if is_instance_valid(rig):
+		return rig.get_visual_head()
+	return global_position + Vector3.UP * 1.8
 
 
 func set_night_visibility_boost(enabled: bool) -> void:
@@ -158,6 +191,7 @@ func is_working_task() -> bool:
 
 func on_entered_hiding_alcove(alcove: Node) -> void:
 	_is_hiding = true
+	_set_outline()
 	_hiding_alcove = alcove
 	# Check if any alive NPC currently has direct visual line-of-sight on us!
 	var spotted_entering: bool = false
@@ -178,6 +212,7 @@ func on_entered_hiding_alcove(alcove: Node) -> void:
 
 func on_exited_hiding_alcove() -> void:
 	_is_hiding = false
+	_set_outline()
 	_entered_hiding_undetected = false
 	_hiding_alcove = null
 	if _visual != null:
@@ -310,9 +345,32 @@ func _is_within_melee_reach(target_pos: Vector3, atk_range: float) -> bool:
 	return absf(global_position.x - target_pos.x) <= atk_range + 0.16
 
 
-## Commands the survivor to walk (run=false) or run (run=true) to a target floor point.
-## Interrupts any active interaction or prior route immediately.
+## Once airborne, finish the current crossing even when an order changes.
+func _committed_crossing() -> NavGraph.PathSegment:
+	if _path.is_empty() or position.distance_to(_path[0].from_pos) < 0.001:
+		return null
+	if _path[0].edge_type in [NavGraph.EdgeType.JUMP, NavGraph.EdgeType.MANTLE, NavGraph.EdgeType.DROP]:
+		return _path[0]
+	return null
+
+
+func _route_after(crossing: NavGraph.PathSegment, target: Vector3) -> Array[NavGraph.PathSegment]:
+	if crossing == null:
+		return _nav_graph.find_path(global_position, target)
+	var path := _nav_graph.find_path(crossing.to_pos, target)
+	if path.is_empty() and crossing.to_pos.distance_to(target) > 0.22:
+		# The requested target is blocked. Still land on solid ground.
+		_path = [crossing]
+		current_edge_type = crossing.edge_type
+		state = State.MOVING
+		_update_movement_status()
+	else:
+		path.push_front(crossing)
+	return path
+
+
 func command_move_to(target_pos: Vector3, run: bool = false) -> bool:
+	var crossing := _committed_crossing()
 	var was_working: bool = (state == State.INTERACTING and is_instance_valid(_active_interactable) and not _active_interactable.is_continuous_action())
 	interrupt_current_task(was_working)
 
@@ -324,7 +382,9 @@ func command_move_to(target_pos: Vector3, run: bool = false) -> bool:
 		ShelterConstants.PLAY_Z
 	)
 
-	var segments: Array[NavGraph.PathSegment] = _nav_graph.find_path(global_position, clamped)
+	if floor_idx == 0:
+		clamped = _nav_graph.walkway_point(clamped.x)
+	var segments := _route_after(crossing, clamped)
 	if segments.is_empty():
 		if global_position.distance_to(clamped) > 0.35:
 			GameState.emit_toast(global_position + Vector3(0.0, 1.95, 0.0), "无法通过，前方的门上锁了。", false)
@@ -356,17 +416,18 @@ func command_interact_with(interactable: InteractableBase, run: bool = false, ac
 		and not _active_interactable.is_continuous_action()
 		and (_active_interactable != interactable or _active_interactable.active_action_id != action_id)
 	)
+	var crossing := _committed_crossing()
 	interrupt_current_task(was_interacting_other)
 
 	var stand_pos: Vector3 = interactable.get_interaction_stand_point(global_position)
 	_pending_interactable = interactable
 	_pending_action_id = action_id
 
-	if global_position.distance_to(stand_pos) <= 0.22:
+	if crossing == null and global_position.distance_to(stand_pos) <= 0.22:
 		_begin_pending_interaction()
 		return true
 
-	var segments: Array[NavGraph.PathSegment] = _nav_graph.find_path(global_position, stand_pos)
+	var segments := _route_after(crossing, stand_pos)
 	if segments.is_empty():
 		_pending_interactable = null
 		_pending_action_id = &"default"
@@ -403,13 +464,23 @@ func step_simulation(delta: float) -> void:
 			pass
 
 	position.z = ShelterConstants.PLAY_Z
+	if _path.is_empty() or _path[0].edge_type != NavGraph.EdgeType.WALK:
+		_launch_time = 0.0
 
-	if _visual != null:
+	# Completing an exit can detach the entire area synchronously.
+	if _visual != null and _visual.is_inside_tree():
 		var weariness: float = 0.0
 		var st_anim: SurvivorSurvivalState = get_survival_state()
 		if st_anim != null:
 			weariness = clampf(maxf((st_anim.fatigue - 45.0) / 55.0, (st_anim.injury - 25.0) / 75.0), 0.0, 1.0)
-		_visual.update_animation(delta, _resolve_anim_mode(), facing_x, is_running, weariness)
+		_visual.update_animation(delta, _resolve_anim_mode(), facing_x, is_running, weariness,
+			_path[0] if not _path.is_empty() else null,
+			_path[1].edge_type if _path.size() > 1 else NavGraph.EdgeType.WALK)
+
+
+func _on_foot_planted(running: bool) -> void:
+	AudioManager.play_sfx(&"step_run" if running else &"step_walk",
+		-4.5 if running else -7.5, 0.06, 0.12, global_position)
 
 
 func _emit_footstep_noise(delta: float) -> void:
@@ -431,7 +502,12 @@ func _emit_footstep_noise(delta: float) -> void:
 			step_sfx = &"step_run" if is_running else &"step_walk"
 			step_db = -4.5 if is_running else -7.5
 
-	_step_audio_timer += delta
+	# Ground contacts drive the audible steps. The gameplay noise timer
+	# below remains independent so changing the animation cannot affect AI.
+	if _use_stride_contacts and current_edge_type == NavGraph.EdgeType.WALK:
+		_step_audio_timer = 0.0
+	else:
+		_step_audio_timer += delta
 	if _step_audio_timer >= step_interval:
 		_step_audio_timer = 0.0
 		AudioManager.play_sfx(step_sfx, step_db, 0.06, 0.12, global_position)
@@ -514,6 +590,22 @@ func _advance_along_path(delta: float) -> void:
 		var prev_pos: Vector3 = position
 		var to_target: Vector3 = seg.to_pos - position
 		var dist: float = to_target.length()
+
+		if seg.edge_type == NavGraph.EdgeType.WALK:
+			if to_target.x * facing_x < -0.01:
+				_launch_time = -0.10
+			# Start the turn before leaving the supporting foot. Integrate a
+			# short acceleration ramp even if the simulation skips a frame.
+			var t0 := _launch_time
+			_launch_time = minf(0.1, t0 + remaining_time)
+			var ramp := (pow(maxf(_launch_time, 0.0), 2) - pow(maxf(t0, 0.0), 2)) / 0.20
+			var cruising := maxf(0.0, t0 + remaining_time - 0.1)
+			var scale := clampf((ramp + cruising) / remaining_time, 0.0, 1.0)
+			if _path.size() == 1 or _path[1].edge_type != NavGraph.EdgeType.WALK:
+				scale = minf(scale, sqrt(dist / maxf(speed * 0.085, 0.001)))
+			speed *= scale
+		else:
+			_launch_time = 0.0
 
 		if absf(to_target.x) > 0.01:
 			facing_x = 1.0 if to_target.x > 0.0 else -1.0
@@ -623,6 +715,12 @@ func _check_door_passthrough(prev_pos: Vector3, next_pos: Vector3) -> void:
 func _get_segment_speed(edge_type: NavGraph.EdgeType) -> float:
 	var base_speed: float
 	match edge_type:
+		NavGraph.EdgeType.MANTLE:
+			return 1.34
+		NavGraph.EdgeType.DROP:
+			return 1.79
+		NavGraph.EdgeType.JUMP:
+			return 2.28
 		NavGraph.EdgeType.STAIR:
 			base_speed = ShelterConstants.STAIR_RUN_SPEED if is_running else ShelterConstants.STAIR_WALK_SPEED
 		NavGraph.EdgeType.LADDER:
@@ -634,23 +732,37 @@ func _get_segment_speed(edge_type: NavGraph.EdgeType) -> float:
 
 func _update_movement_status() -> void:
 	match current_edge_type:
+		NavGraph.EdgeType.MANTLE:
+			_set_status("攀上平台")
+		NavGraph.EdgeType.DROP:
+			_set_status("落地")
+		NavGraph.EdgeType.JUMP:
+			_set_status("跨越断口")
 		NavGraph.EdgeType.STAIR:
 			_set_status("上下楼梯")
 		NavGraph.EdgeType.LADDER:
 			_set_status("攀爬竖梯")
 		_:
-			_set_status("奔跑中" if is_running else "步行中")
+			_set_status("奔跑中" if is_running else ("轻步潜行" if GameState.is_night_scavenge_active() else "步行中"))
 
 
 func _resolve_anim_mode() -> StringName:
 	match state:
 		State.MOVING:
 			match current_edge_type:
+				NavGraph.EdgeType.MANTLE:
+					return &"mantle"
+				NavGraph.EdgeType.DROP:
+					return &"drop"
+				NavGraph.EdgeType.JUMP:
+					return &"jump"
 				NavGraph.EdgeType.STAIR:
 					return &"stair"
 				NavGraph.EdgeType.LADDER:
 					return &"ladder"
 				_:
+					if not is_running and GameState.is_night_scavenge_active():
+						return &"crouch_walk"
 					return &"run" if is_running else &"walk"
 		State.INTERACTING:
 			if is_instance_valid(_active_interactable):
@@ -667,7 +779,7 @@ func _resolve_anim_mode() -> StringName:
 						return &"run" if is_running else &"walk"
 			return &"combat"
 		_:
-			return &"idle"
+			return &"crouch" if GameState.is_night_scavenge_active() and not GameState.is_combat_mode() else &"idle"
 
 
 func _set_status(new_status: String) -> void:

@@ -94,11 +94,32 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.91, 0.5, 0.15, 1)
 
+[sub_resource type="FontVariation" id="Headline"]
+base_font = ExtResource("1_fbv8b")
+variation_embolden = 0.72
+spacing_glyph = 1
+
+[sub_resource type="FontVariation" id="Numerals"]
+base_font = ExtResource("1_fbv8b")
+variation_embolden = 0.9
+variation_transform = Transform2D(0.88, 0, 0, 1, 0, 0)
+
 [resource]
+Headline/base_type = &"Label"
+Headline/fonts/font = SubResource("Headline")
+Numerals/base_type = &"Label"
+Numerals/fonts/font = SubResource("Numerals")
+PaperButton/fonts/font = SubResource("Headline")
+AccentButton/fonts/font = SubResource("Headline")
 default_font = ExtResource("1_fbv8b")
+UtilityButton/base_type = &"Button"
+UtilityButton/fonts/font = SubResource("Headline")
+UtilityButton/colors/font_color = Color(0.95, 0.93, 0.87, 1)
+UtilityButton/colors/font_hover_color = Color(1, 0.76, 0.5, 1)
+UtilityButton/styles/normal = SubResource("StyleBoxFlat_hmb2j")
 AccentButton/base_type = &"Button"
-AccentButton/colors/font_color = Color(0.55, 0.22, 0.04, 1)
-AccentButton/colors/font_disabled_color = Color(0.45, 0.44, 0.42, 0.72)
+AccentButton/colors/font_color = Color(0.14, 0.10, 0.07, 1)
+AccentButton/colors/font_disabled_color = Color(0.82, 0.8, 0.77, 0.82)
 AccentButton/colors/font_hover_color = Color(0.02, 0.02, 0.03, 1)
 AccentButton/font_sizes/font_size = 15
 AccentButton/styles/disabled = SubResource("StyleBoxFlat_gjj5k")
@@ -116,7 +137,7 @@ DarkButton/styles/normal = SubResource("StyleBoxFlat_hmb2j")
 DarkButton/styles/pressed = SubResource("StyleBoxFlat_hvja3")
 PaperButton/base_type = &"Button"
 PaperButton/colors/font_color = Color(0.08, 0.08, 0.09, 1)
-PaperButton/colors/font_disabled_color = Color(0.45, 0.44, 0.42, 0.72)
+PaperButton/colors/font_disabled_color = Color(0.82, 0.8, 0.77, 0.82)
 PaperButton/colors/font_hover_color = Color(0.02, 0.02, 0.03, 1)
 PaperButton/font_sizes/font_size = 15
 PaperButton/styles/disabled = SubResource("StyleBoxFlat_gjj5k")

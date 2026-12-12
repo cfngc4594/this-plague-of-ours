@@ -27,6 +27,7 @@ signal interactable_state_changed(interactable_id: StringName)
 signal focus_survivor_requested(survivor_id: StringName)
 signal clear_focus_requested()
 signal world_toast_requested(world_pos: Vector3, text: String, accent: bool)
+signal speech_requested(actor: Node3D, text: String, kind: StringName)
 signal charcoal_toggled(enabled: bool)
 signal nav_debug_toggled(enabled: bool)
 signal floor_click_feedback(world_pos: Vector3, is_run: bool)
@@ -236,7 +237,10 @@ func record_survivor_stat(survivor_id: StringName, stat_key: String, delta: int 
 		return
 	var st: SurvivorSurvivalState = run_state.get_survivor_state(survivor_id)
 	if st != null:
-		st.record_stat(stat_key, delta)
+		var previous: String = st.journal.back() if not st.journal.is_empty() else ""
+		st.record_stat(stat_key, delta, run_state.day)
+		if not st.journal.is_empty() and st.journal.back() != previous:
+			survival_stats_changed.emit(survivor_id)
 
 
 func is_night_scavenge_active() -> bool:

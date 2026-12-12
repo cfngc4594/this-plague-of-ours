@@ -15,6 +15,9 @@ func populate() -> void:
 	nav_debug.setup(nav_graph)
 	var rs := GameState.run_state
 	var mats := shelter_builder.materials
+	var details := preload("res://scripts/world/building/shelter_details.gd").new()
+	add_child(details)
+	details.build(mats)
 	_spawn_doors(ShelterLayoutConfig.get_partition_walls())
 
 	var workshop: SimpleWorkshop = $Interactables/Workshop

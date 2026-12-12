@@ -82,6 +82,19 @@ func _build(location: Dictionary) -> void:
 	if night:
 		materials.apply_night_palette()
 	($WinterDistrict.material_override as ShaderMaterial).set_shader_parameter("night", night)
+	if not Engine.is_editor_hint():
+		_sync_graphite(GameState.charcoal_enabled)
+		if not GameState.charcoal_toggled.is_connected(_sync_graphite):
+			GameState.charcoal_toggled.connect(_sync_graphite)
 	for section in [$Rooms, $Structure, $Exterior]:
 		section.begin(materials)
 		section.build(location)
+
+
+func _sync_graphite(on: bool) -> void:
+	($WinterDistrict.material_override as ShaderMaterial).set_shader_parameter("graphite", on)
+
+
+func _exit_tree() -> void:
+	if not Engine.is_editor_hint() and GameState.charcoal_toggled.is_connected(_sync_graphite):
+		GameState.charcoal_toggled.disconnect(_sync_graphite)

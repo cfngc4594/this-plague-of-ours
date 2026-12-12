@@ -19,7 +19,7 @@ func _ready() -> void:
 func open_with_broadcast(broadcast: Dictionary) -> void:
 	_open_modal()
 
-	_title_lbl.text = "DAY %d 战时短波广播  ·  情报总览" % int(broadcast.get("day", 1))
+	_title_lbl.text = "第 %d 天  ·  战时短波广播" % int(broadcast.get("day", 1))
 	DynamicControls.clear(_channels_box)
 
 	var weather_col: Color = ShelterConstants.COLOR_COLD_BLUE if bool(broadcast.get("weather_alert", false)) else Color(0.76, 0.80, 0.82)

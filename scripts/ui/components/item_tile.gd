@@ -8,6 +8,7 @@ signal clicked(id: StringName)
 var _id: StringName
 var _selected := false
 var _hovered := false
+var _motion: Tween
 
 
 func _ready() -> void:
@@ -21,18 +22,26 @@ func configure(id: StringName, icon: StringName, caption: String, selected: bool
 	_selected = selected
 	var label: Label = $Caption
 	label.text = caption
-	# The original tiles centered text in a box measured at the theme's base
-	# size, then drew a smaller caption. Measure with the inherited font.
-	label.size.x = maxf(label.size.x, label.get_theme_font("font").get_string_size(caption).x)
+	label.clip_text = true
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	tooltip_text = caption
+	if selected:
+		label.add_theme_color_override("font_color", Color("ffc48d"))
 	if not available:
-		label.add_theme_color_override("font_color", Color(0.54, 0.54, 0.52) if recipe_style else Color(0.48, 0.48, 0.47))
-		$Icon.ink = Color(0.52, 0.52, 0.50, 0.65) if recipe_style else Color(0.45, 0.45, 0.44, 0.55)
+		if not selected:
+			label.add_theme_color_override("font_color", Color(0.65, 0.64, 0.61) if recipe_style else Color(0.58, 0.58, 0.55))
+		$Icon.ink = Color("e9ccb1") if selected else Color(0.67, 0.66, 0.61, 0.8 if recipe_style else 0.6)
 	$Icon.set_icon(icon)
 	queue_redraw()
 
 
 func _set_hovered(value: bool) -> void:
 	_hovered = value
+	if _motion:
+		_motion.kill()
+	$Icon.pivot_offset = $Icon.size * 0.5
+	_motion = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_motion.tween_property($Icon, "scale", Vector2.ONE * (1.11 if value else 1.0), 0.12)
 	queue_redraw()
 
 
@@ -44,12 +53,14 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size).grow(-3.0 if recipe_style else -2.0)
-	var color := Color(0.55, 0.55, 0.54, 0.45)
+	var edge := Color(0.85, 0.80, 0.71, 0.35)
 	if _selected:
-		color = ShelterConstants.COLOR_ACCENT_ORANGE
+		edge = Color("f1a35d")
+		draw_rect(rect, Color(0.92, 0.53, 0.20, 0.155))
+		draw_line(rect.position, rect.position + Vector2(rect.size.x, 0), edge, 2.5)
 	elif _hovered:
-		color = Color(0.88, 0.87, 0.84, 0.85)
-	if recipe_style:
-		ChalkIcons.draw_corner_brackets(self, rect, color, 10.0, 2.2 if _selected else 1.5)
+		edge = Color("ece2d1")
+		draw_rect(rect, Color(1.0, 0.96, 0.85, 0.10))
 	else:
-		ChalkIcons.draw_corner_brackets(self, rect, color, 9.0, 2.0 if _selected else 1.4)
+		draw_rect(rect, Color(0.0, 0.0, 0.0, 0.20))
+	ChalkIcons.draw_corner_brackets(self, rect, edge, 7.0, 2.0 if _selected else 1.2)

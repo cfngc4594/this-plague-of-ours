@@ -23,6 +23,12 @@ var _work_noise_timer: float = 0.0
 var _work_sfx_timer: float = 0.0
 
 
+func get_interaction_stand_point(from_pos: Vector3) -> Vector3:
+	var stand := super.get_interaction_stand_point(from_pos)
+	stand.y = global_position.y
+	return stand
+
+
 func build_cabinet(
 	p_id: StringName,
 	p_label: String,

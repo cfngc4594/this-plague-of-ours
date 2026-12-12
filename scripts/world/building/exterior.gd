@@ -126,6 +126,8 @@ func _build_night_exterior_and_lamps(parent: Node3D, loc: Dictionary) -> void:
 	_add_box(visual, "YardRight", Vector3(ext_max - x_max + 2.0, 0.28, 4.0), Vector3((x_max + ext_max) * 0.5 + 1.0, -0.14, 0.0), materials.exterior_ground, false)
 
 	_build_district(visual, true)
+	if loc.has("walkway"):
+		_build_loading_bay(visual, loc["walkway"])
 	_hang_cable(visual, Vector3(-21.6, 7.0, -7.0), Vector3(-13.6, 6.89, -6.2), 0.93)
 	_hang_cable(visual, Vector3(-13.6, 6.2, -6.2), Vector3(-8.6, 5.7, -2.0), 0.86)
 
@@ -154,3 +156,54 @@ func _build_night_exterior_and_lamps(parent: Node3D, loc: Dictionary) -> void:
 		halo.material_override = materials.make_lamp_halo_material(light.light_color, 0.57)
 		halo.visible = true
 		visual.add_child(lamp)
+
+
+func _build_loading_bay(parent: Node3D, spans: Array) -> void:
+	var dock := Node3D.new()
+	dock.name = "LoadingBay"
+	parent.add_child(dock)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 407
+	for i in range(spans.size()):
+		var part: Dictionary = spans[i]
+		if part.kind != &"deck":
+			continue
+		var a: Vector2 = part.a
+		var b: Vector2 = part.b
+		# Set the lip between the approach and the landing, within arm's reach.
+		var left := a.x - 0.12
+		var right := b.x + 0.12
+		if i + 1 < spans.size() and spans[i + 1].kind == &"ledge":
+			right = (b.x + spans[i + 1].b.x) * 0.5
+		var mid := (left + right) * 0.5
+		var width := right - left
+		for z: float in [-1.28, 0.55]:
+			for x: float in [left + 0.15, right - 0.15]:
+				_add_box(dock, "Post", Vector3(0.17, a.y, 0.18), Vector3(x, a.y * 0.5, z), materials.wood_dark, false)
+			_add_box(dock, "Joist", Vector3(width, 0.18, 0.15), Vector3(mid, a.y - 0.2, z), materials.wood_dark, false)
+			var brace := _add_box(dock, "Brace", Vector3(Vector2(width - 0.3, 0.74).length(), 0.105, 0.08), Vector3(mid, 0.44, z + 0.11), materials.wood_stairs, false)
+			brace.rotation.z = atan2(0.74, width - 0.3) * (1 if i == 0 else -1)
+		var n := ceili(width / 0.24)
+		for j in n:
+			var board := _add_box(dock, "Board", Vector3(width / n - 0.012, 0.11, rng.randf_range(2.31, 2.49)), Vector3(left + (j + 0.5) * width / n, a.y - 0.055, -0.46), materials.wood_stairs, false)
+			board.rotation.x = rng.randf_range(-0.022, 0.022)
+		for x: float in [left, right]:
+			_add_box(dock, "Bracket", Vector3(0.095, 0.26, 0.07), Vector3(x, a.y - 0.13, 0.69), materials.metal_ladder, false)
+	# A broken hoist with a light on the far platform.
+	var post_x: float = spans[0].a.x + 0.26
+	_add_box(dock, "Hoist", Vector3(0.16, 4.07, 0.16), Vector3(post_x, 2.03, -1.55), materials.wood_dark, false)
+	_add_box(dock, "Overhang", Vector3(2.22, 0.12, 0.18), Vector3(post_x + 0.8, 3.9, -1.55), materials.wood_dark, false).rotation.z = -0.10
+	_hang_cable(dock, Vector3(post_x, 4.0, -1.6), Vector3(-13.65, 6.2, -6.2), 1.04)
+	var bulb_pos := Vector3(post_x + 1.64, 3.34, -1.55)
+	_add_cylinder(dock, "Flex", 0.018, 0.48, bulb_pos + Vector3.UP * 0.25, materials.cut_black, false)
+	_add_cylinder(dock, "Shade", 0.23, 0.1, bulb_pos, materials.metal_ladder, false)
+	var light := OmniLight3D.new()
+	light.position = bulb_pos + Vector3(0.0, -0.18, 0.47)
+	light.light_color = Color(0.98, 0.77, 0.49)
+	light.light_energy = 3.2
+	light.omni_range = 4.1
+	dock.add_child(light)
+	var glass := StandardMaterial3D.new()
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glass.albedo_color = Color(1.0, 0.89, 0.67)
+	_add_cylinder(dock, "Glass", 0.07, 0.16, bulb_pos - Vector3.UP * 0.12, glass, false)

@@ -67,7 +67,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.91, 0.5, 0.15, 1)
-text = "音频设置  AUDIO"
+text = "音频设置"
 
 [node name="MuteButton" type="Button" parent="PanelBox/Content/Header" unique_id=974808383]
 unique_name_in_owner = true
@@ -126,7 +126,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 12
 theme_override_colors/font_color = Color(0.92, 0.91, 0.88, 1)
-text = "动作音效  SFX"
+text = "动作音效"
 
 [node name="Percentage" type="Label" parent="PanelBox/Content/SFX/TopLine" unique_id=1175770263]
 custom_minimum_size = Vector2(40, 0)

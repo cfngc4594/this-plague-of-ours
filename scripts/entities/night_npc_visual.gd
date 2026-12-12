@@ -10,6 +10,8 @@ extends Node3D
 
 @export_file("*.glb") var squatter_model := "res://assets/models/characters/npc_squatter.glb"
 
+const Passage := preload("res://scripts/visual/traversal_geometry.gd")
+
 const WEAPON_GLB_MAP: Dictionary = {
 	&"knife": "res://assets/models/props/weapon_knife.glb",
 	&"crowbar": "res://assets/models/props/weapon_crowbar.glb",
@@ -169,7 +171,10 @@ func snap_downed_pose() -> void:
 		_body_pivot.rotation.x = 0.0
 
 
-func update_animation(delta: float, mode: StringName, facing_x: float, is_running: bool) -> void:
+func update_animation(
+	delta: float, mode: StringName, facing_x: float, is_running: bool,
+	segment: NavGraph.PathSegment = null
+) -> void:
 	if _rig_root == null:
 		return
 
@@ -187,6 +192,15 @@ func update_animation(delta: float, mode: StringName, facing_x: float, is_runnin
 		_attack_swing_timer = maxf(_attack_swing_timer - delta, 0.0)
 
 	var t_lerp: float = clampf(delta * 12.0, 0.0, 1.0)
+	var target_yaw := PI * 0.5 if facing_x >= 0.0 else -PI * 0.5
+	if mode == &"ladder":
+		target_yaw = Passage.LADDER_YAW
+	if mode != &"downed":
+		_current_yaw = CharacterRigAdapter.turn(_current_yaw, target_yaw, delta)
+		_rig_root.rotation.y = _current_yaw
+	if _use_skeletal_rig and _rig_adapter != null:
+		_rig_root.position = _rig_adapter.update_traversal(delta, mode, global_position, segment,
+			0.0, angle_difference(_current_yaw, target_yaw))
 	if mode == &"downed":
 		if _use_skeletal_rig and _rig_adapter != null:
 			_rig_adapter.play_state(&"Downed", 1.0, 0.15)
@@ -196,13 +210,8 @@ func update_animation(delta: float, mode: StringName, facing_x: float, is_runnin
 		return
 
 	_rig_root.rotation.z = lerpf(_rig_root.rotation.z, 0.0, t_lerp)
-	_rig_root.position.y = lerpf(_rig_root.position.y, 0.0, t_lerp)
-
-	var target_yaw: float = PI * 0.5 if facing_x >= 0.0 else -PI * 0.5
-	if mode == &"ladder":
-		target_yaw = PI
-	_current_yaw = lerp_angle(_current_yaw, target_yaw, clampf(delta * 14.0, 0.0, 1.0))
-	_rig_root.rotation.y = _current_yaw
+	if not _use_skeletal_rig:
+		_rig_root.position.y = lerpf(_rig_root.position.y, 0.0, t_lerp)
 
 	if _use_skeletal_rig and _rig_adapter != null:
 		if _attack_swing_timer > 0.0:
@@ -213,14 +222,13 @@ func update_animation(delta: float, mode: StringName, facing_x: float, is_runnin
 				_rig_adapter.play_state(&"Idle", 0.92, 0.18)
 			&"alert", &"combat":
 				_rig_adapter.play_state(&"Idle", 1.30, 0.12)
-			&"walk":
-				_rig_adapter.play_state(&"Walk", 0.95, 0.14)
-			&"run":
-				_rig_adapter.play_state(&"Run", 1.10, 0.12)
-			&"stair":
-				_rig_adapter.play_state(&"Run" if is_running else &"Walk", 0.92, 0.14)
-			&"ladder":
-				_rig_adapter.play_state(&"Climb", 1.15 if is_running else 0.88, 0.14)
+			&"walk", &"run":
+				_rig_adapter.play_stride(mode == &"run", 1.10 if is_running else 0.95)
+			&"stair", &"jump", &"drop":
+				var base := _rig_adapter.traversal_base_clip(&"Run" if is_running else &"Walk")
+				_rig_adapter.play_state(base, 0.92, 0.14)
+			&"ladder", &"mantle":
+				_rig_adapter.play_state(_rig_adapter.traversal_base_clip(), 1.15 if is_running else 0.88, 0.14)
 			_:
 				_rig_adapter.play_state(&"Idle", 1.0, 0.18)
 		return

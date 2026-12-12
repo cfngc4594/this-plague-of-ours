@@ -35,7 +35,7 @@ func preview_layout(layout: Dictionary) -> void:
 		var locked := bool(wall.get("starts_locked", false))
 		hinge.get_node("LockVisual").visible = locked
 		if not locked and wall.get("starts_open", false):
-			hinge.rotation.y += door_swing(wall.x)
+			hinge.transform = door_pose(hinge.transform, wall.x, 1.0)
 	for p in props:
 		var pos := prop_position(p, levels)
 		match p.type:
@@ -78,11 +78,16 @@ func _place(scene: PackedScene, pos: Vector3) -> Node3D:
 ## Keep the initial orientation and deterministic per-ID variation identical
 ## in both the editor and live areas. No GameState or random number access.
 static func prop_position(config: Dictionary, levels: Array) -> Vector3:
-	return Vector3(config.x, levels[config.floor], config.z)
+	return Vector3(config.x, levels[config.floor] + config.get("height", 0.0), config.z)
 
 
-static func door_swing(wall_x: float) -> float:
-	return 1.48 if wall_x > 0.0 else -1.48
+## Swing the panel almost flat against the rear partition. The offset hinge
+## allows the leaf to clear the jamb and leaves the closed transform intact.
+static func door_pose(closed: Transform3D, wall_x: float, fraction: float) -> Transform3D:
+	var side := 1.0 if wall_x > 0.0 else -1.0
+	var pin := Vector3.RIGHT * side * (ShelterConstants.PARTITION_WALL_THICKNESS * 0.25 + 0.036)
+	var turn := Basis(Vector3.UP, side * deg_to_rad(172.0) * fraction)
+	return closed * Transform3D(turn, pin - turn * pin)
 
 
 static func is_medicine_cabinet(id: StringName, label: String) -> bool:
