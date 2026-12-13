@@ -70,7 +70,7 @@ static func evaluate_barter_offer(
 			"ratio": 0.0,
 			"acceptable": false,
 			"tier": "far",
-			"verdict": "差得太远——弗兰科拒绝空手拿货",
+			"verdict": "差得太远——老邱拒绝空手拿货",
 			"tilt": -1.0,
 		}
 
@@ -84,7 +84,7 @@ static func evaluate_barter_offer(
 			"ratio": snappedf(ratio, 0.01),
 			"acceptable": false,
 			"tier": "far",
-			"verdict": "差得太远——弗兰科皱眉摇了摇头",
+			"verdict": "差得太远——老邱皱眉摇了摇头",
 			"tilt": tilt,
 		}
 	if ratio < 0.98:
@@ -94,7 +94,7 @@ static func evaluate_barter_offer(
 			"ratio": snappedf(ratio, 0.01),
 			"acceptable": false,
 			"tier": "close",
-			"verdict": "接近成交——再添一点物资弗兰科就会点头",
+			"verdict": "接近成交——再添一点物资老邱就会点头",
 			"tilt": tilt,
 		}
 	if ratio < 1.18:
@@ -104,7 +104,7 @@ static func evaluate_barter_offer(
 			"ratio": snappedf(ratio, 0.01),
 			"acceptable": true,
 			"tier": "fair",
-			"verdict": "公平交易——弗兰科点头同意换物",
+			"verdict": "公平交易——老邱点头同意换物",
 			"tilt": tilt,
 		}
 	return {
@@ -113,7 +113,7 @@ static func evaluate_barter_offer(
 		"ratio": snappedf(ratio, 0.01),
 		"acceptable": true,
 		"tier": "great",
-		"verdict": "对方很满意——弗兰科爽快答应成交",
+		"verdict": "对方很满意——老邱爽快答应成交",
 		"tilt": tilt,
 	}
 
@@ -160,18 +160,18 @@ const EVENTS: Dictionary = {
 	"recruit_bruno": {
 		"id": "recruit_bruno",
 		"kind": "recruit",
-		"visitor_name": "流浪幸存者 · 布鲁诺",
+		"visitor_name": "食堂的马师傅",
 		"visitor_coat": Color(0.27, 0.30, 0.25),
 		"visitor_accent": Color(0.76, 0.68, 0.42),
-		"title": "前门敲门 · 流浪者请求加入",
-		"body": "门外站着一名胡须凌乱、戴着眼镜的中年男人，身上背着磨损的旧行囊。\n\n「打扰了……我叫布鲁诺，战前是一名厨师。我的公寓昨夜被炮火夷平了，街上到处是武装掠夺者。我能帮你们清废墟、生火做饭、轮流守夜，求你们收留我一起活下去。」",
+		"title": "前门敲门 · 一把长柄勺",
+		"body": "来人把眼镜上的白气擦了又擦。军大衣口袋里支出一把磕了口的长柄勺。\n\n「我姓马，在厂食堂掌勺。北桥一断，家回不去了。你们这儿能匀块地方让我打个地铺吗？做饭、搬东西、值夜，我都成。」",
 		"recruit_survivor_id": "bruno",
-		"accept_label": "同意收留（布鲁诺加入队伍）",
+		"accept_label": "同意收留（马师傅加入队伍）",
 		"decline_label": "婉言拒绝（维持现有队伍）",
 		"accept_mood_delta": 8.0,
 		"decline_mood_delta": -5.0,
-		"accept_result": "你们打开门迎进了布鲁诺！队伍扩充至 3 人（可按 3 键或右下角卡片切换操控，并发安排更多任务）。",
-		"decline_result": "你们为难地摇了摇头。布鲁诺叹了口气，紧了紧大衣衣领，消失在寒风笼罩的街角。",
+		"accept_result": "你们打开门迎进了马师傅！队伍扩充至 3 人（可按 3 键或右下角卡片切换操控，并发安排更多任务）。",
+		"decline_result": "你们为难地摇了摇头。马师傅叹了口气，紧了紧大衣衣领，消失在寒风笼罩的街角。",
 	},
 	"neighbor_mother_meds": {
 		"id": "neighbor_mother_meds",
@@ -224,11 +224,11 @@ const EVENTS: Dictionary = {
 	"neighbor_haul_help": {
 		"id": "neighbor_haul_help",
 		"kind": "away_help",
-		"visitor_name": "社区工匠邻居",
+		"visitor_name": "机修班的老梁",
 		"visitor_coat": Color(0.28, 0.30, 0.34),
 		"visitor_accent": Color(0.84, 0.56, 0.26),
 		"title": "邻里互助 · 白天外出帮忙搬运地窖物资",
-		"body": "隔壁街区的工匠敲门求助，额头还带着灰尘：\n\n「炮弹震塌了我家地窖的入口，一个人根本搬不动那些横梁！如果你们能派 1 个人白天跟我去搭把手（直到傍晚 18:30 归来），清理出来的木料、零件和藏着的蔬菜净水我分一半给你们！」",
+		"body": "老梁拍了拍工作服上的雪，额头还带着灰尘：\n\n「昨夜雪把我家地窖口的棚子压塌了，一个人根本搬不动那些横梁！如果你们能派 1 个人白天跟我去搭把手（直到傍晚 18:30 归来），清理出来的木料、零件和藏着的蔬菜净水我分一半给你们！」",
 		"reward": {"wood": 5, "parts": 4, "vegetables": 2, "water": 2},
 		"helper_fatigue_cost": 24.0,
 		"helper_hunger_cost": 14.0,
@@ -238,7 +238,7 @@ const EVENTS: Dictionary = {
 		"decline_label": "人手紧张，委婉推辞",
 		"decline_mood_delta": -4.0,
 		"accept_result": "已派人跟随邻居前往清理地窖，预计今天傍晚 18:30 带着谢礼物资平安归来。",
-		"decline_result": "你向工匠解释庇护所同样人手紧张。对方理解地点了点头，自行离去。",
+		"decline_result": "你向老梁解释庇护所同样人手紧张。对方理解地点了点头，自行离去。",
 	},
 	"neighbor_wood_fuel": {
 		"id": "neighbor_wood_fuel",

@@ -61,7 +61,7 @@ func show_epilogue(is_victory: bool, run_state: RunState, extra_report: Array[St
 	var days_survived := int(summary["days_survived"])
 	_endless_btn.visible = is_victory
 	%District.self_modulate = Color("e0c7a9") if is_victory else Color("757989")
-	_headline_lbl.text = "停火以后" if is_victory else "留下的名字"
+	_headline_lbl.text = "通车以后" if is_victory else "留下的名字"
 	_headline_lbl.add_theme_color_override("font_color", Color("ffcb90") if is_victory else Color("eda599"))
 
 	var intro := Label.new()
@@ -70,7 +70,7 @@ func show_epilogue(is_victory: bool, run_state: RunState, extra_report: Array[St
 	intro.theme_type_variation = &"Body"
 	intro.add_theme_color_override("font_color", ChalkIcons.PAPER)
 	if is_victory:
-		intro.text = "第 %d 天黎明，炮声停了。隔着两条街，听得见有人在开窗。" % run_state.day
+		intro.text = "第 %d 天黎明，班车又停在了机修厂门口。沿街的窗子一扇接一扇打开了。" % run_state.day
 	else:
 		intro.text = "第 %d 天黎明，屋里没有人醒来。墙上的粉笔印停在了昨天。" % run_state.day
 	_story_box.add_child(intro)
@@ -84,7 +84,7 @@ func show_epilogue(is_victory: bool, run_state: RunState, extra_report: Array[St
 			var day := st.get_stat("died_day")
 			status = "阵亡于第 %d 天" % (day if day > 0 else days_survived)
 		elif st != null and is_victory:
-			status = "幸存至停火"
+			status = "等到了通车"
 		var polaroid := PHOTO.instantiate()
 		polaroid.configure(sid, dname, status, int(cfg.get("portrait_style", 0)), st != null and st.is_alive)
 		_polaroid_row.add_child(polaroid)

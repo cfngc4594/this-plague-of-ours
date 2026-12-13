@@ -13,6 +13,7 @@ func _ready() -> void:
 	_fallen_donor()
 	_other_choices()
 	_legacy()
+	_county()
 	print("=== Personal stories: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
 
@@ -23,6 +24,20 @@ func _check(ok: bool, message: String) -> void:
 	else:
 		push_error("[FAIL] " + message)
 		_failed += 1
+
+
+func _county() -> void:
+	GameState.reset_runtime(true)
+	var run := GameState.run_state
+	var rider := run.get_survivor_state(&"pavle")
+	_check(rider.get_background().contains("外卖") and rider.journal[0].contains("三号楼"), "Rider's first order")
+	rider.journal.append("第 3 天 · 我让布鲁诺进来了。")
+	run.last_radio_broadcast = {"war_title": "国际频道 · 旧消息"}
+	run = _reload()
+	_check(run.get_survivor_state(&"pavle").journal.back() == "第 3 天 · 我让马师傅进来了。", "Local names in previous diaries")
+	_check(run.last_radio_broadcast.war_title.contains("北岭"), "Restore county radio without a second reward")
+	run.day = run.ceasefire_target_day
+	_check(WeatherSystem.generate_radio_broadcast(run).war_title.contains("明早发车"), "Last night before transport")
 
 
 func _reload() -> RunState:
@@ -60,7 +75,7 @@ func _follow_up() -> void:
 	var k := run.get_survivor_state(&"katia")
 	p.journal_unread = false
 	k.journal_unread = false
-	_check(not p.build_epilogue_fate_text("帕夫洛", 6, true).contains("退烧"), "An unanswered knock reveals nothing")
+	_check(not p.build_epilogue_fate_text("周远", 6, true).contains("退烧"), "An unanswered knock reveals nothing")
 	GameState.force_trigger_daily_visitor()
 	GameState.answer_front_door(&"katia")
 	_check(GameState.resolve_visitor_event(true).ok, "Another resident can receive the gift")
@@ -69,12 +84,12 @@ func _follow_up() -> void:
 	_check(p.get_stat("neighbors_helped") == 1 and k.get_stat("neighbors_helped") == 0, "Gift grants no extra help credit")
 	p.mood = 82.0
 	k.mood = 82.0
-	_check(p.build_epilogue_fate_text("帕夫洛", 6, true).contains("热茶") and k.build_epilogue_fate_text("卡蒂娅", 6, true).contains("笔迹"), "Only the helper gets the neighbors' ending")
+	_check(p.build_epilogue_fate_text("周远", 6, true).contains("热茶") and k.build_epilogue_fate_text("林岚", 6, true).contains("笔迹"), "Only the helper gets the neighbors' ending")
 	_check(not GameState.resolve_visitor_event(true).ok and run.pending_gifts.is_empty(), "Gift can only be claimed once")
 	for i in SurvivorSurvivalState.JOURNAL_LIMIT:
 		p.add_journal_entry(i + 7, "一页手记")
 	p = _reload().get_survivor_state(&"pavle")
-	_check(p.build_epilogue_fate_text("帕夫洛", 25, true).contains("孩子退烧了"), "Reply survives journal rollover and reload")
+	_check(p.build_epilogue_fate_text("周远", 25, true).contains("孩子退烧了"), "Reply survives journal rollover and reload")
 
 
 func _same_recipient() -> void:
@@ -95,7 +110,7 @@ func _refusal() -> void:
 	var run := GameState.run_state
 	var p := run.get_survivor_state(&"pavle")
 	GameState.resolve_visitor_event(false)
-	var ending := p.build_epilogue_fate_text("帕夫洛", 6, true)
+	var ending := p.build_epilogue_fate_text("周远", 6, true)
 	_check(p.get_stat("neighbors_refused") == 1 and run.pending_gifts.is_empty(), "Refusal schedules no reply")
 	_check(ending.contains("近路") and not ending.contains("退烧"), "Refusal does not predict the child's fate")
 	p.journal_unread = false
@@ -116,7 +131,7 @@ func _fallen_donor() -> void:
 	run.prepare_for_new_day()
 	GameState.force_trigger_daily_visitor()
 	GameState.resolve_visitor_event(true, &"katia")
-	var ending := p.build_epilogue_fate_text("帕夫洛", 6, true)
+	var ending := p.build_epilogue_fate_text("周远", 6, true)
 	_check(p.journal.size() == 2 and ending.contains("急件") and ending.count(p.death_note) == 1, "Memorial keeps the note and one cause of death")
 	_check(not ending.contains("退烧"), "No messages to the dead")
 
@@ -128,7 +143,7 @@ func _other_choices() -> void:
 	var k := run.get_survivor_state(&"katia")
 	GameState.force_trigger_daily_visitor("recruit_bruno")
 	GameState.resolve_visitor_event(true, &"katia")
-	_check(k.journal.back().contains("布鲁诺") and run.has_survivor_in_roster(&"bruno"), "Recruitment belongs to the host")
+	_check(k.journal.back().contains("马师傅") and run.has_survivor_in_roster(&"bruno"), "Recruitment belongs to the host")
 	GameState.force_trigger_daily_visitor("neighbor_haul_help")
 	GameState.resolve_visitor_event(true, &"katia", &"pavle")
 	_check(p.journal.size() == 1, "No return narrative at departure")

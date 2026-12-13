@@ -97,7 +97,7 @@ func get_active_visitor_display_name() -> String:
 		return ""
 	var eid: String = String(run_state.visitor_state.get("event_id", ""))
 	if eid == "trader_franko":
-		return "流浪商人「弗兰科」"
+		return "赶集商贩「老邱」"
 	if eid == "delayed_gift":
 		var gp: Dictionary = run_state.visitor_state.get("gift_payload", {})
 		return String(gp.get("source_title", "邻居送来谢礼"))
@@ -126,7 +126,7 @@ func dismiss_trader() -> void:
 	if String(run_state.visitor_state.get("event_id", "")) == "trader_franko":
 		run_state.visitor_state["status"] = "resolved"
 		session.visitor_state_changed.emit(run_state.visitor_state)
-		session.emit_toast(session.get_front_door_position() + Vector3(0.5, 1.85, 0.0), "弗兰科背起行囊告辞，约定改日再来。", false)
+		session.emit_toast(session.get_front_door_position() + Vector3(0.5, 1.85, 0.0), "老邱背起行囊告辞，约定改日再来。", false)
 
 
 func get_active_trade_negotiation_bonus(negotiator_id: StringName = &"") -> float:

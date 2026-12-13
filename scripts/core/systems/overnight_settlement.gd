@@ -49,7 +49,7 @@ func settle_return(forced_late_return: bool) -> Array[String]:
 		scav_st.record_stat("night_scavenges", 1)
 		scav_st.record_stat("items_looted", gained_total)
 		if scav_st.injury >= 25.0:
-			report.append("【战伤记录】%s在夜间冲突中负伤归来（当前：%s），需要尽快使用绷带包扎。" % [scav_name, scav_st.get_health_tier()])
+			report.append("【伤情记录】%s在夜间冲突中负伤归来（当前：%s），需要尽快使用绷带包扎。" % [scav_name, scav_st.get_health_tier()])
 		session.survival_stats_changed.emit(session.night_scavenger_id)
 
 	if session.night_killed_innocents > 0:
@@ -127,7 +127,7 @@ func _settle_home(
 	var stay_ids := session.survival.settle_residents(assignments, report, away_id, fallen_name)
 	var all_lost := not fallen_name.is_empty() and not run_state.has_any_alive_survivor()
 	if all_lost:
-		report.append("【全员阵亡】庇护所已空无一人，漫长的围城之夜吞噬了最后的幸存者。")
+		report.append("【全员阵亡】庇护所已空无一人，三号楼的灯全灭了。")
 	else:
 		session.survival.settle_temperature(report, stay_ids)
 		session.facilities.settle_overnight()
@@ -155,6 +155,6 @@ func _append_dawn_war_and_weather_hints(report: Array[String]) -> void:
 	if not run_state.endless_mode and run_state.has_any_alive_survivor():
 		var days_left: int = run_state.ceasefire_target_day - run_state.day + 1
 		if days_left == 2:
-			report.append("【战局缓和】远方炮火渐渐稀疏，传闻停火谈判已接近尾声——再坚持最后 2 天就能迎来和平！")
+			report.append("【北桥抢修】起重机吊起了最后一段桥面。广播说，再过两夜就能通车。")
 		elif days_left == 1:
-			report.append("【停火前夜】明天黎明停火协议就将正式生效！撑过今天与今晚，我们就能活着走出这场战争！")
+			report.append("【通车前夜】便桥架好了。明天一早，接驳车会停在机修厂门口。")

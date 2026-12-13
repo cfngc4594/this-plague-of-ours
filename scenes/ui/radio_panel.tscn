@@ -88,7 +88,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"PanelTitle"
-text = "战时短波广播"
+text = "北岭县应急广播"
 
 [node name="DateStamp" parent="Center/ModalShell/Card/Content/Heading" instance=ExtResource("stamp")]
 unique_name_in_owner = true

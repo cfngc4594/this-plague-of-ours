@@ -4,6 +4,18 @@ extends RefCounted
 ## Versioned snapshot conversion. No file I/O and no access to live scene nodes.
 ## Missing roster, location, facility and event data still follow v1-v3 defaults.
 
+## Keep the stable IDs on disk. Only prose persisted by older builds used names.
+const LEGACY_NAMES := {
+	"帕夫洛": "周远", "卡蒂娅": "林岚", "布鲁诺": "马师傅", "弗兰科": "老邱",
+	"废弃老宅": "西货场宿舍", "荒废杂货铺": "铁道口副食店", "占领诊所": "厂职工医院",
+}
+
+
+static func _localize(text: String) -> String:
+	for name: String in LEGACY_NAMES:
+		text = text.replace(name, LEGACY_NAMES[name])
+	return text
+
 
 static func encode(run: RunState) -> Dictionary:
 	var surv_dict: Dictionary = {}
@@ -68,6 +80,8 @@ static func restore(run: RunState, data: Dictionary) -> bool:
 	_restore_locations(run, data)
 	_restore_facilities(run, data)
 	_restore_visitors(run, data)
+	if String(run.last_radio_broadcast.get("war_title", "")).begins_with("国际频道"):
+		run.last_radio_broadcast = WeatherSystem.generate_radio_broadcast(run)
 	return true
 
 
@@ -103,6 +117,9 @@ static func _restore_roster(run: RunState, data: Dictionary) -> void:
 			var sd: Variant = (surv_raw as Dictionary)[sid]
 			if sd is Dictionary:
 				st.from_dict(sd as Dictionary)
+				st.death_note = _localize(st.death_note)
+				for i in st.journal.size():
+					st.journal[i] = _localize(st.journal[i])
 		run.survivors[sid] = st
 		run.survivor_roster.append(sid)
 
@@ -146,7 +163,7 @@ static func _restore_shelter(run: RunState, data: Dictionary) -> void:
 	var mr_raw: Variant = data.get("last_morning_report", [])
 	if mr_raw is Array:
 		for line in mr_raw:
-			run.last_morning_report.append(String(line))
+			run.last_morning_report.append(_localize(String(line)))
 
 
 static func _restore_locations(run: RunState, data: Dictionary) -> void:
@@ -208,7 +225,7 @@ static func _restore_locations(run: RunState, data: Dictionary) -> void:
 					if dval is Dictionary and clean_loot_map.has(String(cid)):
 						var dd: Dictionary = dval as Dictionary
 						clean_dyn[String(cid)] = {
-							"label": String(dd.get("label", "掉落物资")),
+							"label": _localize(String(dd.get("label", "掉落物资"))),
 							"floor": int(dd.get("floor", 0)),
 							"x": float(dd.get("x", 0.0)),
 							"z": float(dd.get("z", -0.38)),

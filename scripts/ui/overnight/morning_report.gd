@@ -32,10 +32,10 @@ func refresh(run: RunState, report_lines: Array[String]) -> void:
 func _mark_for(line: String) -> Color:
 	if line.contains("严寒侵袭") or line.contains("寒潮降临"):
 		return ChalkIcons.COLD
-	for warning in ["遭窃", "未能及时撤离", "阵亡", "良心谴责", "悲痛", "战伤"]:
+	for warning in ["遭窃", "未能及时撤离", "阵亡", "良心谴责", "悲痛", "伤情"]:
 		if line.contains(warning):
 			return ChalkIcons.DANGER
-	for good in ["暖炉供暖", "助人归来", "停火", "战局缓和"]:
+	for good in ["暖炉供暖", "助人归来", "通车", "北桥抢修"]:
 		if line.contains(good):
 			return ChalkIcons.GOOD
 	if line.contains("拾荒收获"):

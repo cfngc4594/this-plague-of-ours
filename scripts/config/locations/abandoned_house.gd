@@ -5,13 +5,13 @@ extends RefCounted
 static func definition() -> Dictionary:
 	return {
 		"id": &"abandoned_house",
-		"name": "废弃老宅",
-		"subtitle": "两层民居 · 5 间房",
+		"name": "西货场宿舍",
+		"subtitle": "两层宿舍 · 西侧有断开的月台",
 		"map_pos": Vector2(0.24, 0.48),
 		"danger_tier": 0,
 		"danger_label": "低危 · 无人盘踞（安全）",
 		"loot_bias": "偏重：大量木头、零件、燃料与基础食物",
-		"description": "城西一栋炮火震损的两层老民宅，西侧断裂的卸货台尽头还有一只旧柜子。一楼杂物间与二楼东侧储藏间上着铁锁，屋内堆着不少木材、金属零件与遗留食物。",
+		"description": "货场改线后，装卸工都搬走了。西边断开的月台尽头还立着一只旧柜子。一楼杂物间、楼上东库上着锁。",
 		"house_x_min": -8.6,
 		"house_x_max": 8.6,
 		"exterior_x_min": -16.8,
@@ -45,7 +45,7 @@ static func definition() -> Dictionary:
 		"room_bays": [
 			{
 				"id": "ah_f0_porch",
-				"name": "一楼玄关",
+				"name": "一楼值班室",
 				"floor": 0,
 				"x_min": -8.6,
 				"x_max": -3.0,
@@ -61,7 +61,7 @@ static func definition() -> Dictionary:
 			},
 			{
 				"id": "ah_f0_hall",
-				"name": "一楼客厅",
+				"name": "一楼门厅",
 				"floor": 0,
 				"x_min": -3.0,
 				"x_max": 3.0,
@@ -77,7 +77,7 @@ static func definition() -> Dictionary:
 			},
 			{
 				"id": "ah_f0_back",
-				"name": "一楼后屋",
+				"name": "一楼杂物间",
 				"floor": 0,
 				"x_min": 3.0,
 				"x_max": 8.6,
@@ -93,7 +93,7 @@ static func definition() -> Dictionary:
 			},
 			{
 				"id": "ah_f1_west",
-				"name": "二楼旧卧室",
+				"name": "二楼集体宿舍",
 				"floor": 1,
 				"x_min": -8.6,
 				"x_max": -2.8,
@@ -126,7 +126,7 @@ static func definition() -> Dictionary:
 			},
 			{
 				"id": "ah_f1_attic",
-				"name": "二楼锁闭储藏间",
+				"name": "二楼东库",
 				"floor": 1,
 				"x_min": 3.0,
 				"x_max": 8.6,

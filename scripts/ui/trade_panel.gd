@@ -61,10 +61,10 @@ func _refresh_all() -> void:
 	var rs: RunState = GameState.run_state
 	var mev: Dictionary = WeatherSystem.get_market_event(rs.market_event_id)
 	var neg: float = GameState.get_active_trade_negotiation_bonus()
-	var neg_tag: String = "  ·  卡蒂娅交涉加成 +12%" if neg > 1.01 else ""
+	var neg_tag: String = "  ·  林岚交涉加成 +12%" if neg > 1.01 else ""
 	_market_lbl.text = "今日行情：%s%s" % [String(mev["title"]), neg_tag]
 
-	_rebuild_stock(_trader_list, rs.visitor_state.get("trader_stock", {}), _trader_offer, "换取 +1", "弗兰科今天已无剩余货物。")
+	_rebuild_stock(_trader_list, rs.visitor_state.get("trader_stock", {}), _trader_offer, "换取 +1", "老邱今天已无剩余货物。")
 	_rebuild_stock(_warehouse_list, rs.inventory, _player_offer, "给出 +1", "公共仓库暂时空空如也。")
 	_rebuild_offer_column(_trader_offer_list, _trader_offer, true)
 	_rebuild_offer_column(_player_offer_list, _player_offer, false)

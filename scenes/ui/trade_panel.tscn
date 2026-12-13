@@ -87,7 +87,7 @@ stretch_mode = 6
 [node name="Title" type="Label" parent="Center/ModalShell/Header" unique_id=277322017]
 layout_mode = 2
 theme_type_variation = &"PanelTitle"
-text = "与弗兰科以物易物"
+text = "与老邱以物易物"
 vertical_alignment = 1
 
 [node name="MarketLabel" type="Label" parent="Center/ModalShell/Header" unique_id=640090353]
@@ -123,7 +123,7 @@ theme_override_constants/separation = 6
 [node name="Header" type="Label" parent="Center/ModalShell/Columns/LeftCard/Content" unique_id=1442797419]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
-text = "弗兰科的货物"
+text = "老邱的货物"
 
 [node name="Rule" type="Control" parent="Center/ModalShell/Columns/LeftCard/Content"]
 custom_minimum_size = Vector2(0, 5)

@@ -75,7 +75,7 @@ func _render_event() -> void:
 	_accept_btn.disabled = false
 
 	if kind == "recruit":
-		_add_note("收留布鲁诺，全队心情 +8。他的背包有 10 格，按 3 键可以切换到他。", ChalkIcons.GOOD)
+		_add_note("收留马师傅，全队心情 +8。他的背包有 10 格，按 3 键可以切换到他。", ChalkIcons.GOOD)
 		_add_note("拒绝收留，全队心情 -5。", ChalkIcons.MUTED)
 	elif kind == "donate":
 		var cost: Dictionary = DayEventDatabase.resolve_affordable_cost(ev, GameState.run_state)

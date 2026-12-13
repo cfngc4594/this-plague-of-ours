@@ -51,7 +51,7 @@ const RECIPES: Dictionary = {
 		"result_type": &"facility",
 		"facility_type": &"radio",
 		"icon": &"radio",
-		"description": "可接收城内短波的简易收音机。每天白天可派人收听战时广播，提前获知寒潮预警、物价波动与停火谈判线索，并小幅缓和全队心情。",
+		"description": "可接收城内短波的简易收音机。每天白天可派人收听县台广播，提前获知寒潮预警、物价波动与北桥抢修进展，并小幅缓和全队心情。",
 		"result_note": "选择庇护所地板空槽建造 1 台收音机",
 		"ingredients": {&"wood": 2, &"parts": 5},
 		"duration_sec": 2.8,

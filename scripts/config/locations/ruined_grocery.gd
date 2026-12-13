@@ -5,13 +5,13 @@ extends RefCounted
 static func definition() -> Dictionary:
 	return {
 		"id": &"ruined_grocery",
-		"name": "荒废杂货铺",
+		"name": "铁道口副食店",
 		"subtitle": "三层商住楼 · 9 区域（含竖梯、阴影凹槽与占屋者）",
 		"map_pos": Vector2(0.76, 0.56),
 		"danger_tier": 1,
 		"danger_label": "中危 · 1 名警惕占屋者（警告驱离）",
 		"loot_bias": "偏重：食物、净水、药品与工具",
-		"description": "街角三层老式杂货铺。一名警惕的占屋者盘踞在二楼附近看守物资——正面闯入会遭到警告驱离，若当面行窃或攻击对方他将反击。可利用门缝偷窥与暗影凹槽避开视线，伤及无辜会严重挫伤心情。",
+		"description": "铁道口副食店楼下卖粮油，楼上住人。二楼还有一位守店人，他会赶走闯入的人。柜台后面的东西，可能是他最后的口粮。",
 		"house_x_min": -8.6,
 		"house_x_max": 8.6,
 		"exterior_x_min": -11.6,

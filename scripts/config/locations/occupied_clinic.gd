@@ -5,13 +5,13 @@ extends RefCounted
 static func definition() -> Dictionary:
 	return {
 		"id": &"occupied_clinic",
-		"name": "占领诊所",
-		"subtitle": "三层战地诊所 · 2 名敌对武装巡逻者",
+		"name": "厂职工医院",
+		"subtitle": "三层职工医院 · 两人巡查",
 		"map_pos": Vector2(0.54, 0.25),
 		"danger_tier": 2,
 		"danger_label": "高危 · 武装敌对占领（主动攻击）",
 		"loot_bias": "高回报：稀缺药片、绷带、防身匕首、熟食与零件",
-		"description": "被两名武装掠夺者占领的三层战地诊所。敌对巡逻者会在各楼层之间跨层巡查并主动追击入侵者。善用隔墙红声波判断方位、躲入阴影凹槽伏击背刺，或趁其巡逻间隙摸进药房与三楼药库。",
+		"description": "挂号窗口贴着停诊通知。两名掠夺者占了这栋楼，见人就追。药房和三楼药库还留着药片和绷带。",
 		"house_x_min": -8.6,
 		"house_x_max": 8.6,
 		"exterior_x_min": -11.6,

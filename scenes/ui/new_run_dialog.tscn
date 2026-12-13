@@ -67,12 +67,12 @@ theme_override_constants/separation = 12
 [node name="Title" type="Label" parent="Center/ModalShell/Card/Content" unique_id=912217692]
 layout_mode = 2
 theme_type_variation = &"PanelTitle"
-text = "选择战局时长"
+text = "北岭县 · 北桥抢修期"
 
 [node name="Description" type="Label" parent="Center/ModalShell/Card/Content" unique_id=1566900045]
 layout_mode = 2
 theme_type_variation = &"Body"
-text = "坚持到最后一夜，次日清晨就会停火。读完每个人的故事，还可以继续无尽生存。"
+text = "在家属楼撑过最后一夜，次日清晨接驳车就会到站。读完手记后可继续无尽生存。"
 autowrap_mode = 3
 
 [node name="Divider" type="Control" parent="Center/ModalShell/Card/Content" unique_id=1127207749]
@@ -92,13 +92,13 @@ theme_override_constants/separation = 3
 [node name="Title" type="Label" parent="Center/ModalShell/Card/Content/Standard/Description" unique_id=349200253]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
-text = "标准战局  ·  12 天（推荐）"
+text = "标准生存  ·  12 天（推荐）"
 
 [node name="Details" type="Label" parent="Center/ModalShell/Card/Content/Standard/Description" unique_id=1801589144]
 layout_mode = 2
 theme_type_variation = &"Body"
 size_flags_horizontal = 3
-text = "寒潮从第 5 天持续到第 9 天。与商人换物，接待上门的邻居，决定谁能住进这栋老屋。"
+text = "寒潮从第 5 天持续到第 9 天。与商人换物，接待上门的邻居，决定谁能住进三号楼。"
 autowrap_mode = 3
 
 [node name="StartStandard" type="Button" parent="Center/ModalShell/Card/Content/Standard" unique_id=1765982190]
@@ -129,7 +129,7 @@ theme_override_constants/separation = 3
 [node name="Title" type="Label" parent="Center/ModalShell/Card/Content/Quick/Description" unique_id=198059513]
 layout_mode = 2
 theme_type_variation = &"SectionTitle"
-text = "快速战局  ·  6 天"
+text = "短期生存  ·  6 天"
 
 [node name="Details" type="Label" parent="Center/ModalShell/Card/Content/Quick/Description" unique_id=676061101]
 layout_mode = 2

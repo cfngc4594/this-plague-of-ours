@@ -67,7 +67,7 @@ func _refresh_temperature_and_alerts() -> void:
 	$TimeStrip.indoor_temp_c = indoor_temp_c
 	$TimeStrip.queue_redraw()
 
-	var goal_txt: String = "无尽生存模式" if rs.endless_mode else "停火目标  第 %d 天" % rs.ceasefire_target_day
+	var goal_txt: String = "无尽生存模式" if rs.endless_mode else "守到第 %d 夜" % rs.ceasefire_target_day
 	var weather_txt: String = "  ·  寒潮（室外 %+d°C）" % int(round(out_c)) if is_cold_wave else ("  ·  微冷（室外 %+d°C）" % int(round(out_c)) if out_c <= 8.0 else "")
 	if _day_info_lbl.text != goal_txt + weather_txt:
 		_day_info_lbl.text = goal_txt + weather_txt

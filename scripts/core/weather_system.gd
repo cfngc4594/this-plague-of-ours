@@ -1,14 +1,14 @@
 class_name WeatherSystem
 extends RefCounted
 
-## Pure-logic climate, cold-wave forecast, market fluctuation, and wartime radio broadcast module.
+## Pure-logic climate, cold-wave forecast, market fluctuation, and county radio broadcast module.
 ## Zero scene dependencies — safely shared by RunState, DayTopBar, RadioPanel, WeatherAtmosphere,
 ## Overnight settlement, and headless automated tests.
 
 const MARKET_EVENTS: Dictionary = {
 	"normal": {
 		"id": "normal",
-		"title": "城内黑市平稳",
+		"title": "铁道口集市开张",
 		"summary": "今日城内物价整体稳定，各类物资按基准比率以物易物。",
 		"multipliers": {},
 		"raid_risk_bonus": 0.0,
@@ -16,7 +16,7 @@ const MARKET_EVENTS: Dictionary = {
 	"food_shortage": {
 		"id": "food_shortage",
 		"title": "城内粮荒 · 食物溢价",
-		"summary": "封锁线收紧导致食物短缺，生肉、蔬菜、熟食与净水的交易估值上涨 45%。",
+		"summary": "运菜车过不了桥，肉、菜、熟食涨了四成半，净水涨了三成半。",
 		"multipliers": {
 			"raw_food": 1.45,
 			"vegetables": 1.45,
@@ -48,8 +48,8 @@ const MARKET_EVENTS: Dictionary = {
 	},
 	"military_surplus": {
 		"id": "military_surplus",
-		"title": "前线零件流出 · 治安吃紧",
-		"summary": "废墟战区流出大量零件与工具（估值回落 20%），但城内劫掠者活动随之抬头，夜间请格外注意防卫。",
+		"title": "机修厂清库 · 治安吃紧",
+		"summary": "旧车间清出一批零件，便宜了两成。最近厂区常丢东西，夜里记得留人。",
 		"multipliers": {
 			"parts": 0.80,
 			"lockpick": 0.82,
@@ -92,7 +92,7 @@ static func get_outside_temp_c(day: int, start_day: int, end_day: int, endless_m
 	# One day immediately after cold wave ends: slow thaw
 	if day == end_day + 1:
 		return 7.5
-	# Mild wartime autumn baseline (Days 1-2 stay comfortably warm >= 12°C)
+	# Mild county autumn baseline (Days 1-2 stay comfortably warm >= 12°C)
 	if day <= 2:
 		return 14.0
 	return 11.0 + float((day * 3) % 4)
@@ -150,7 +150,7 @@ static func get_market_price_multiplier(event_id: String, item_id: StringName) -
 	return float(mults.get(String(item_id), 1.0))
 
 
-## Generates the 3-channel wartime radio broadcast for the active RunState day.
+## Generates the 3-channel county radio broadcast for the active RunState day.
 static func generate_radio_broadcast(run_state: RunState) -> Dictionary:
 	var day: int = run_state.day
 	var start_d: int = run_state.cold_wave_start_day
@@ -206,33 +206,33 @@ static func generate_radio_broadcast(run_state: RunState) -> Dictionary:
 	else:
 		sec_note = "庇护所外墙破洞已全部封堵，防卫条件明显改善，但夜间仍有零星盗贼出没。"
 
-	var market_title: String = "城市频道 · %s" % String(mev["title"])
+	var market_title: String = "集市快报 · %s" % String(mev["title"])
 	var market_body: String = "%s %s" % [String(mev["summary"]), sec_note]
 
-	# Channel 3: Ceasefire Progress / Endless Mode
+	# Channel 3: Bridge repairs / Endless Mode
 	var war_title: String
 	var war_body: String
 	if endless:
-		war_title = "战后重建短波 · 无尽生存第 %d 天" % day
-		war_body = "虽然停火协议已经签署，但城内供应链仍未完全恢复。电台将持续播报天气与黑市行情，祝你们在漫长的重建岁月里平安度日。"
+		war_title = "北岭交通台 · 通车后的第 %d 天" % maxi(day - target, 1)
+		war_body = "便桥只通小车，煤车还得绕路。三号楼的街坊说，铁道口又有人摆摊了。"
 	else:
 		var ratio: float = float(day) / float(target)
 		var days_left: int = maxi(target - day + 1, 1)
 		if days_left <= 1:
-			war_title = "国际频道 · 停火协议即将生效！"
-			war_body = "重大快讯！各方代表已在日内瓦签字，停火令将在明天黎明正式生效！熬过今晚，这场漫长的围城之战就结束了！"
+			war_title = "北岭交通台 · 明早发车"
+			war_body = "北桥便道已通过验收。明早六点，接驳车停在机修厂正门。司机说，车上有暖风。"
 		elif days_left <= 2:
-			war_title = "国际频道 · 停火草案达成（曙光在望）"
-			war_body = "战区外围炮火已明显稀疏，维和车队正在边境集结。据说只需再坚持约 %d 天，停火就会全面落实。千万不要在黎明前倒下！" % days_left
+			war_title = "北岭交通台 · 桥面合龙"
+			war_body = "最后一段桥面已经吊装完毕。接下来要试车，预计再过两夜就能接人。"
 		elif ratio >= 0.55:
-			war_title = "国际频道 · 和谈出现实质进展"
-			war_body = "国际调停团宣布停火谈判进入最终磋商阶段，城外围困虽未解除，但已能看到结束的希望。预计战局还会持续约 %d 天。" % days_left
+			war_title = "北岭交通台 · 南北两岸同时施工"
+			war_body = "两岸工人已经能隔着河面喊话了。抢修队说，再等 %d 夜，第一辆车就能过来。" % days_left
 		elif ratio >= 0.28:
-			war_title = "国际频道 · 人道停火呼声高涨"
-			war_body = "前线僵持不下，国际组织正施压各方开放人道走廊。街区补给依旧匮乏，请稳妥规划食物、净水与医疗储备。"
+			war_title = "北岭交通台 · 起重机到了"
+			war_body = "机修厂的老吊车开到了北岸。架桥用的钢梁还在路上，家属院暂时无法恢复供暖。"
 		else:
-			war_title = "国际频道 · 围城战事胶着"
-			war_body = "炮击声从清晨响到黄昏，城市交通与供水全部中断。短期内看不到停战迹象，活下去是眼下唯一的目标。"
+			war_title = "北岭交通台 · 北桥中断"
+			war_body = "河冰撞塌了北桥。老厂区断水停暖，手机时通时断。县里的抢修队正在南岸搭便桥。"
 
 	return {
 		"day": day,

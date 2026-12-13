@@ -100,7 +100,7 @@ static func create_new_run(target_days: int = ShelterConstants.DEFAULT_CEASEFIRE
 
 	rs.prepare_for_new_day()
 	rs.last_morning_report = [
-		"第 1 天黎明。我们在废墟中找到了一栋两层老屋，必须尽快搜集物资、搭好床铺与炉灶，熬过 %d 天直至停火。" % rs.ceasefire_target_day,
+		"北岭县，机修厂家属院三号楼。北桥断了，先清出能睡觉的地方，备足 %d 天的吃食和柴火。" % rs.ceasefire_target_day,
 	]
 	return rs
 

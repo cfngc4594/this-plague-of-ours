@@ -112,7 +112,7 @@ func show_game_over_memorial(day_num: int, report_lines: Array[String]) -> void:
 	visible = true
 	%DateStamp.text = "第 %d 天" % maxi(day_num - 1, 1)
 	_title_lbl.text = "留下的名字"
-	_sub_lbl.text = "在残酷的围城之夜中，庇护所的所有幸存者均已离世。你可以点击下方按钮重新开始一段新的求生历程。"
+	_sub_lbl.text = "三号楼最后一盏灯也熄了。你可以重新开始。"
 	_back_btn.visible = false
 	_confirm_btn.text = "重新开始新档案"
 	_confirm_btn.disabled = false
@@ -130,8 +130,8 @@ func show_victory_epilogue(day_num: int, report_lines: Array[String]) -> void:
 
 	visible = true
 	%DateStamp.text = "第 %d 天" % day_num
-	_title_lbl.text = "停火以后"
-	_sub_lbl.text = "你们熬过了漫长的围城岁月，迎来了停火的曙光。"
+	_title_lbl.text = "通车以后"
+	_sub_lbl.text = "第一辆接驳车到了厂门口。你们可以搭车离开，也可以留下来。"
 	_back_btn.visible = false
 	_confirm_btn.text = "开启新的一局"
 	_confirm_btn.disabled = false

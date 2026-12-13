@@ -367,14 +367,14 @@ static func get_survivor_configs() -> Array[Dictionary]:
 	return [
 		{
 			"id": "pavle",
-			"display_name": "帕夫洛",
-			"subtitle": "跑得快",
+			"display_name": "周远",
+			"subtitle": "外卖骑手",
 			"backpack_slots": 12,
 			"floor": 0,
 			"x": -2.1,
 			"facing": 1.0,
-			"coat_color": Color(0.24, 0.26, 0.29),
-			"accent_color": Color(0.68, 0.64, 0.56),
+			"coat_color": Color(0.81, 0.51, 0.08),
+			"accent_color": Color(0.91, 0.85, 0.64),
 			"portrait_style": 0,
 			"initial_stats": {
 				"hunger": 54.0,
@@ -386,8 +386,8 @@ static func get_survivor_configs() -> Array[Dictionary]:
 		},
 		{
 			"id": "katia",
-			"display_name": "卡蒂娅",
-			"subtitle": "善于交涉",
+			"display_name": "林岚",
+			"subtitle": "旧货摊主",
 			"backpack_slots": 10,
 			"floor": 1,
 			"x": -5.8,
@@ -411,8 +411,8 @@ static func get_recruitable_survivor_configs() -> Array[Dictionary]:
 	return [
 		{
 			"id": "bruno",
-			"display_name": "布鲁诺",
-			"subtitle": "前厨师 · 勤恳稳重",
+			"display_name": "马师傅",
+			"subtitle": "食堂掌勺",
 			"backpack_slots": 10,
 			"floor": 0,
 			"x": -7.4,

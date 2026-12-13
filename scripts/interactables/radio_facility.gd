@@ -87,13 +87,13 @@ func has_urgent_alert() -> bool:
 
 
 func get_work_status_text() -> String:
-	return "收听战时广播"
+	return "收听县台广播"
 
 
 func get_action_tooltip() -> String:
 	if has_listened_today():
-		return "重听今日战时广播（气象 / 物价 / 停火进展）"
-	return "派人收听今日广播（获取寒潮/物价/停火情报 · 提振全队心情）"
+		return "重听今日县台广播（气象 / 物价 / 抢修进展）"
+	return "派人收听今日广播（获取寒潮/物价/通车消息 · 提振全队心情）"
 
 
 func get_icon_variant() -> StringName:
@@ -111,5 +111,5 @@ func complete_work(survivor_id: StringName) -> void:
 	work_progress = 0.0
 	AudioManager.play_sfx(&"radio_static", -4.5, 0.04, 0.25)
 	GameState.listen_to_radio(survivor_id)
-	GameState.emit_toast(global_position + Vector3(0.0, 1.65, 0.0), "已收听当日战时广播，全队心情稍有缓和。", true)
+	GameState.emit_toast(global_position + Vector3(0.0, 1.65, 0.0), "已收听当日县台广播，全队心情稍有缓和。", true)
 	GameState.interactable_state_changed.emit(interactable_id)

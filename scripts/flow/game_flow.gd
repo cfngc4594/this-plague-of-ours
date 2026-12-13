@@ -351,4 +351,4 @@ func _on_endless_mode_requested() -> void:
 	var rs := GameState.run_state
 	if rs.is_cold_wave_day() and not rs.is_cold_wave_day(rs.day - 1):
 		_hud.story.play_dawn(_camera, [])
-	voices.announce("无尽生存模式", "停火后的第一个清晨")
+	voices.announce("无尽生存模式", "北桥通车后的第一个清晨")

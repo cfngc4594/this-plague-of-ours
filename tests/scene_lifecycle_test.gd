@@ -221,10 +221,10 @@ func _check_radio_and_visitors() -> void:
 	var alert := data.duplicate()
 	alert.weather_alert = true
 	alert.day = 12
-	alert.war_title = "战后重建短波 · 测试"
+	alert.war_title = "北岭交通台 · 测试"
 	panel.open_with_broadcast(alert)
 	_check(panel.get_node("%DateStamp").text == "第 12 天" and subject.get_theme_color("font_color") == ChalkIcons.COLD
-		and panel.get_node("%News").get_node("%Channel").text == "战后重建短波", "Date, weather alert and station update together")
+		and panel.get_node("%News").get_node("%Channel").text == "北岭交通台", "Date, weather alert and station update together")
 	panel.open_with_broadcast(data)
 	_check(not subject.has_theme_color_override("font_color"), "Cold ink clears on an ordinary broadcast")
 	panel.close_panel()
@@ -524,7 +524,7 @@ func _check_epilogue() -> void:
 	_check(living != memorial and living.border_color != ShelterConstants.COLOR_DANGER_RED
 		and memorial.border_color == ShelterConstants.COLOR_DANGER_RED,
 		"An individual memorial style cannot change a surviving character's story")
-	_check(photos.get_child(0).get_node("Status").text == "幸存至停火"
+	_check(photos.get_child(0).get_node("Status").text == "等到了通车"
 		and photos.get_child(1).get_node("Status").text == "阵亡于第 2 天",
 		"Each photo reports the corresponding character's fate")
 	var old_photo := photos.get_child(0)
