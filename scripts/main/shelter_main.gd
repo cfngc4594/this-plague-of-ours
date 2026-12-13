@@ -5,6 +5,10 @@ extends Node3D
 ## are resolved on access so callers cannot accidentally retain the previous map.
 static var skip_autoload_on_boot := false
 
+const MIN_ASPECT := 4.0 / 3.0
+var _paused_for_rotation := false
+var _web_resize: JavaScriptObject
+
 @onready var world_root: WorldRoot = $WorldRoot
 @onready var shelter_camera: ShelterCamera = $CameraRig
 @onready var environment: AreaEnvironment = $Environment
@@ -45,7 +49,13 @@ var weather_atmosphere: WeatherAtmosphere:
 
 
 func _ready() -> void:
-	get_window().size_changed.connect(_fit_window, CONNECT_DEFERRED)
+	if OS.has_feature("web"):
+		# A change to the letterbox alone doesn't resize Godot's viewport.
+		# Listen to the same window as the rotation prompt, even while paused.
+		_web_resize = JavaScriptBridge.create_callback(func(_args: Array) -> void: _fit_window.call_deferred())
+		JavaScriptBridge.get_interface("window").addEventListener("resize", _web_resize)
+	else:
+		get_window().size_changed.connect(_fit_window, CONNECT_DEFERRED)
 	_fit_window()
 	charcoal_overlay.setup(shelter_camera)
 	game_flow.active_save_path = active_save_path
@@ -59,17 +69,39 @@ func _fit_window() -> void:
 		# The WebGL backing buffer can be two or three times the CSS viewport.
 		var browser := JavaScriptBridge.get_interface("window")
 		available = Vector2(browser.innerWidth, browser.innerHeight)
+		_set_rotation_pause(browser.gameRequiresRotation == true)
+	elif OS.has_feature("mobile"):
+		available /= maxf(DisplayServer.screen_get_scale(), 1.0)
 	if available.x <= 0 or available.y <= 0:
 		return
-	# Keep canvas_items + expand so the camera, world markers and pointer
-	# all share one coordinate system. Only the logical UI density changes.
+	# keep_height expands horizontally. On narrower windows give the scene
+	# more height down to 4:3, then letterbox without moving input off target.
+	available.y = minf(available.y, available.x / MIN_ASPECT)
 	var reference := Vector2i(1280, 720)
 	if available.x < 960 or available.y < 540:
-		var portrait := available.x < available.y
-		var minimum := Vector2(480, 800) if portrait else Vector2(860, 480)
-		reference = Vector2i((available * 1.2).round().max(minimum))
+		reference = Vector2i((available * 1.2).round().max(Vector2(860, 480)))
+	reference.y = maxi(reference.y, ceili(reference.x / available.aspect()))
 	if window.content_scale_size != reference:
 		window.content_scale_size = reference
+
+
+func _set_rotation_pause(required: bool) -> void:
+	# Freeze the opening and the world together. Never change the player's
+	# clock speed or take over a pause held by another part of the game.
+	if required and not get_tree().paused:
+		shelter_camera.cancel_gestures()
+		get_tree().paused = true
+		_paused_for_rotation = true
+	elif not required and _paused_for_rotation:
+		get_tree().paused = false
+		_paused_for_rotation = false
+
+
+func _exit_tree() -> void:
+	if _web_resize:
+		JavaScriptBridge.get_interface("window").removeEventListener("resize", _web_resize)
+	if _paused_for_rotation:
+		get_tree().paused = false
 
 
 func enter_night_scavenge(

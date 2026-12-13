@@ -12,7 +12,7 @@ content_margin_right = 18.0
 content_margin_bottom = 18.0
 
 [node name="SurvivorCard" type="Control" unique_id=706420743]
-custom_minimum_size = Vector2(156, 136)
+custom_minimum_size = Vector2(156, 112)
 layout_mode = 3
 anchors_preset = 0
 offset_right = 268.0
@@ -29,17 +29,19 @@ anchors_preset = 0
 offset_left = 6.0
 offset_top = 6.0
 anchor_right = 1.0
+anchor_bottom = 1.0
 offset_right = -6.0
-offset_bottom = 130.0
+offset_bottom = -6.0
 mouse_filter = 2
 
 [node name="Details" type="VBoxContainer" parent="InnerClip" unique_id=1236598610]
 unique_name_in_owner = true
 layout_mode = 0
+anchor_bottom = 1.0
 offset_left = 9.0
 offset_top = 2.0
 offset_right = 120.0
-offset_bottom = 122.0
+offset_bottom = -2.0
 mouse_filter = 2
 theme_override_constants/separation = -3
 

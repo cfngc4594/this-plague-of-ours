@@ -73,7 +73,12 @@ func _ready() -> void:
 	mouse_exited.connect(_hover.bind(false))
 
 
-func fit_journal(viewport_size: Vector2) -> void:
+func fit_layout(viewport_size: Vector2) -> void:
+	# Keep ground-floor interactions clear without shrinking the status text.
+	var short := viewport_size.y < 570
+	size.y = 112 if short else 136
+	_sub_label.visible = not short
+	pivot_offset = size * 0.5
 	# The journal above the leftmost card can run off either edge on phones.
 	# Detach its transform so it stays readable even in a three-person row.
 	var compact := viewport_size.x < 880.0 or viewport_size.y < 620.0
@@ -273,8 +278,7 @@ func _refresh_bio_content() -> void:
 func set_selected_state(selected: bool) -> void:
 	is_selected = selected
 	size.x = 268.0 if selected else 156.0
-	pivot_offset = size * 0.5
-	_vbox.size.x = 116.0 if selected else 91.0
+	_vbox.offset_right = _vbox.offset_left + (116.0 if selected else 91.0)
 	z_index = 4 if selected else 2
 	_refresh_text_colors()
 	queue_redraw()

@@ -13,7 +13,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if DisplayServer.get_name() == "headless":
 		if args.size() != 2 or args[0].to_int() <= 0 or args[1].to_int() <= 0:
-			push_error("Pass the layout size after --, e.g. -- 390 844")
+			push_error("Pass the layout size after --, e.g. -- 844 390")
 			get_tree().quit(2)
 			return
 		get_window().size = Vector2i(args[0].to_int(), args[1].to_int())
@@ -96,6 +96,7 @@ func _run() -> void:
 	hud.story.skip()
 	await _snap("day", hud._day_top_bar, 18)
 	_check_bar(hud._day_top_bar, "Inventory", "EndDay")
+	_check_shelter_cards(hud)
 	hud.controls.get_node("%Menu").pressed.emit()
 	hud.controls.toggle_hint()
 	await _snap("menu", hud.controls.get_node("%HintPanel"))
@@ -187,6 +188,13 @@ func _run() -> void:
 	confirm.pressed.emit()
 	_check(GameState.active_location_id == &"abandoned_house" and GameState.night_backpack.get_used_slots() > 0,
 		"Expected packed items in the abandoned house")
+	await _snap("first_night", hud._night_top_bar, 12)
+	var voices := main.game_flow.voices
+	var scavenger := GameState.get_survivor(GameState.night_scavenger_id)
+	var thought: Rect2 = voices._lines[scavenger.get_instance_id()].box
+	var equipment: Control = hud._night_top_bar.get_node("Equipment")
+	_check(thought.has_area() and not thought.intersects(equipment.get_global_rect()),
+		"Night action buttons clear the first exploration hint")
 	GameState.night_loot_panel_requested.emit(&"ah_cab_hall", "客厅旧木柜")
 	await _snap("night_loot", hud.night_loot_panel)
 	hud.close_non_overnight_modals()
@@ -207,6 +215,17 @@ func _run() -> void:
 	get_tree().quit(1 if _errors else 0)
 
 
+func _check_shelter_cards(hud: ShelterHud) -> void:
+	var bounds := get_viewport().get_visible_rect()
+	for card: SurvivorCard in hud._switcher_panel.get_children():
+		var rect := card.get_global_transform() * Rect2(Vector2.ZERO, card.size)
+		_check(bounds.encloses(rect), "Survivor card clipped: " + card.display_name)
+		for bubble: Control in hud._bubbles.values():
+			if bubble.is_visible_in_tree():
+				var center := bubble.get_global_transform() * bubble.pivot_offset
+				_check(not rect.grow(12).has_point(center), "Survivor card obscures " + bubble.name)
+
+
 func _check_populated_shelter(main: ShelterMain) -> void:
 	var hud := main.shelter_hud
 	var run := RunState.create_new_run()
@@ -221,10 +240,8 @@ func _check_populated_shelter(main: ShelterMain) -> void:
 	GameState.select_survivor(&"bruno")
 	await _snap("built", hud._day_top_bar, 14)
 	_check(hud._switcher_panel.get_child_count() == 3, "Expected three survivor cards")
+	_check_shelter_cards(hud)
 	var bounds := get_viewport().get_visible_rect()
-	for card: SurvivorCard in hud._switcher_panel.get_children():
-		_check(bounds.encloses(card.get_global_transform() * Rect2(Vector2.ZERO, card.size)),
-			"Survivor card clipped: " + card.display_name)
 	var first: SurvivorCard = hud._switcher_panel.get_child(0)
 	first.toggle_bio_popover()
 	await _snap("journal_three", first.get_node("%BioPopover"))

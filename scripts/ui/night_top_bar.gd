@@ -21,13 +21,13 @@ func setup() -> void:
 	GameState.equipped_weapon_changed.connect(_on_equipped_weapon_changed)
 
 
-func fit_layout(narrow: bool, compact: bool) -> void:
+func fit_layout(compact: bool) -> void:
 	$TimeStrip.fit_layout(compact)
-	$Backpack.fit_layout(narrow, Rect2(-4, 62, 193, 46))
-	$Exit.fit_layout(narrow, Rect2(201, 62, 154, 46))
-	$Mode.fit_layout(narrow, Rect2(-4, 116, 193, 46))
-	$Equipment.fit_layout(narrow, Rect2(201, 116, 252, 46))
-	$Location.position.y = 169 if narrow else 212
+	$Backpack.fit_layout(compact, Rect2(-4, 62, 193, 46))
+	$Exit.fit_layout(compact, Rect2(201, 62, 154, 46))
+	$Mode.fit_layout(compact, Rect2(-4, 116, 193, 46))
+	$Equipment.fit_layout(compact, Rect2(201, 116, 252, 46))
+	$Location.position.y = 169 if compact else 212
 
 
 func show_location(location_id: StringName) -> void:

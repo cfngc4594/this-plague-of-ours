@@ -5,9 +5,6 @@ extends VBoxContainer
 @export var margins := Vector2(72, 56)
 @export var min_extent := Vector2(700, 450)
 @export var max_extent := Vector2(980, 590)
-## Multi-column dialogs can use the extra height for stacked scroll panes.
-@export var portrait_columns: Array[BoxContainer] = []
-@export var portrait_height := 0.0
 
 
 func _ready() -> void:
@@ -21,13 +18,5 @@ func _fit_viewport() -> void:
 	var extent := get_viewport_rect().size
 	if extent.x <= 10.0 or extent.y <= 10.0:
 		return
-	var portrait := extent.x < 800 and extent.y > extent.x
-	for column in portrait_columns:
-		column.vertical = portrait
-
 	var available := extent - Vector2(28, 40)
-	if portrait:
-		var height := portrait_height if portrait_height > 0 else max_extent.y
-		custom_minimum_size = available.min(Vector2(max_extent.x, height))
-	else:
-		custom_minimum_size = (extent - margins).clamp(min_extent, max_extent).min(available)
+	custom_minimum_size = (extent - margins).clamp(min_extent, max_extent).min(available)

@@ -82,7 +82,6 @@ script = ExtResource("shell")
 margins = Vector2(64, 42)
 min_extent = Vector2(740, 520)
 max_extent = Vector2(980, 760)
-portrait_height = 830.0
 
 [node name="PolaroidRow" type="HBoxContainer" parent="Center/ModalShell" unique_id=127970015]
 unique_name_in_owner = true

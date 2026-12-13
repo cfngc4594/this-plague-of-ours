@@ -28,6 +28,13 @@ func _run() -> void:
 	var main := MAIN.instantiate() as ShelterMain
 	main.active_save_path = slot
 	add_child(main)
+	_check(ProjectSettings.get_setting("display/window/handheld/orientation") == DisplayServer.SCREEN_SENSOR_LANDSCAPE,
+		"Native handhelds allow both landscape directions")
+	var opening_time := main.shelter_hud.story._seconds
+	main._set_rotation_pause(true)
+	await get_tree().process_frame
+	_check(main.shelter_hud.story._seconds == opening_time, "Rotation prompt holds the opening")
+	main._set_rotation_pause(false)
 	main.shelter_hud.story.skip()
 	_camera = main.shelter_camera
 	await get_tree().process_frame
@@ -58,7 +65,7 @@ func _run() -> void:
 	await _check_pan("Return")
 	await _check_zoom("Return")
 	await _check_scroll_boundaries()
-	await _check_phone_layout(main.shelter_hud)
+	await _check_phone_layout(main)
 	main.queue_free()
 	await get_tree().process_frame
 	SaveManager.delete_save(slot)
@@ -67,7 +74,8 @@ func _run() -> void:
 	get_tree().quit(1 if _failed else 0)
 
 
-func _check_phone_layout(hud: ShelterHud) -> void:
+func _check_phone_layout(main: ShelterMain) -> void:
+	var hud := main.shelter_hud
 	var window := get_window()
 	var bar := hud._day_top_bar
 	var menu: Button = hud.controls.get_node("%Menu")
@@ -76,17 +84,27 @@ func _check_phone_layout(hud: ShelterHud) -> void:
 	var shell: Control = inventory.get_node("Center/ModalShell")
 	var split: BoxContainer = shell.get_node("Split")
 	_camera.frame_shelter()
-	window.size = Vector2i(390, 844)
+	window.size = Vector2i(844, 390)
 	for frame in 3:
 		await get_tree().process_frame
 	var bounds := window.get_visible_rect()
 	var scale_factor := window.size.x / bounds.size.x
-	_check(fast.size.y * scale_factor >= 34 and menu.size.y * scale_factor >= 34,
-		"Phone speed and menu buttons retain usable touch areas")
+	for target: Control in [fast, menu, bar.get_node("Inventory"), bar.get_node("EndDay")]:
+		_check(target.size.y * scale_factor >= 34, "Phone touch area: " + target.name)
 	_check(not menu.get_global_rect().intersects(bar.get_node("TimeStrip").get_global_rect()),
-		"Portrait menu clears the clock")
+		"Landscape menu clears the clock")
 	_tap(fast)
 	_check(GameState.time_scale == 2.0, "Phone tap reaches the fast button")
+	var minutes := GameState.run_state.day_minutes
+	main._set_rotation_pause(true)
+	main._set_rotation_pause(true)
+	_key(KEY_P)
+	await get_tree().process_frame
+	_check(get_tree().paused and GameState.run_state.day_minutes == minutes, "Rotation holds the clock")
+	main._set_rotation_pause(false)
+	await get_tree().process_frame
+	_check(GameState.time_scale == 2.0 and GameState.run_state.day_minutes > minutes,
+		"Rotation restores fast play and ignores input behind the prompt")
 	_tap(menu)
 	await get_tree().process_frame
 	var actions: Control = hud.controls.get_node("%Actions")
@@ -94,17 +112,26 @@ func _check_phone_layout(hud: ShelterHud) -> void:
 	_tap(menu)
 	_tap(bar.get_node("Inventory"))
 	await get_tree().process_frame
-	_check(inventory.visible and split.vertical and bounds.encloses(shell.get_global_rect()),
-		"Portrait inventory stacks its panels")
-	for extent in [Vector2i(844, 390), Vector2i(360, 640), Vector2i(1280, 720)]:
+	main._set_rotation_pause(true)
+	main._set_rotation_pause(false)
+	_check(inventory.visible and GameState.is_modal_open() and not split.vertical and bounds.encloses(shell.get_global_rect()),
+		"Inventory retains its pause and side-by-side panels across rotation")
+	for extent in [Vector2i(390, 844), Vector2i(667, 375), Vector2i(1024, 768), Vector2i(1680, 720), Vector2i(1280, 720)]:
 		window.size = extent
 		for frame in 3:
 			await get_tree().process_frame
-		_check(split.vertical == (extent.x < extent.y) and window.get_visible_rect().encloses(shell.get_global_rect()),
+		bounds = window.get_visible_rect()
+		_check(absf(bounds.size.aspect() - maxf(Vector2(extent).aspect(), 4.0 / 3.0)) < 0.005,
+			"Landscape framing at " + str(extent))
+		_check(not split.vertical and bounds.encloses(shell.get_global_rect()),
 			"Open inventory adapts to " + str(extent))
 	_tap(inventory.get_node("%ExitButton"))
 	_check(not inventory.visible and window.content_scale_size == Vector2i(1280, 720),
 		"Desktop layout and input recover after phone rotation")
+	GameState.set_time_scale(0.0)
+	main._set_rotation_pause(true)
+	main._set_rotation_pause(false)
+	_check(GameState.time_scale == 0.0 and not get_tree().paused, "Player pause survives rotation")
 
 
 func _tap(control: Control) -> void:

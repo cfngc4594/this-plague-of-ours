@@ -58,7 +58,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=1292767521 node_paths=PackedStringArray("portrait_columns")]
+[node name="ModalShell" type="VBoxContainer" parent="Center" unique_id=1292767521]
 custom_minimum_size = Vector2(1060, 580)
 layout_mode = 2
 mouse_filter = 2
@@ -67,8 +67,6 @@ script = ExtResource("shell")
 margins = Vector2(56, 48)
 min_extent = Vector2(760, 470)
 max_extent = Vector2(1120, 630)
-portrait_columns = [NodePath("Columns")]
-portrait_height = 1070.0
 
 [node name="Header" type="HBoxContainer" parent="Center/ModalShell" unique_id=850989260]
 layout_mode = 2

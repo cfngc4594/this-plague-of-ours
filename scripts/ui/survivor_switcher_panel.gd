@@ -63,8 +63,8 @@ func _layout_cards() -> void:
 		var active := sid == GameState.selected_survivor_id or _card_order.size() == 1
 		var away := GameState.run_state != null and GameState.run_state.is_survivor_away_helping(sid)
 		card.set_selected_state(active)
-		card.fit_journal(viewport_size)
-		card.position = Vector2(right - card.size.x, -1.0 if active else 11.0)
+		card.fit_layout(viewport_size)
+		card.position = Vector2(right - card.size.x, size.y - card.size.y - (13.0 if active else 1.0))
 		card.rotation_degrees = -1.25 if active else (1.4 if i % 2 else -1.75)
 		card.modulate = Color(0.65, 0.72, 0.68, 0.85) if away else Color.WHITE
 		right -= card.size.x - 6.0

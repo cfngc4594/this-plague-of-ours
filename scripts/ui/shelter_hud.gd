@@ -137,11 +137,10 @@ func setup(camera: Camera3D, slot_manager: BuildSlotManager) -> void:
 
 func _layout_hud() -> void:
 	var extent := get_viewport().get_visible_rect().size
-	var narrow := extent.x < 800
-	var compact := narrow or extent.y < 620
-	_day_top_bar.fit_layout(narrow, compact)
-	_night_top_bar.fit_layout(narrow, compact)
-	controls.fit_layout(narrow, compact)
+	var compact := extent.y < 620
+	_day_top_bar.fit_layout(compact)
+	_night_top_bar.fit_layout(compact)
+	controls.fit_layout(compact)
 
 
 # Audio and contextual menus keep the underlying room playable and sharp.

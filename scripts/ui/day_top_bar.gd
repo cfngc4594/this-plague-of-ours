@@ -21,12 +21,12 @@ func setup() -> void:
 	GameState.visitor_state_changed.connect(_on_visitor_state_changed)
 
 
-func fit_layout(narrow: bool, compact: bool) -> void:
+func fit_layout(compact: bool) -> void:
 	$TimeStrip.fit_layout(compact)
-	$Inventory.fit_layout(narrow, Rect2(-4, 62, 193, 46))
-	$EndDay.fit_layout(narrow, Rect2(201, 62, 154, 46))
-	_day_info_lbl.position.y = 115 if narrow else 141
-	_visitor_alert_btn.position.y = 152 if narrow else 178
+	$Inventory.fit_layout(compact, Rect2(-4, 62, 193, 46))
+	$EndDay.fit_layout(compact, Rect2(201, 62, 154, 46))
+	_day_info_lbl.position.y = 115 if compact else 141
+	_visitor_alert_btn.position.y = 152 if compact else 178
 
 
 func _on_day_time_updated(day: int, minutes: float, speed: float, paused: bool) -> void:

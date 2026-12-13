@@ -140,10 +140,12 @@ Godot 4.7 在 macOS 上将捏合和滚动分别作为 `InputEventMagnifyGesture`
 `UI/HudRoot` 中，世界投影、动作选单、建造徽标、人物对白和系统通知位于日夜栏、角色切换和右上角控件下方，`ModalsRoot` 管理弹窗。日间 [day_hud.tscn](../scenes/ui/day_hud.tscn) 与夜间 [night_hud.tscn](../scenes/ui/night_hud.tscn) 共用 `time_strip.tscn`，各自保留操作按钮。独立打开弹窗场景便于编辑默认隐藏的内容。
 
 - [chalk_theme.tres](../scenes/ui/chalk_theme.tres) 保存随项目发布的中文字体、文字层级和控件状态。场景与动态创建的控件通过 `theme_type_variation` 选择样式。自绘文字用 `get_theme_font_size("font_size", "Caption")` 等方式取相应字号。由场景主题加载字体，可避免首次导入前读取不存在的字体缓存。
-- 桌面默认逻辑尺寸为 1280×720。[ShelterMain](../scripts/main/shelter_main.gd) 按可用窗口大小调整小屏的逻辑尺寸，Web 端以浏览器 CSS 像素衡量。保留 `canvas_items` 和 `expand`，让相机投影、HUD 和触摸共用坐标。窄屏下时间条独占一行，日夜操作和菜单移到下方，手记在屏幕中央打开。
+- 全平台使用横屏。原生移动端在 [project.godot](../project.godot) 中使用 `SCREEN_SENSOR_LANDSCAPE`，支持左右两个横屏方向。桌面默认逻辑尺寸为 1280×720。[ShelterMain](../scripts/main/shelter_main.gd) 配合 `canvas_items` 和 `keep_height` 让宽屏显示更多左右场景，较窄窗口扩展高度至 4:3，再窄时上下留黑边。相机投影、HUD 和输入共用视口坐标。
+- 小屏以 860×480 为逻辑尺寸下限。Web 端按浏览器 CSS 像素计算，原生移动端按屏幕缩放系数换算。高度不足 620 时，日夜操作按钮并排，菜单分行，手记居中。高度不足 570 时，人物卡收起副标题，给一楼交互图标留出空间。
+- [Web 模板](../web/index_shell.html) 在触屏设备竖屏时显示旋转提示并阻断画布输入。资源可以继续加载，启动错误优先显示。`ShelterMain` 监听浏览器窗口变化并读取 `window.gameRequiresRotation`，让过场和游戏一起暂停。转回横屏只释放转屏产生的暂停，保留原有倍速、手动暂停和弹窗。仅改变黑边高度时，Godot 的视口尺寸可能不变，因此 Web 端直接监听浏览器的 `resize`。
 - 正文 `Body`、短标题 `Headline` 和常规按钮使用 16，注释 `Caption` 和小按钮使用 14。分区、紧凑弹窗、大面板和过场标题依次使用 `SectionTitle` 18、`CompactTitle` 22、`PanelTitle` 26、`StoryTitle` 44。时间、频率和库存数量用 `Numerals` 系列，日期中的「天」「夜」保留汉字原宽。
 - [ChalkIcons](../scripts/ui/chalk_icons.gd) 处理字体回退、图标、纸纹和颜色。确认、返回、菜单和行内操作分别用 `AccentButton`、`PaperButton`、`UtilityButton`、`DarkButton`。用 `make_note` 标注晨报和访客结果，用 [DateStamp](../scenes/ui/components/date_stamp.tscn) 显示广播与过夜日期。灰蓝提示寒冷，红色提示危险，灰绿提示好转，橙色标记选择与主要操作。
-- [ModalShell](../scripts/ui/components/modal_shell.gd) 结合视口、边距和尺寸上下限调整布局。将需要在窄屏上下排列的 `BoxContainer` 放入 `portrait_columns`，用 `portrait_height` 指定竖屏高度上限。长列表在容器内滚动，主要操作留在滚动区域外。整备背包时保留仓库滚动位置，重新进入整备页时复位。
+- [ModalShell](../scripts/ui/components/modal_shell.gd) 结合视口、边距和尺寸上下限调整布局。仓库、制作和交易等双栏面板保持左右排列，长列表在容器内滚动，主要操作留在滚动区域外。整备背包时保留仓库滚动位置，重新进入整备页时复位。
 - [ModalPanel](../scripts/ui/components/modal_panel.gd) 让普通弹窗只申请和释放一次暂停。可在检查器的 `Transient Lists` 指定弹窗关闭时应清空的列表，手工放置的子节点会保留。音频设置沿用 `pause_world = false`。过夜与结局使用流程暂停标记。增加弹窗时在 `ModalsRoot` 中实例化，同时检查 `ShelterHud.close_non_overnight_modals`、快捷键返回和背景输入拦截。
 - [overnight_panel.tscn](../scenes/ui/overnight_panel.tscn) 负责阶段和确认、返回操作。[overnight](../scenes/ui/overnight/) 下的 `assignment`、`city_map`、`packing`、`morning_report` 分别管理分工、地图、装包和报告。备选物品会暂时从仓库扣除。返回或取消时归还，确认出发时先复制背包并清空临时包，再发出出发信号，防止关闭界面时重复归还。
 - [components](../scenes/ui/components/) 中的物品行、物品格和背包格提供可继承的布局。门的动作选项、结局照片和每人的经历卡片也可单独编辑。按库存、人数和阶段决定实例数量。[DynamicControls](../scripts/ui/components/dynamic_controls.gd) 在同帧刷新时先移除旧控件，再排队释放，避免重复命中。[projected_bubble.gd](../scripts/ui/components/projected_bubble.gd) 负责将世界锚点投影到屏幕，图标、轮廓、音波和进度等按当前状态绘制。
@@ -175,7 +177,7 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot
 "$GODOT" --headless --path . --import
 "$GODOT" --headless --path . res://tests/smoke_test.tscn
 "$GODOT" --headless --path . --fixed-fps 60 res://tests/camera_input_test.tscn
-"$GODOT" --headless --path . --fixed-fps 30 res://tests/visual_check.tscn -- 390 844
+"$GODOT" --headless --path . --fixed-fps 30 res://tests/visual_check.tscn -- 844 390
 "$GODOT" --headless --path . --fixed-fps 60 res://tests/night_resume_test.tscn
 "$GODOT" --headless --path . res://tests/scene_lifecycle_test.tscn -- --stress
 "$GODOT" --headless --path . --editor --quit-after 360 \
@@ -200,7 +202,7 @@ screens="$(mktemp -d)"
   res://tests/visual_check.tscn -- "$screens"
 ```
 
-安装匹配的 Web 导出模板后，可沿用现有 `Web` 预设。用独立浏览器配置或测试端口验证鼠标、键盘、触屏、装包、撤离和刷新后的进度恢复。测试场景与文档由预设排除。
+安装匹配的 Web 导出模板后，可沿用现有 `Web` 预设。用独立浏览器配置或测试端口验证鼠标、键盘、触屏、装包、撤离和刷新后的进度恢复。模拟触屏时，从 390×844 竖屏启动，转至 844×390 检查开场。分别在两倍速和仓库打开时往返转屏，确认提示期间时钟停止，转回后倍速或弹窗保持原状。桌面窄窗口应保持横向画面，无旋转提示。测试场景与文档由预设排除。
 
 ```sh
 web_dir="$(mktemp -d)"

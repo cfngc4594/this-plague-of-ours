@@ -22,8 +22,8 @@ func _ready() -> void:
 	mouse_exited.connect(_set_hovered.bind(false))
 
 
-func fit_layout(narrow: bool, narrow_rect: Rect2) -> void:
-	var bounds := narrow_rect if narrow else _original_rect
+func fit_layout(compact: bool, compact_rect: Rect2) -> void:
+	var bounds := compact_rect if compact else _original_rect
 	var shift := (bounds.size.y - size.y) * 0.5
 	position = bounds.position
 	size = bounds.size

@@ -28,7 +28,6 @@ func setup(camera: Camera3D) -> void:
 		%HintButton.text = "操作说明"
 		$FocusBadge/FollowText.text = "镜头跟随中"
 	_menu.pressed.connect(_toggle_menu)
-	_actions.draw.connect(_draw_menu_backing)
 	_placement_banner.gui_input.connect(_on_placement_input)
 	for button in [_audio_btn, _load_btn, _new_btn]:
 		button.pressed.connect(close_menu)
@@ -48,29 +47,16 @@ func setup(camera: Camera3D) -> void:
 	_on_audio_settings_updated()
 
 
-func fit_layout(narrow: bool, compact: bool) -> void:
-	$TopRightBar.offset_left = -466 if narrow else -694
-	$TopRightBar.offset_top = 72 if narrow else 12
+func fit_layout(compact: bool) -> void:
 	_menu.custom_minimum_size.y = 46 if compact else 36
-	_actions.columns = (3 if _load_btn.visible else 2) if narrow else 6
-	_actions.size_flags_horizontal = SIZE_FILL if narrow else SIZE_SHRINK_END
-	_actions.mouse_filter = MOUSE_FILTER_STOP if narrow else MOUSE_FILTER_IGNORE
+	_actions.columns = (3 if _load_btn.visible else 2) if compact else 6
 	for button: Button in _actions.get_children():
-		button.size_flags_horizontal = SIZE_EXPAND_FILL if narrow else SIZE_FILL
 		button.custom_minimum_size.y = 46 if compact else 32
 	# Leave the time strip clear even in short landscape windows.
 	var badge_x := maxf(490, (size.x - _focus_badge.size.x) * 0.5)
-	_focus_badge.position = Vector2(size.x - 166, 178) if narrow else Vector2(badge_x, 12)
+	_focus_badge.position = Vector2(badge_x, 12)
 	_placement_banner.offset_top = -218 if size.x < 1060 else -62
 	_placement_banner.offset_bottom = _placement_banner.offset_top + 42
-	_actions.queue_redraw()
-
-
-func _draw_menu_backing() -> void:
-	# On phones the menu temporarily occupies the secondary HUD rows.
-	if _actions.columns < 6:
-		var band := Rect2(-_actions.global_position.x, 0, size.x, _actions.size.y)
-		_actions.draw_rect(band, Color("131416"))
 
 
 func _on_placement_input(event: InputEvent) -> void:

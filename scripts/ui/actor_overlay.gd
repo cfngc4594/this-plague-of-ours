@@ -26,11 +26,14 @@ var _hover: SurvivorAgent
 var _time := 0.0
 var _frost := false
 var _ink: Texture2D
+@onready var _end_day: Control = $"../../DayHUD/EndDay"
+@onready var _night_equipment: Control = $"../../NightHUD/Equipment"
 
 
 func setup(camera: Camera3D) -> void:
 	_camera = camera
 	_buttons = get_node("../../WorldBubbles")
+	resized.connect(_reset_balloon_offsets)
 	_font = ChalkIcons.get_ui_font()
 	_font_size = get_theme_font_size(&"font_size", &"Body")
 	_caption_size = get_theme_font_size(&"font_size", &"Caption")
@@ -202,14 +205,25 @@ func _place_talk(actor: SurvivorAgent, anchor: Vector2, height: float, blocked: 
 		blocked.append(Rect2(point, Vector2.ZERO).grow(TALK_RADIUS * 2))
 
 
+func _reset_balloon_offsets() -> void:
+	for entry in _lines.values():
+		entry.erase("offset")
+
+
+func _ribbon_bounds() -> Rect2:
+	# On short displays the action ribbons extend across two columns.
+	var last := _night_equipment if GameState.is_night_scavenge_active() else _end_day
+	return Rect2(Vector2.ZERO, last.get_global_rect().end)
+
+
 func _layout_lines() -> void:
 	if _lines.is_empty():
 		return
-	var occupied: Array[Rect2] = []
+	var occupied: Array[Rect2] = [_ribbon_bounds()]
 	for point: Vector2 in _talk.values():
 		occupied.append(Rect2(point, Vector2.ZERO).grow(12))
 	if not _events.is_empty():
-		occupied.append(Rect2(Vector2(size.x / 2 - 162, 62), Vector2(324, 84)))
+		occupied.append(_event_bounds())
 	for entry in _lines.values():
 		var actor: Node3D = entry.actor.get_ref()
 		var anchor := _camera.unproject_position(actor.global_position + entry.anchor)
@@ -326,7 +340,7 @@ func _balloon_box(anchor: Vector2, entry: Dictionary, occupied: Array[Rect2]) ->
 			origin = Vector2(36 if anchor.x < size.x * 0.5 else -36 - extent.x, 0)
 		var least_overlap := INF
 		for shift: Vector2 in [Vector2.ZERO, Vector2(0, -1.1), Vector2(-0.48, 0), Vector2(0.48, 0),
-				Vector2(-0.48, -1.1), Vector2(0.48, -1.1)]:
+				Vector2(-0.48, -1.1), Vector2(0.48, -1.1), Vector2(0.72, 0.18)]:
 			var offset := origin + extent * shift
 			var candidate := Rect2((anchor + offset).clamp(lower, upper), extent)
 			var overlap := 0.0
@@ -360,10 +374,16 @@ func _draw_balloon(entry: Dictionary) -> void:
 		draw_string(_font, box.position + Vector2(0, _line_height * (i + 1)), entry.lines[i], HORIZONTAL_ALIGNMENT_CENTER, box.size.x, _font_size, ink)
 
 
+func _event_bounds() -> Rect2:
+	var left := maxf(size.x * 0.5 - 162, _ribbon_bounds().end.x + 14)
+	return Rect2(left, 62, 324, 84)
+
+
 func _draw_event(event: Dictionary) -> void:
 	var alpha := smoothstep(0.0, 0.3, event.age) * smoothstep(0.0, 0.6, 3.7 - event.age)
-	var top := 222 if size.x < 800 else 70
-	var rect := Rect2(Vector2(size.x / 2 - 162, top - (1.0 - alpha) * 8), Vector2(324, 76))
+	var rect := _event_bounds()
+	rect.position.y += alpha * 8
+	rect.size.y -= 8
 	draw_texture_rect(_ink, rect, false, Color(CHARCOAL, alpha * 0.92))
 	var inset := 0
 	if event.portrait:

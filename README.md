@@ -25,6 +25,8 @@
   <img src="docs/screenshots/map.webp" width="32%" alt="夜间拾荒地图，可前往废弃老宅、荒废杂货铺或占领诊所">
 </p>
 
+请横屏游玩。手机浏览器中，竖起屏幕会暂停游戏，转回横屏即可继续。
+
 网页版和 Android 版各自保存进度。Android 版支持 Android 7.0 及以上的 ARM 设备。
 
 [开发文档](docs/ARCHITECTURE.md)
