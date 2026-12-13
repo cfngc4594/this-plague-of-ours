@@ -60,6 +60,8 @@ check_godot "感染者行为" "Infected: [1-9][0-9]* passed, 0 failed" \
   --fixed-fps 60 --quit-after 900 res://tests/infected_test.tscn
 check_godot "白天搜楼与单元门" "Shelter watch: [1-9][0-9]* passed, 0 failed" \
   --fixed-fps 60 --quit-after 720 res://tests/shelter_watch_test.tscn
+check_godot "实时时钟下的搜楼与诱离" "Outbreak replay: [1-9][0-9]* passed, 0 failed" \
+  --fixed-fps 24 --quit-after 2600 res://tests/outbreak_replay.tscn
 check_godot "失序战役场景" "Outbreak views: [1-9][0-9]* passed, 0 failed" \
   --fixed-fps 60 --quit-after 600 res://tests/outbreak_view_test.tscn
 check_godot "小屏搜楼提示与触控" "Outbreak views: [1-9][0-9]* passed, 0 failed" \
