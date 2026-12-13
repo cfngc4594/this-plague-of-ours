@@ -69,6 +69,8 @@ func start(
 		GameState.infection.resident_turned.connect(_on_resident_turned)
 		GameState.infection.exposure_changed.connect(_save_exposure)
 		_hud.return_care.confirmed.connect(_return_with_care)
+		_hud.drill_requested.connect(start_drill)
+		_hud.drill_exit_requested.connect(leave_drill, CONNECT_DEFERRED)
 	if loaded and _resume_exploration():
 		return
 	_enter_shelter()

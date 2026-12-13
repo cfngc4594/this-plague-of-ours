@@ -23,6 +23,8 @@ signal night_scavenge_started(scavenger_id: StringName, location_id: StringName,
 signal morning_continued()
 signal restart_game_requested()
 signal new_run_mode_requested(target_days: int)
+signal drill_requested()
+signal drill_exit_requested()
 signal endless_mode_requested()
 signal front_door_alert_pressed()
 signal run_to_exit_pressed()
@@ -86,7 +88,7 @@ func setup(camera: Camera3D, slot_manager: BuildSlotManager) -> void:
 	_toast_layer.setup(camera)
 	_day_top_bar.setup()
 	_day_top_bar.our_things_pressed.connect(open_inventory_panel)
-	_day_top_bar.end_day_pressed.connect(GameState.request_end_day.bind(false))
+	_day_top_bar.end_day_pressed.connect(_end_day_or_drill)
 	_day_top_bar.front_door_alert_pressed.connect(front_door_alert_pressed.emit)
 	_night_top_bar.setup()
 	_night_top_bar.backpack_pressed.connect(open_night_backpack_panel)
@@ -114,6 +116,7 @@ func setup(camera: Camera3D, slot_manager: BuildSlotManager) -> void:
 		endless_mode_requested.emit()
 	)
 	new_run_dialog.new_run_mode_selected.connect(new_run_mode_requested.emit)
+	new_run_dialog.drill_requested.connect(drill_requested.emit)
 
 	GameState.interactable_registered.connect(_on_interactable_registered)
 	GameState.interactable_removed.connect(_on_interactable_removed)
@@ -175,9 +178,20 @@ func _on_menu_input(event: InputEvent) -> void:
 
 
 func _open_new_run_dialog() -> void:
-	if not overnight_panel.is_panel_open():
-		close_non_overnight_modals()
+	if overnight_panel.is_panel_open():
+		return
+	close_non_overnight_modals()
+	if GameState.is_turning_drill():
+		drill_requested.emit()
+	else:
 		new_run_dialog.open_panel()
+
+
+func _end_day_or_drill() -> void:
+	if GameState.is_turning_drill():
+		drill_exit_requested.emit()
+	else:
+		GameState.request_end_day(false)
 
 
 func clear_dynamic_world_ui() -> void:
@@ -319,6 +333,9 @@ func _on_radio_panel_requested(broadcast: Dictionary) -> void:
 
 
 func _on_day_end_requested(forced_by_clock: bool) -> void:
+	if GameState.is_turning_drill():
+		drill_exit_requested.emit()
+		return
 	close_non_overnight_modals()
 	AudioManager.play_sfx(&"ui_paper", -4.5, 0.04, 0.15)
 	overnight_panel.open_assignment(forced_by_clock)

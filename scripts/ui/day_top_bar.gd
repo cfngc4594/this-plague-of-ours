@@ -69,6 +69,10 @@ func _refresh_temperature_and_alerts() -> void:
 	$TimeStrip.queue_redraw()
 
 	var goal_txt: String = "无尽生存模式" if rs.endless_mode else "守到第 %d 夜" % rs.ceasefire_target_day
+	var drill := GameState.is_turning_drill()
+	if drill:
+		goal_txt = "演练 · 最后一支"
+	$EndDay/Caption.text = "返回本局" if drill else "结束白天"
 	var weather_txt: String = "  ·  寒潮（室外 %+d°C）" % int(round(out_c)) if is_cold_wave else ("  ·  微冷（室外 %+d°C）" % int(round(out_c)) if out_c <= 8.0 else "")
 	if _day_info_lbl.text != goal_txt + weather_txt:
 		_day_info_lbl.text = goal_txt + weather_txt

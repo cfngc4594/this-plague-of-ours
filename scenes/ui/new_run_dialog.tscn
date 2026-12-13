@@ -149,6 +149,45 @@ theme_type_variation = &"PaperButton"
 text = "开始 6 天局"
 script = ExtResource("4_msvia")
 
+[node name="Divider3" type="Control" parent="Center/ModalShell/Card/Content"]
+visible = false
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+script = ExtResource("divider")
+
+[node name="Drill" type="BoxContainer" parent="Center/ModalShell/Card/Content"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Description" type="VBoxContainer" parent="Center/ModalShell/Card/Content/Drill"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
+
+[node name="Title" type="Label" parent="Center/ModalShell/Card/Content/Drill/Description"]
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+text = "独立演练  ·  最后一支"
+
+[node name="Details" type="Label" parent="Center/ModalShell/Card/Content/Drill/Description"]
+layout_mode = 2
+theme_type_variation = &"Body"
+size_flags_horizontal = 3
+text = "周远再过 90 分钟就会尸变。救他，还是带林岚逃走？\n演练不存档。未完成的制作会取消并退料。"
+autowrap_mode = 3
+
+[node name="StartDrill" type="Button" parent="Center/ModalShell/Card/Content/Drill"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(154, 42)
+size_flags_vertical = 4
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PaperButton"
+text = "尸变演练"
+script = ExtResource("4_msvia")
+
 [node name="Actions" type="HBoxContainer" parent="Center/ModalShell" unique_id=385198466]
 layout_mode = 2
 alignment = 1

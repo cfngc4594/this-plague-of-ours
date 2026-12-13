@@ -556,6 +556,13 @@ func _drill_lifecycle() -> void:
 	check(GameState.infection.doses() == 1, "Retry restores practice supplies")
 	GameState.advance_daytime_clock(90.5 / GameState.daytime_rate())
 	check(_watch().residents.agents.has(RIDER) and GameState.selected_survivor_id == NEIGHBOR, "Real home conversion in practice")
+	var door := GameState.get_interactable(&"door_u_west") as InteriorDoor
+	check(not door.is_open and not GameState.infection.clock_for(NEIGHBOR), "Safe while the room door is intact")
+	for i in 500:
+		_watch().tick(0.05)
+		if GameState.infection.clock_for(NEIGHBOR):
+			break
+	check(door.is_open and GameState.infection.clock_for(NEIGHBOR) != null, "An idle room is searched and breached even without a noise")
 	flow.leave_drill()
 	check(GameState.run_state == campaign and GameState.time_scale == 0 and campaign.day_minutes == now, "Restore original paused campaign")
 	check(GameState.selected_survivor_id == NEIGHBOR and GameState.get_survivor(NEIGHBOR).position.is_equal_approx(spot), "Selection and position restored")

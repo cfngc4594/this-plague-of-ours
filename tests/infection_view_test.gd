@@ -85,6 +85,7 @@ func _run() -> void:
 	check(GameState.night_backpack.get_item_count(&"blocker") == 0 and not system.clock_for(RIDER), "Night touch treatment")
 	await _rescue_choices()
 	await _indoor_alert()
+	await _practice_controls()
 	await _stair_encounter()
 	await _former_neighbors()
 	game.queue_free()
@@ -294,3 +295,56 @@ func _indoor_alert() -> void:
 		watch.tick(0.05)
 	await picture("indoor", Vector3(4.2, 7.45, 9.4), 8)
 	check(strip._target == agent and "周远" in strip.headline and not "街口" in strip.headline, "Street quiet but still hunting")
+
+
+func _open_drill() -> void:
+	var hud := game.shelter_hud
+	_tap(hud.controls._menu)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_tap(hud.controls._new_btn)
+	await picture("select_drill", Vector3.ZERO, 6)
+	var enter: Button = hud.new_run_dialog.get_node("%StartDrill")
+	check(enter.is_visible_in_tree() and not GameState.is_clock_running(), "Practice from the new game dialog")
+	check(get_viewport().get_visible_rect().encloses(enter.get_global_rect()), "Practice button reachable")
+	_tap(enter)
+	await picture("drill", Vector3.ZERO, 14)
+	check(GameState.is_turning_drill() and GameState.is_clock_running(), "Practice starts and releases dialog pause")
+	check(hud.outbreak_strip.alert.patient == RIDER and hud.outbreak_strip.alert.is_visible_in_tree(), "Practice opens with the bite visible")
+
+
+func _practice_controls() -> void:
+	var hud := game.shelter_hud
+	game.start_new_run()
+	hud.story.skip()
+	await get_tree().process_frame
+	var campaign := GameState.run_state
+	GameState.select_survivor(NEIGHBOR)
+	check(game.game_flow.save_home_progress(), "Write a normal campaign before the trial")
+	var disk := FileAccess.get_file_as_string(slot)
+	await _open_drill()
+	_tap(hud.outbreak_strip.alert.use)
+	await picture("drill_rescue", Vector3.ZERO, 10)
+	check(GameState.infection.doses() == 0 and GameState.run_state.outbreak.bites.is_empty(), "Practice cure by tapping")
+	_tap(hud.controls._menu)
+	await picture("drill_menu", Vector3.ZERO, 4)
+	check(not hud.controls._load_btn.visible and hud.controls._new_btn.text == "重试演练", "Only retry in the menu")
+	_tap(hud.controls._new_btn)
+	await get_tree().process_frame
+	check(GameState.infection.doses() == 1 and GameState.infection.clock_for(RIDER) != null, "Practice retry")
+	GameState.advance_daytime_clock(91.0 / GameState.daytime_rate())
+	await picture("drill_turned", Vector3.ZERO, 4)
+	var leave := hud._day_top_bar.get_node("EndDay") as Control
+	check(leave.get_node("Caption").text == "返回本局" and GameState.run_state.outbreak.active, "Return offered during the chase")
+	_tap(leave)
+	await picture("drill_return", Vector3.ZERO, 5)
+	check(GameState.run_state == campaign and GameState.selected_survivor_id == NEIGHBOR, "Return mid-chase")
+	check(leave.get_node("Caption").text == "结束白天" and hud.controls._new_btn.text == "新游戏", "Campaign controls restored")
+	game.game_flow.start_drill()
+	_key(KEY_T)
+	GameState.run_state.day_minutes = ShelterConstants.DAY_END_MINUTES - 1
+	GameState.advance_daytime_clock(2)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(GameState.run_state == campaign and not hud.overnight_panel.is_panel_open(), "Practice ends at dusk")
+	check(FileAccess.get_file_as_string(slot) == disk, "No practice writes to disk")

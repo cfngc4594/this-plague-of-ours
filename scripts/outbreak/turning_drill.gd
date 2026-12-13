@@ -45,7 +45,7 @@ static func scenario() -> RunState:
 	rider.add_journal_entry(run.day, "十点半挨了一口。林岚隔着门说，家里还有最后一支阻断剂。")
 	var neighbor := run.get_survivor_state(&"katia")
 	neighbor.saved_floor = 1
-	neighbor.saved_x = -1.82
+	neighbor.saved_x = -0.80
 	neighbor.saved_facing = -1
 	run.outbreak.add_bite(&"pavle", BiteClock.at(run.day, run.day_minutes) - BiteClock.DURATION + 90)
 	return run

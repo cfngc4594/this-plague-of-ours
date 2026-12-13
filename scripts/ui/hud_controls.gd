@@ -116,8 +116,9 @@ func set_placement(recipe_id: StringName) -> void:
 func set_night_mode(is_night: bool) -> void:
 	close_menu()
 	if _load_btn != null:
-		_load_btn.visible = not is_night
+		_load_btn.visible = not is_night and not GameState.is_turning_drill()
 	if _new_btn != null:
+		_new_btn.text = "重试演练" if GameState.is_turning_drill() else "新游戏"
 		_new_btn.visible = not is_night
 	if _actions.columns != 6:
 		_actions.columns = 2 if is_night else 3
