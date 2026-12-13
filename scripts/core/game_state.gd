@@ -247,6 +247,10 @@ func record_survivor_stat(survivor_id: StringName, stat_key: String, delta: int 
 			survival_stats_changed.emit(survivor_id)
 
 
+func is_turning_drill() -> bool:
+	return run_state != null and run_state.outbreak != null and run_state.outbreak.drill
+
+
 func is_night_scavenge_active() -> bool:
 	return game_mode == GameMode.NIGHT_SCAVENGE
 

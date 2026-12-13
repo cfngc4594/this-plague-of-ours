@@ -49,6 +49,7 @@ func _run() -> void:
 	_checkpoints()
 	await get_tree().process_frame
 	_lure_outside()
+	await _drill_lifecycle()
 	game.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -527,3 +528,43 @@ func _lure_outside() -> void:
 			check(not GameState.run_state.outbreak.active and not GameState.run_state.outbreak.entry_busy, "Can repair and sleep")
 			game.game_flow.confirm_overnight({NEIGHBOR: &"guard"})
 			check(game.reload_from_save() and _watch().residents.agents.is_empty(), "Departed teammate doesn't respawn")
+
+
+func _drill_lifecycle() -> void:
+	_new_day()
+	var flow := game.game_flow
+	var campaign := GameState.run_state
+	var actor := GameState.get_survivor(NEIGHBOR) as SurvivorAgent
+	actor.position = Vector3(-2.24, 3.2, 0)
+	var spot := actor.position
+	GameState.select_survivor(NEIGHBOR)
+	game.shelter_camera.focus_on_node(actor)
+	GameState.set_time_scale(0)
+	GameState.infection.bite(NEIGHBOR)
+	var disk := FileAccess.get_file_as_string(slot)
+	campaign.add_item(&"parts", 19)
+	var stock := campaign.inventory.duplicate()
+	var now := campaign.day_minutes
+	flow.start_drill()
+	check(GameState.is_turning_drill() and GameState.run_state != campaign, "Practice owns a separate temporary run")
+	check(GameState.time_scale == 1 and GameState.selected_survivor_id == RIDER, "Practice starts live on the rider")
+	check(GameState.infection.clock_for(RIDER).remaining(GameState.campaign_minutes()) == 90, "Ninety campaign minutes to decide")
+	check(_watch().stage == ShelterWatch.Stage.CLEAR and GameState.infection.treat(RIDER).ok, "One dose and no street patrol")
+	check(not flow.save_home_progress() and not SaveManager.save_run(GameState.run_state, slot), "Autosave and direct writes blocked")
+	check(not game.reload_from_save(), "Cannot load a campaign into practice")
+	flow.start_drill()
+	check(GameState.infection.doses() == 1, "Retry restores practice supplies")
+	GameState.advance_daytime_clock(90.5 / GameState.daytime_rate())
+	check(_watch().residents.agents.has(RIDER) and GameState.selected_survivor_id == NEIGHBOR, "Real home conversion in practice")
+	flow.leave_drill()
+	check(GameState.run_state == campaign and GameState.time_scale == 0 and campaign.day_minutes == now, "Restore original paused campaign")
+	check(GameState.selected_survivor_id == NEIGHBOR and GameState.get_survivor(NEIGHBOR).position.is_equal_approx(spot), "Selection and position restored")
+	check(game.shelter_camera.is_focusing_node(GameState.get_survivor(NEIGHBOR)), "Follow restored on the replacement actor")
+	check(campaign.inventory == stock and GameState.infection.clock_for(NEIGHBOR) != null, "Unsaved inventory and real countdown intact")
+	flow.start_drill()
+	GameState.infection.turn_at_home(RIDER)
+	GameState.infection.turn_at_home(NEIGHBOR, true)
+	await get_tree().process_frame
+	check(GameState.run_state == campaign and not GameState.is_overnight_active, "Total loss in practice returns without ending the campaign")
+	check(FileAccess.get_file_as_string(slot) == disk and not disk.is_empty(), "Disk unchanged through cure, restart, conversion and loss")
+	check(flow.save_home_progress() and SaveManager.load_run(slot).inventory == stock, "Normal saving re-enabled")

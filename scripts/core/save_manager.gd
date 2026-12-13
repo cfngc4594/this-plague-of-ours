@@ -9,7 +9,7 @@ const DEFAULT_SAVE_PATH: String = "user://this_plague_of_ours_save.json"
 
 
 static func save_run(run_state: RunState, path: String = DEFAULT_SAVE_PATH) -> bool:
-	if run_state == null:
+	if run_state == null or (run_state.outbreak and run_state.outbreak.drill):
 		return false
 	# A caller using the legacy default must never replace the other campaign.
 	if run_state.outbreak and path == DEFAULT_SAVE_PATH:

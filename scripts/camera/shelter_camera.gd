@@ -80,6 +80,13 @@ func _fit_overview() -> void:
 		position = _day_center
 
 
+func frame_position(center: Vector3) -> void:
+	clear_focus()
+	_target_pos = center
+	set_zoom_z(center.z)
+	position = _target_pos
+
+
 func frame_shelter() -> void:
 	_fit_overview()
 	configure_world_bounds(

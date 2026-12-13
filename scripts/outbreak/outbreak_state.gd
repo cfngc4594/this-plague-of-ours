@@ -10,6 +10,7 @@ var turned: Dictionary[StringName, TurnedResident] = {}
 var bites: Dictionary[StringName, BiteClock] = {}
 # Live flags are set when the shelter restores its watch. No visitors
 # or maintenance should interrupt an attack in progress.
+var drill := false # Transient practice runs have no save slot.
 var active := false
 var entry_busy := false
 var gate_outward := false

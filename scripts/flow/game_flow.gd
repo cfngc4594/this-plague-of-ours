@@ -13,6 +13,7 @@ var _transitioning := false
 const NIGHT_SAVE_INTERVAL := 5.0
 var _night_save_in := 0.0
 var _outbreak_campaign := false
+var _drill: TurningDrill
 var _home_save_in := 5.0
 var life := preload("res://scripts/life/shelter_life.gd").new()
 const ActorOverlay := preload("res://scripts/ui/actor_overlay.gd")
@@ -125,7 +126,7 @@ func _process(delta: float) -> void:
 			var watch := (_world.area as ShelterArea).watch
 			if watch:
 				watch.tick(delta * GameState.time_scale)
-				if GameState.is_clock_running():
+				if not _drill and GameState.is_clock_running():
 					_home_save_in -= delta
 					if _home_save_in <= 0:
 						save_home_progress()
@@ -144,6 +145,10 @@ func _notification(what: int) -> void:
 
 
 func _save_exposure() -> void:
+	if _drill:
+		if GameState.run_state.outbreak.bites.is_empty():
+			voices.announce("感染已阻断", "左上角返回本局，也可以在菜单里再试一次")
+		return
 	if GameState.is_night_scavenge_active():
 		save_night_progress()
 	else:
@@ -151,7 +156,7 @@ func _save_exposure() -> void:
 
 
 func save_home_progress() -> bool:
-	if _transitioning or not is_instance_valid(_world):
+	if _drill or _transitioning or not is_instance_valid(_world):
 		return false
 	# In assignment the warehouse still holds every item. In later stages
 	# some stock can be held provisionally by the packing screen.
@@ -257,7 +262,7 @@ func enter_night_scavenge(
 	if loc.is_empty() or GameState.run_state == null or packed_backpack == null:
 		return false
 
-	if _transitioning or GameState.is_night_scavenge_active():
+	if _drill or _transitioning or GameState.is_night_scavenge_active():
 		return false
 	if not GameState.infection.can_depart(scavenger_id):
 		return false
@@ -368,14 +373,42 @@ func rebuild_world_from_run_state(new_state: RunState) -> void:
 	_transitioning = false
 
 
+func start_drill() -> void:
+	if _transitioning or not _outbreak_campaign or GameState.is_overnight_active \
+			or not _world.area is ShelterArea:
+		return
+	if not _drill:
+		_drill = TurningDrill.new(_world.area, _camera)
+	rebuild_world_from_run_state(TurningDrill.scenario())
+	_camera.frame_position(Vector3(-3.75, 4.46, 13.8))
+	voices.announce("演练 · 最后一支", "救周远，还是把阻断剂留给林岚？")
+
+
+func leave_drill() -> void:
+	if _transitioning or not _drill:
+		return
+	var reason := "已回到原来的一天"
+	if not GameState.run_state.has_any_alive_survivor():
+		reason = "两人都尸变了，已返回本局"
+	elif GameState.is_overnight_active:
+		reason = "守到了天黑，已返回本局"
+	var previous := _drill
+	rebuild_world_from_run_state(previous.campaign)
+	previous.resume_view(_camera)
+	_drill = null
+	voices.announce("演练结束", reason)
+
+
 func start_new_run(target_days: int = ShelterConstants.DEFAULT_CEASEFIRE_DAYS) -> void:
-	if _transitioning:
+	if _transitioning or _drill:
 		return
 	rebuild_world_from_run_state(RunState.create_new_run(target_days, _outbreak_campaign))
 	_hud.story.play_opening(_camera)
 
 
 func reload_from_save(save_path: String) -> bool:
+	if _drill:
+		return false
 	var loaded: RunState = SaveManager.load_run(save_path)
 	if loaded == null or (loaded.outbreak != null) != _outbreak_campaign:
 		return false
@@ -386,6 +419,8 @@ func reload_from_save(save_path: String) -> bool:
 
 
 func confirm_overnight(assignments: Dictionary) -> void:
+	if _drill:
+		return
 	_at_dusk = GameState.run_state.get_alive_survivor_ids()
 	life.reset()
 	voices.clear()
@@ -510,6 +545,9 @@ func _on_resident_turned(id: StringName) -> void:
 		_home_save_in = 0
 		return
 	GameState.is_overnight_active = true
+	if _drill:
+		leave_drill.call_deferred()
+		return
 	rs.campaign_outcome = "defeat"
 	rs.outbreak.home.clear()
 	rs.last_morning_report = [st.death_note, "三号楼里再也没有人回应了。"]
