@@ -93,6 +93,12 @@ func _first_morning() -> void:
 	GameState.pop_modal_pause()
 	GameState.request_end_day()
 	check(not GameState.is_overnight_active, "Cannot skip an active search")
+	var morning := run.day_minutes
+	run.outbreak.street.level = 10
+	_advance(2)
+	check(is_equal_approx(run.day_minutes, morning + 3), "Smaller calendar step during the alarm")
+	check(is_equal_approx(watch.seconds, remaining - 2) and is_equal_approx(run.outbreak.street.level, 4.7),
+			"Unchanged reaction and noise clocks")
 	check(_until(Stage.APPROACH), "Arrive from street")
 	check(watch.hunter.position.x < -12.0 and watch.hunter.outside, "Visible origin outside the block")
 	rider.position = Vector3(-8.1, 0, 0)
@@ -111,6 +117,7 @@ func _first_morning() -> void:
 	rider.visible = false
 	neighbor.visible = false
 	check(_until(Stage.CLEAR, 58.0), "An empty search physically walks back outside")
+	check(GameState.daytime_rate() == ShelterConstants.GAME_MINUTES_PER_REAL_SEC, "Back to normal after the retreat")
 	check(GameState.get_all_npcs().is_empty() and not run.outbreak.active and gate.can_interact(),
 			"Registry and visitor entrance reopen after the patrol")
 	GameState.request_end_day()

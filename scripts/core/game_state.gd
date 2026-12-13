@@ -362,6 +362,14 @@ func emit_time_update() -> void:
 		time_updated.emit(run_state.day, run_state.day_minutes, time_scale, _modal_pause_count > 0)
 
 
+## A room-by-room search takes nearly a minute of real time. Keep movement,
+## impacts and orders at normal speed without skipping the whole afternoon.
+func daytime_rate() -> float:
+	if run_state and run_state.outbreak and run_state.outbreak.active:
+		return 1.5
+	return ShelterConstants.GAME_MINUTES_PER_REAL_SEC
+
+
 ## Advances the daytime clock, survivors' survival needs, heaters, rainwater collectors,
 ## front-door visitors, and away-helping missions deterministically.
 ## Driven by GameFlow and directly by headless tests.
@@ -370,7 +378,8 @@ func advance_daytime_clock(real_delta: float) -> void:
 		return
 	if run_state == null or not is_clock_running():
 		return
-	var game_mins: float = real_delta * ShelterConstants.GAME_MINUTES_PER_REAL_SEC * time_scale
+	var rate := daytime_rate()
+	var game_mins := real_delta * rate * time_scale
 	if game_mins <= 0.0:
 		return
 	var prev_mins: float = run_state.day_minutes
@@ -379,7 +388,7 @@ func advance_daytime_clock(real_delta: float) -> void:
 
 	if actual_hours > 0.0:
 		if run_state.outbreak:
-			run_state.outbreak.street.tick(actual_hours * 60.0 / ShelterConstants.GAME_MINUTES_PER_REAL_SEC)
+			run_state.outbreak.street.tick(actual_hours * 60.0 / rate)
 		facilities.advance_daytime(actual_hours)
 		survival.advance_daytime(actual_hours)
 		visitors.advance_daytime()

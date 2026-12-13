@@ -107,7 +107,7 @@ func tick(delta: float) -> void:
 	# Keep a caller's chance to trade if they had to take cover.
 	if rs.visitor_state.has("leave_minutes"):
 		rs.visitor_state.leave_minutes = minf(ShelterConstants.DAY_END_MINUTES,
-				float(rs.visitor_state.leave_minutes) + delta * ShelterConstants.GAME_MINUTES_PER_REAL_SEC)
+				float(rs.visitor_state.leave_minutes) + delta * GameState.daytime_rate())
 	alarmed = alarmed or _state.street.level >= StreetNoise.NOTICE
 	match stage:
 		Stage.WARNING:
