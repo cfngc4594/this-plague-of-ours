@@ -161,6 +161,9 @@ func take_impact(from_left: bool) -> bool:
 		GameState.door_state_changed.emit(interactable_id, true)
 	var fog := GameState.active_fog_manager as RoomFogManager
 	if not fog or fog.is_interactable_visible(self):
+		var chips := preload("res://scripts/outbreak/door_splinters.gd").new()
+		_visual_root.add_child(chips)
+		chips.scatter(Vector3(0, 0, 0.82), integrity)
 		var message := "门被撞开了！" if is_broken() else "撞门 · 还剩 %d 格" % integrity.remaining
 		GameState.emit_toast(global_position + Vector3(0, 1.78, 0), message, true)
 	GameState.interactable_state_changed.emit(interactable_id)

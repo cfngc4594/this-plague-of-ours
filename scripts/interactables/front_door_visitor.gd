@@ -279,6 +279,9 @@ func refresh_integrity() -> void:
 func take_impact() -> bool:
 	if not integrity or not integrity.strike(true):
 		return false
+	var chips := preload("res://scripts/outbreak/door_splinters.gd").new()
+	_visual_root.add_child(chips)
+	chips.scatter(Vector3(_closed_pose.origin.x, 0, 1.27), integrity)
 	_update_leaf(0.0)
 	GameState.interactable_state_changed.emit(interactable_id)
 	return true
