@@ -11,7 +11,8 @@ signal called
 
 const REACH := 0.84
 const WINDUP := 0.64
-const CONTACT_LEAD := 0.34
+const BITE_RECOVERY := 0.26
+const BITE_COOLDOWN := 2.15
 const DOOR_LEAD := 0.40
 const LEAD := InfectedMemory.Lead
 
@@ -82,15 +83,19 @@ func begin_rising() -> void:
 
 
 func _play_turn() -> void:
-	# Scrub only the transformation by simulation time. Fast-forward,
-	# a pause and resuming from a checkpoint all share the AI clock.
 	var rig := _visual.get_rig_adapter()
-	if not rig or not rig.has_animation(&"Turn"):
-		return
-	rig.play_state(&"Turn", 1.0, 0.0)
-	var player := rig.get_animation_player()
-	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	player.seek(player.current_animation_length * (1.0 - rising / TurnedResident.RISE_SECONDS), true)
+	if rig:
+		rig.sample_pose(&"Turn", 1.0 - rising / TurnedResident.RISE_SECONDS)
+
+
+func _bite_progress() -> float:
+	if activity != Activity.HUNT or _moving or is_downed():
+		return -1.0
+	var length := WINDUP + BITE_RECOVERY
+	if _windup > 0.0:
+		return (WINDUP - _windup) / length
+	var since := BITE_COOLDOWN - _attack_cooldown
+	return (WINDUP + since) / length if since >= 0 and since < BITE_RECOVERY else -1.0
 
 
 func status_title() -> String:
@@ -238,7 +243,7 @@ func step_simulation(delta: float) -> void:
 		return
 	refresh_fog_visibility()
 	var segment := _path[0] if _moving and not _path.is_empty() else null
-	_visual.update_animation(delta, _animation(), facing_x, activity == Activity.HUNT, segment)
+	_visual.update_animation(delta, _animation(), facing_x, activity == Activity.HUNT, segment, _bite_progress())
 
 
 func _think(delta: float) -> void:
@@ -361,12 +366,10 @@ func _contact(delta: float, target: Node3D) -> void:
 		_victim = _last_seen
 		_windup = WINDUP
 		return
-	if _windup > CONTACT_LEAD and _windup - delta <= CONTACT_LEAD:
-		_visual.trigger_attack_swing()
 	_windup -= delta
 	if _windup <= 0.0:
 		_cancel_contact()
-		_attack_cooldown = 2.15
+		_attack_cooldown = BITE_COOLDOWN
 		if target is OutbreakLocal:
 			if target.escape_contact(position, damage):
 				stumble()
@@ -508,7 +511,9 @@ func restore_presence(data: Dictionary) -> void:
 	_strike_time = float(data.get("strike", 0))
 	_attack_cooldown = float(data.get("cooldown", 0))
 	_victim = StringName(data.get("victim", ""))
-	_windup = float(data.get("windup", 0))
+	_windup = clampf(float(data.get("windup", 0)), 0, WINDUP)
+	if _bite_progress() >= 0 and rising <= 0.0:
+		_visual.update_animation(0, _animation(), facing_x, false, null, _bite_progress())
 	_path.clear()
 	refresh_fog_visibility()
 

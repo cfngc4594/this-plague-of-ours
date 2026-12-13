@@ -38,6 +38,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	_conversion_record()
 	_indoor_hunt()
+	_interrupt_bite()
 	_concurrent()
 	await get_tree().process_frame
 	_sleep()
@@ -219,6 +220,41 @@ func _indoor_hunt() -> void:
 	check(door.is_broken() and agent.mind.lead == InfectedMemory.Lead.SIGHT, "Break through and pursue")
 	check(GameState.run_state.outbreak.bites.has(NEIGHBOR), "A former teammate can pass on infection")
 	check(_watch().front.integrity.remaining == DoorIntegrity.ENTRY, "No damage to the street entrance")
+
+
+func _interrupt_bite() -> void:
+	_new_day()
+	var rider := GameState.get_survivor(RIDER) as SurvivorAgent
+	var other := GameState.get_survivor(NEIGHBOR) as SurvivorAgent
+	rider.position = Vector3(-5.5, 3.2, 0)
+	rider.facing_x = 1
+	other.position = rider.position + Vector3.RIGHT * 0.8
+	GameState.infection.bite(RIDER)
+	GameState.infection.turn_at_home(RIDER)
+	var agent := GameState.get_npc(&"turned_pavle") as InfectedAgent
+	agent.step_simulation(TurnedResident.RISE_SECONDS)
+	agent.step_simulation(0.05)
+	agent.step_simulation(InfectedAgent.WINDUP - 0.04)
+	var rig := agent.get_visual_node().get_rig_adapter()
+	var pose_time := rig.get_animation_player().current_animation_position
+	check(rig.get_current_state() == &"Bite" and is_equal_approx(pose_time, 0.6), "Pose tracks the last moment to act")
+	GameState.push_modal_pause()
+	_tick(3.0)
+	GameState.pop_modal_pause()
+	check(is_equal_approx(rig.get_animation_player().current_animation_position, pose_time), "Pause keeps the remaining reaction window")
+	check(game.game_flow.save_home_progress() and game.reload_from_save(), "Reload just before the bite")
+	agent = GameState.get_npc(&"turned_pavle") as InfectedAgent
+	rig = agent.get_visual_node().get_rig_adapter()
+	check(rig.get_current_state() == &"Bite" and is_equal_approx(rig.get_animation_player().current_animation_position, pose_time), "Resume the same bite frame")
+	check(game.game_flow.commands.outbreak_action(&"evade"), "Push the attacker back at the last moment")
+	_tick(0.4)
+	check(not GameState.infection.clock_for(NEIGHBOR) and rig.get_current_state() == &"Stagger", "Interrupted contact does not infect")
+	_tick(3.75)
+	check(GameState.infection.clock_for(NEIGHBOR) != null, "A later attack can land")
+	check(game.reload_from_save(), "Reload the immediate bite snapshot")
+	agent = GameState.get_npc(&"turned_pavle") as InfectedAgent
+	_tick(1.0)
+	check(GameState.infection.clock_for(NEIGHBOR).count == 1 and agent._windup == 0.0, "Post-impact recovery cannot double the bite")
 
 
 func _concurrent() -> void:

@@ -217,6 +217,14 @@ func _stair_encounter() -> void:
 	for i in 70:
 		agent.step_simulation(0.05)
 	await picture("stairs_contact", point, 14)
+	var rig := agent.get_visual_node().get_rig_adapter()
+	check(rig.get_current_state() == &"Bite", "A bite has its own wind-up")
+	agent.step_simulation(agent._windup - 0.01)
+	await picture("stairs_impact", point, 6)
+	check(GameState.infection.clock_for(NEIGHBOR) == null, "Contact still pending")
+	agent.step_simulation(0.02)
+	await picture("stairs_bitten", point, 6)
+	check(GameState.infection.clock_for(NEIGHBOR) != null, "First frame after contact")
 	check(agent.in_reach(other), "Close approach behind the landing")
 	var stairs := game.world_root.area.find_children("*", "Node", true, false).filter(func(child: Node) -> bool:
 		return child.get_script() == preload("res://scripts/outbreak/stair_cutaway.gd"))
@@ -249,7 +257,7 @@ func _former_neighbors() -> void:
 		var rig := npc.get_visual_node().get_rig_adapter()
 		check(rig.get_loaded_path().ends_with("turned_%s.glb" % id), "Former identity " + String(id))
 		check(ModelLibrary.count_triangles_in_subtree(rig) < 2500 and rig.get_skeleton().get_bone_count() == 17, "Resident mesh " + String(id))
-		for clip in [&"Turn", &"Batter", &"Listen", &"Climb", &"Walk", &"Run", &"Stagger"]:
+		for clip in [&"Turn", &"Bite", &"Batter", &"Listen", &"Climb", &"Walk", &"Run", &"Stagger"]:
 			check(rig.has_animation(clip), "%s has %s" % [id, clip])
 		cast.append(npc)
 	for i in cast.size():

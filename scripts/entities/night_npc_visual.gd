@@ -175,7 +175,7 @@ func snap_downed_pose() -> void:
 
 func update_animation(
 	delta: float, mode: StringName, facing_x: float, is_running: bool,
-	segment: NavGraph.PathSegment = null
+	segment: NavGraph.PathSegment = null, bite_progress := -1.0
 ) -> void:
 	if _rig_root == null:
 		return
@@ -216,6 +216,9 @@ func update_animation(
 		_rig_root.position.y = lerpf(_rig_root.position.y, 0.0, t_lerp)
 
 	if _use_skeletal_rig and _rig_adapter != null:
+		if bite_progress >= 0.0 and _rig_adapter.sample_pose(&"Bite", bite_progress):
+			_attack_swing_timer = 0.0
+			return
 		if mode == &"Stagger":
 			_attack_swing_timer = 0.0
 		if _attack_swing_timer > 0.0:

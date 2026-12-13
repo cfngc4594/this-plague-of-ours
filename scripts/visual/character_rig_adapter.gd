@@ -30,11 +30,12 @@ const STANDARD_ANIMS: Array[StringName] = [
 	&"Downed",
 ]
 
-const OPTIONAL_ANIMS: Array[StringName] = [&"Listen", &"Brace", &"Batter", &"Stagger", &"Turn"]
+const OPTIONAL_ANIMS: Array[StringName] = [&"Listen", &"Brace", &"Batter", &"Stagger", &"Turn", &"Bite"]
 
 const LOOPING_ANIMS: Dictionary = {
 	&"Batter": false,
 	&"Turn": false,
+	&"Bite": false,
 	&"Idle": true,
 	&"Walk": true,
 	&"Run": true,
@@ -253,6 +254,16 @@ func get_available_logical_animations() -> Array[StringName]:
 	for k in _resolved_anims.keys():
 		out.append(k)
 	return out
+
+
+## Use a gameplay timer for actions whose exact pose must survive a pause,
+## speed change or reload. The next normal state restores idle processing.
+func sample_pose(clip: StringName, progress: float) -> bool:
+	if not has_animation(clip) or not play_state(clip, 1.0, 0.0):
+		return false
+	_anim_player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	_anim_player.seek(_anim_player.current_animation_length * clampf(progress, 0, 1), true)
+	return true
 
 
 func play_state(logical_name: StringName, speed_scale: float = 1.0, blend: float = 0.16, force_restart: bool = false) -> bool:
