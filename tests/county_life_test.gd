@@ -34,6 +34,7 @@ func _run() -> void:
 	_workstations()
 	_home_equipment()
 	_community()
+	_harvest_times()
 	_lamp()
 	game.queue_free()
 	await get_tree().process_frame
@@ -206,6 +207,8 @@ func _community() -> void:
 		check(unit.get_passive_progress() > 0 and not unit.has_urgent_alert(), "Started " + unit.display_label)
 		check(not CommunityProjects.operate(run, unit.slot_id, &"collect"), "No early harvest")
 	check(run.get_item_count(&"water") == 2 and not run.has_tool(&"seed") and not run.has_tool(&"vegetables"), "Exact inputs")
+	check(planter.get_action_tooltip().contains("第 2 天 06:00"), "Midnight harvest waits for sunrise")
+	check(jar.get_context_actions()[0].label.contains("第 1 天 16:00"), "Same-day pickup time on tap")
 	var reader := run.get_survivor_state(&"pavle")
 	reader.mood = 30
 	actor.command_interact_with(shelf, true)
@@ -231,6 +234,33 @@ func _community() -> void:
 		_tick()
 		check(not unit.has_urgent_alert() and not CommunityProjects.operate(restored, slot, &"collect"), "No duplicate yield")
 	check(restored.get_item_count(&"vegetables") == 3 and restored.get_item_count(&"kraut") == 3, "Both harvests")
+
+
+func _harvest_times() -> void:
+	var run := RunState.create_new_run()
+	var slot := &"slot_u_left"
+	run.set_slot_facility(slot, &"planter")
+	check(CommunityProjects.collection_time(run, slot) == "", "No crop, no harvest time")
+	run.day_minutes = 14 * 60 + 16.25
+	run.add_item(&"seed", 1)
+	check(CommunityProjects.operate(run, slot, &"start"), "Afternoon sowing")
+	var time := "第 2 天 08:17"
+	var report: Array[String] = []
+	CommunityProjects.dawn_report(run, report)
+	check(report.size() == 1 and report[0].contains(time), "Dawn report rounds up to a usable minute")
+	var next := RunState.new()
+	check(next.from_json(run.to_json()) and CommunityProjects.collection_time(next, slot) == time, "Harvest time after reload")
+	next.day += 1
+	next.day_minutes = 8 * 60 + 16
+	check(not CommunityProjects.operate(next, slot, &"collect"), "Do not collect before the displayed minute")
+	next.day_minutes += 1
+	check(CommunityProjects.operate(next, slot, &"collect") and CommunityProjects.collection_time(next, slot).is_empty(),
+			"Available by the displayed minute")
+	next.set_slot_facility(&"slot_g_left", &"crock")
+	next.add_item(&"water", 1)
+	next.day_minutes = 10 * 60
+	check(CommunityProjects.operate(next, &"slot_g_left", &"start")
+			and CommunityProjects.collection_time(next, &"slot_g_left") == "第 3 天 06:00", "Dusk cutoff moves to dawn")
 
 
 func _lamp() -> void:

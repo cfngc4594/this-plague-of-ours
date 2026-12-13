@@ -40,6 +40,22 @@ static func progress(run: RunState, slot: StringName, at: float = -1.0) -> float
 	return clampf(1.0 - (float(state.ready_at) - time) / float(job.duration), 0.0, 1.0)
 
 
+## A job can finish in the middle of an expedition. Show the first daytime
+## minute the residents can use it, rounding up to match the HUD clock.
+static func collection_time(run: RunState, slot: StringName) -> String:
+	var state := run.get_facility_state(slot)
+	if not state.has("ready_at"):
+		return ""
+	var ready := ceili(float(state.ready_at))
+	var day := floori(ready / 1440.0) + 1
+	var minute := ready % 1440
+	if minute >= ShelterConstants.DAY_END_MINUTES:
+		day += 1
+		minute = 0
+	minute = maxi(minute, int(ShelterConstants.DAY_START_MINUTES))
+	return "第 %d 天 %02d:%02d" % [day, minute / 60, minute % 60]
+
+
 static func harvest(run: RunState, kind: StringName) -> int:
 	var bonus := 1 if kind == &"planter" and CountyCallers.helped(run, "visit_seed") else 0
 	return int(JOBS[kind].amount) + bonus
@@ -56,10 +72,16 @@ static func dawn_report(run: RunState, report: Array[String]) -> void:
 		if not JOBS.has(kind):
 			continue
 		var slot := StringName(key)
-		if progress(run, slot) < 1.0 and progress(run, slot, tomorrow) >= 1.0:
-			var job: Dictionary = JOBS[kind]
+		var current := progress(run, slot)
+		if current < 0 or current >= 1.0:
+			continue
+		var job: Dictionary = JOBS[kind]
+		if progress(run, slot, tomorrow) >= 1.0:
 			report.append("【%s】天亮可以%s了，有%s ×%d 等着收。" % [
 				RecipeDatabase.get_recipe(kind).name, job.collect, ItemDatabase.get_item_name(job.output), harvest(run, kind)])
+		else:
+			report.append("【%s】%s 可以%s。" % [
+				RecipeDatabase.get_recipe(kind).name, collection_time(run, slot), job.collect])
 
 
 static func read(run: RunState, reader: StringName) -> bool:

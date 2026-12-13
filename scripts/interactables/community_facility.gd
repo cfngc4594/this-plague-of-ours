@@ -92,8 +92,7 @@ func get_action_tooltip() -> String:
 	if has_urgent_alert():
 		return "收取%s ×%d" % [ItemDatabase.get_item_name(_job.output), CommunityProjects.harvest(GameState.run_state, interactable_type)]
 	if _last_progress >= 0:
-		var hours := (1.0 - _last_progress) * float(_job.duration) / 60.0
-		return "%s  ·  还需 %.1f 小时" % [_job.waiting, maxf(hours, 0.1)]
+		return "%s  ·  %s 可%s" % [_job.waiting, CommunityProjects.collection_time(GameState.run_state, slot_id), _job.collect]
 	return "%s  ·  需要%s" % [display_label, _job.label]
 
 
@@ -130,7 +129,7 @@ func complete_work(survivor_id: StringName) -> void:
 		if took:
 			_message("%s +%d" % [ItemDatabase.get_item_name(_job.output), CommunityProjects.harvest(run, interactable_type)], true)
 		else:
-			_message("%s，%d 小时后可收" % [_job.waiting, int(_job.duration) / 60], true)
+			_message(get_action_tooltip(), true)
 	else:
 		_message("材料或进度有变，请重新选择。", false)
 	GameState.interactable_state_changed.emit(interactable_id)
