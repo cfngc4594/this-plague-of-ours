@@ -4,6 +4,7 @@ extends Node3D
 ## Persistent composition root and compatibility API. Area-specific references
 ## are resolved on access so callers cannot accidentally retain the previous map.
 static var skip_autoload_on_boot := false
+@export var outbreak_campaign := false
 
 const MIN_ASPECT := 4.0 / 3.0
 var _paused_for_rotation := false
@@ -50,7 +51,9 @@ var weather_atmosphere: WeatherAtmosphere:
 
 func _ready() -> void:
 	# Keep the project name stable so existing user:// saves stay in place.
-	get_window().title = "围城余生 · 北岭县"
+	if outbreak_campaign and active_save_path == SaveManager.DEFAULT_SAVE_PATH:
+		active_save_path = SaveManager.OUTBREAK_SAVE_PATH
+	get_window().title = "围城余生 · 北岭县" + (" · 失序" if outbreak_campaign else "")
 	if OS.has_feature("web"):
 		# A change to the letterbox alone doesn't resize Godot's viewport.
 		# Listen to the same window as the rotation prompt, even while paused.
@@ -61,7 +64,7 @@ func _ready() -> void:
 	_fit_window()
 	charcoal_overlay.setup(shelter_camera)
 	game_flow.active_save_path = active_save_path
-	game_flow.start(world_root, environment, shelter_camera, shelter_hud, skip_autoload_on_boot)
+	game_flow.start(world_root, environment, shelter_camera, shelter_hud, skip_autoload_on_boot, outbreak_campaign)
 
 
 func _fit_window() -> void:

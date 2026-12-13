@@ -54,6 +54,8 @@ static func encode(run: RunState) -> Dictionary:
 		"pending_gifts": run.pending_gifts.duplicate(true),
 		"away_helper": run.away_helper.duplicate(true),
 	}
+	if run.outbreak:
+		data["outbreak"] = run.outbreak.snapshot()
 	if not run.night_resume.is_empty():
 		data["night_resume"] = run.night_resume.duplicate(true)
 	return data
@@ -62,6 +64,7 @@ static func encode(run: RunState) -> Dictionary:
 static func restore(run: RunState, data: Dictionary) -> bool:
 	if typeof(data) != TYPE_DICTIONARY:
 		return false
+	run.outbreak = OutbreakState.restore(data.outbreak) if data.get("outbreak") is Dictionary else null
 	run.version = int(data.get("version", RunState.SAVE_VERSION))
 	run.day = maxi(int(data.get("day", 1)), 1)
 	run.day_minutes = clampf(float(data.get("day_minutes", ShelterConstants.DAY_START_MINUTES)), ShelterConstants.DAY_START_MINUTES, ShelterConstants.DAY_END_MINUTES)

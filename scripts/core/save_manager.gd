@@ -4,11 +4,17 @@ extends RefCounted
 ## Handles JSON persistence of RunState to user:// (native & Web IndexedDB compatible).
 ## Supports custom file paths so automated tests never touch the player's real save file.
 
+const OUTBREAK_SAVE_PATH := "user://beiling_outbreak_save.json"
 const DEFAULT_SAVE_PATH: String = "user://this_plague_of_ours_save.json"
 
 
 static func save_run(run_state: RunState, path: String = DEFAULT_SAVE_PATH) -> bool:
 	if run_state == null:
+		return false
+	# A caller using the legacy default must never replace the other campaign.
+	if run_state.outbreak and path == DEFAULT_SAVE_PATH:
+		path = OUTBREAK_SAVE_PATH
+	if not run_state.outbreak and path == OUTBREAK_SAVE_PATH:
 		return false
 	# Keep the last good checkpoint until all bytes of the new one are on disk.
 	var pending := path + ".tmp"

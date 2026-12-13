@@ -12,6 +12,7 @@ var _hud: ShelterHud
 var _transitioning := false
 const NIGHT_SAVE_INTERVAL := 5.0
 var _night_save_in := 0.0
+var _outbreak_campaign := false
 var life := preload("res://scripts/life/shelter_life.gd").new()
 const ActorOverlay := preload("res://scripts/ui/actor_overlay.gd")
 const Moment := preload("res://scripts/ui/story_interlude.gd").Moment
@@ -22,8 +23,9 @@ var _helper: StringName
 
 func start(
 	world: WorldRoot, environment: AreaEnvironment, camera: ShelterCamera,
-	hud: ShelterHud, skip_autoload: bool
+	hud: ShelterHud, skip_autoload: bool, outbreak_campaign := false
 ) -> void:
+	_outbreak_campaign = outbreak_campaign
 	_world = world
 	_environment = environment
 	_camera = camera
@@ -31,10 +33,10 @@ func start(
 	var loaded: RunState
 	if not skip_autoload:
 		loaded = SaveManager.load_run(active_save_path)
-	if loaded != null:
-		GameState.load_run_state(loaded)
-	else:
-		GameState.reset_runtime(true)
+	if loaded and (loaded.outbreak != null) != _outbreak_campaign:
+		loaded = null
+	GameState.load_run_state(loaded if loaded else RunState.create_new_run(
+			ShelterConstants.DEFAULT_CEASEFIRE_DAYS, _outbreak_campaign))
 
 	_hud.save_path = active_save_path
 	_hud.setup(_camera, null)
@@ -285,13 +287,13 @@ func rebuild_world_from_run_state(new_state: RunState) -> void:
 func start_new_run(target_days: int = ShelterConstants.DEFAULT_CEASEFIRE_DAYS) -> void:
 	if _transitioning:
 		return
-	rebuild_world_from_run_state(RunState.create_new_run(target_days))
+	rebuild_world_from_run_state(RunState.create_new_run(target_days, _outbreak_campaign))
 	_hud.story.play_opening(_camera)
 
 
 func reload_from_save(save_path: String) -> bool:
 	var loaded: RunState = SaveManager.load_run(save_path)
-	if loaded == null:
+	if loaded == null or (loaded.outbreak != null) != _outbreak_campaign:
 		return false
 	rebuild_world_from_run_state(loaded)
 	if not GameState.is_night_scavenge_active() and not GameState.is_overnight_active:

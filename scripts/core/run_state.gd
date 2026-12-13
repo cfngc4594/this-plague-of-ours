@@ -7,6 +7,7 @@ extends RefCounted
 
 const SAVE_VERSION: int = 4
 
+var outbreak: OutbreakState
 var version: int = SAVE_VERSION
 var day: int = 1
 var day_minutes: float = ShelterConstants.DAY_START_MINUTES
@@ -66,8 +67,10 @@ var visited_locations: Dictionary:
 		locations.snapshots = value
 
 
-static func create_new_run(target_days: int = ShelterConstants.DEFAULT_CEASEFIRE_DAYS) -> RunState:
+static func create_new_run(target_days: int = ShelterConstants.DEFAULT_CEASEFIRE_DAYS, with_outbreak := false) -> RunState:
 	var rs := RunState.new()
+	if with_outbreak:
+		rs.outbreak = OutbreakState.new()
 	rs.day = 1
 	rs.day_minutes = ShelterConstants.DAY_START_MINUTES
 	rs.ceasefire_target_day = maxi(target_days, 2)

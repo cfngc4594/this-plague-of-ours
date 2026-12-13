@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/main.tscn" id="1_main"]
+
+[node name="Outbreak" instance=ExtResource("1_main")]
+outbreak_campaign = true
