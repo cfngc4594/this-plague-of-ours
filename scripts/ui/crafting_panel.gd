@@ -56,12 +56,8 @@ func open_for_station(station_type: StringName, station_id: StringName, has_free
 
 	_open_modal()
 
-	if _station_type == &"stove":
-		_header_lbl.text = "简易炉灶"
-		_prompt_lbl.text = "选择烹饪项目"
-	else:
-		_header_lbl.text = "简易工作台"
-		_prompt_lbl.text = "选择制作项目"
+	_header_lbl.text = RecipeDatabase.STATION_NAMES.get(station_type, "简易工作台")
+	_prompt_lbl.text = "选择烹饪项目" if station_type == &"stove" else "选择制作项目"
 
 	var sel: Node = GameState.get_selected_survivor()
 	if sel is SurvivorAgent:

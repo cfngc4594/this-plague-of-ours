@@ -46,6 +46,7 @@ const MARKET_EVENTS: Dictionary = {
 			"fuel": 1.45,
 			"wood": 1.35,
 			"filter": 1.30,
+			"curtain": 1.35, "quilt": 1.35, "cloth": 1.15,
 		},
 		"raid_risk_bonus": 0.06,
 	},
@@ -55,6 +56,7 @@ const MARKET_EVENTS: Dictionary = {
 		"summary": "旧车间清出一批零件，便宜了两成。最近厂区常丢东西，夜里记得留人。",
 		"multipliers": {
 			"parts": 0.80,
+			"scrap": 0.80, "wire": 0.85,
 			"lockpick": 0.82,
 			"crowbar": 0.85,
 		},

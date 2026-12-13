@@ -294,7 +294,7 @@ static func definition() -> Dictionary:
 				"floor": 1,
 				"x": 7.1,
 				"z": -0.55,
-				"loot": {"parts": 5, "wood": 4},
+				"loot": {"parts": 5, "wood": 4, "cloth": 4, "scrap": 2},
 			},
 			{
 				"id": "oc_hide_f2_corridor",

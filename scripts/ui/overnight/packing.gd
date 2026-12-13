@@ -34,6 +34,8 @@ func refresh(run: RunState, backpack: BackpackInventory, feedback: String) -> vo
 				ordered.append(iid)
 
 		for iid in ordered:
+			if ItemDatabase.get_item(iid).get("home_equipment", false):
+				continue
 			var cnt: int = run.get_item_count(iid)
 			if cnt <= 0:
 				continue

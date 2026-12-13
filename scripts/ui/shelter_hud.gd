@@ -260,7 +260,8 @@ func _on_workshop_panel_requested(station_id: StringName) -> void:
 	close_non_overnight_modals()
 	AudioManager.play_sfx(&"ui_paper", -5.0, 0.05, 0.12)
 	var has_slot: bool = _build_slot_manager != null and not _build_slot_manager.get_available_slots().is_empty()
-	crafting_panel.open_for_station(&"workshop", station_id, has_slot)
+	var bench := GameState.get_interactable(station_id) as SimpleWorkshop
+	crafting_panel.open_for_station(bench.station_type if bench else &"workshop", station_id, has_slot)
 
 
 func _on_stove_panel_requested(station_id: StringName) -> void:

@@ -31,6 +31,9 @@ func _run() -> void:
 	await get_tree().process_frame
 	_catalog()
 	_cooking()
+	_workstations()
+	_home_equipment()
+	_lamp()
 	game.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -105,3 +108,90 @@ func _cooking() -> void:
 		check(res.ok and st.mood > 30 and (st.fatigue < 65 if output == &"hot_tea" else st.hunger < 65), "Consume " + output)
 		var restored := RunState.new()
 		check(restored.from_json(run.to_json()) and restored.inventory == run.inventory, "Rations survive reload")
+
+
+func _workstations() -> void:
+	var run := RunState.create_new_run()
+	_load(run)
+	for pair in [[&"sewing", &"slot_g_left"], [&"salvage", &"slot_g_right"]]:
+		var kind: StringName = pair[0]
+		var slot: StringName = pair[1]
+		var id := StringName("%s_%s" % [kind, slot])
+		run.refund_items(RecipeDatabase.get_recipe(kind).ingredients)
+		GameState.start_placement_mode(kind)
+		check(game.build_slot_manager._ghost_nodes.size() > 0, "Blueprint " + kind)
+		check(game.place_facility_on_slot(slot, kind, actor) != null, "Site " + kind)
+		_tick(20.0)
+		var bench := GameState.get_interactable(id) as SimpleWorkshop
+		check(bench and bench.station_type == kind, "Built " + kind)
+		if not bench:
+			continue
+		bench.open_modal()
+		var panel := game.shelter_hud.crafting_panel
+		check(panel.is_panel_open() and panel._station_type == kind and panel._header_lbl.text == bench.display_label, "Menu " + kind)
+		panel.close_panel()
+		check(not bench.prepare_item_recipe(&"chop_fuel", &"pavle"), "Reject recipe for a different bench")
+		for recipe in RecipeDatabase.get_recipes_for_station(kind):
+			run.inventory.clear()
+			run.refund_items(recipe.ingredients)
+			var before := run.inventory.duplicate()
+			game._on_craft_confirmed(id, recipe.id)
+			_tick(0.5)
+			check(run.inventory.is_empty() and bench.is_working(), "Debited " + recipe.name)
+			actor.interrupt_current_task()
+			check(run.inventory == before, "Refund " + recipe.name)
+			game._on_craft_confirmed(id, recipe.id)
+			_tick()
+			check(run.inventory == ItemDatabase.clean_counts(recipe.output), "Produced " + recipe.name)
+	var restored := RunState.new()
+	check(restored.from_json(run.to_json()), "Load both stations")
+	_load(restored)
+	check(GameState.get_interactable(&"sewing_slot_g_left") is SimpleWorkshop
+			and GameState.get_interactable(&"salvage_slot_g_right") is SimpleWorkshop, "Stations restored")
+
+
+func _home_equipment() -> void:
+	var run := RunState.create_new_run()
+	_load(run)
+	var before := run.get_indoor_temperature()
+	run.add_item(&"curtain", 3)
+	check(run.get_indoor_temperature() == before + 4.0 and run.get_heater_warmth_bonus() == 0.0, "Two curtains maximum")
+	run.remove_item(&"curtain", 2)
+	check(run.get_indoor_temperature() == before + 2.0, "Giving a curtain away")
+	run.add_item(&"satchel", 2)
+	var overnight := game.shelter_hud.overnight_panel
+	check(overnight._get_survivor_backpack_capacity(&"pavle") == 14 and overnight._get_survivor_backpack_capacity(&"katia") == 12, "Only one satchel bonus")
+	for id in run.get_roster_ids():
+		var st := run.get_survivor_state(id)
+		st.fatigue = 80
+		st.illness = 10
+		st.mood = 50
+	run.add_item(&"quilt", 1)
+	var report: Array[String] = []
+	GameState.survival.settle_residents({}, report)
+	var covered := run.get_survivor_state(&"pavle")
+	var bare := run.get_survivor_state(&"katia")
+	check(covered.fatigue == 40 and covered.mood == 50 and covered.illness == 10, "Covered sleeper")
+	check(bare.fatigue == 56 and bare.mood == 45 and bare.illness == 15, "One quilt per sleeper")
+	check(run.get_item_count(&"quilt") == 1 and "厚棉被" in report[0], "Reusable quilt, reported")
+
+
+func _lamp() -> void:
+	var run := RunState.create_new_run()
+	_load(run)
+	var pack := BackpackInventory.new(12)
+	pack.add_item(&"lamp", 1)
+	var roles := {&"pavle": &"scavenge", &"katia": &"guard"}
+	check(game.enter_night_scavenge(&"pavle", &"abandoned_house", roles, pack), "Carry lamp")
+	var cab := GameState.get_interactable(&"ah_cab_hall") as ScavengeCabinet
+	var light := GameState.get_survivor(&"pavle").get_node("Visual/NightHeroFillLight") as OmniLight3D
+	var duration := cab.get_effective_duration()
+	var intensity := light.light_energy
+	pack.remove_item(&"lamp", 1)
+	GameState.backpack_changed.emit()
+	check(is_equal_approx(duration, cab.get_effective_duration() * 0.6), "Lamp shortens container search only while carried")
+	check(light.light_energy < intensity, "Light reacts immediately to leaving lamp behind")
+	pack.add_item(&"lamp", 1)
+	GameState.backpack_changed.emit()
+	check(light.light_energy == intensity, "Picking lamp back up")
+	game.complete_night_evacuation(false, false, "", false)

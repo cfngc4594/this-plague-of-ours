@@ -17,6 +17,7 @@ func setup() -> void:
 	_visitor_alert_btn.pressed.connect(front_door_alert_pressed.emit)
 	GameState.time_updated.connect(_on_day_time_updated)
 	GameState.inventory_changed.connect(_refresh_count_badge)
+	GameState.inventory_changed.connect(_refresh_temperature_and_alerts)
 	GameState.temperature_changed.connect(_on_temperature_changed)
 	GameState.visitor_state_changed.connect(_on_visitor_state_changed)
 

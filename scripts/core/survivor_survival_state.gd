@@ -279,7 +279,7 @@ func apply_consumable(item_id: StringName) -> Dictionary:
 
 ## Settles one night under assignment (&"sleep_bed", &"sleep_floor", &"guard")
 ## and returns a concise morning diary sentence.
-func apply_overnight(assignment: StringName, display_name: String) -> String:
+func apply_overnight(assignment: StringName, display_name: String, has_quilt := false) -> String:
 	var note: String = ""
 	match assignment:
 		&"sleep_bed":
@@ -292,12 +292,16 @@ func apply_overnight(assignment: StringName, display_name: String) -> String:
 				illness -= 8.0
 			note = "%s在床上睡了个安稳觉，疲惫明显缓解。" % display_name
 		&"sleep_floor":
-			fatigue -= 24.0
 			hunger += 18.0
-			mood -= 5.0
-			if illness > 0.0:
-				illness += 5.0
-			note = "%s睡在冰冷地板上，勉强休息了一阵，仍有些乏力。" % display_name
+			if has_quilt:
+				fatigue -= 40.0
+				note = "%s裹着厚棉被打了地铺，踏踏实实睡了一觉。" % display_name
+			else:
+				fatigue -= 24.0
+				mood -= 5.0
+				if illness > 0.0:
+					illness += 5.0
+				note = "%s睡在冰冷地板上，勉强休息了一阵，仍有些乏力。" % display_name
 		&"guard":
 			fatigue += 18.0
 			hunger += 20.0

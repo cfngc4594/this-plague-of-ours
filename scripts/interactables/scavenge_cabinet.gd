@@ -223,6 +223,8 @@ func get_effective_duration() -> float:
 		&"unlock_crowbar":
 			return ShelterConstants.CROWBAR_DURATION
 		_:
+			if GameState.is_night_scavenge_active() and GameState.has_active_tool(&"lamp"):
+				return ShelterConstants.CABINET_SEARCH_DURATION * 0.6
 			return ShelterConstants.CABINET_SEARCH_DURATION
 
 
@@ -233,6 +235,8 @@ func get_work_status_text() -> String:
 		&"unlock_crowbar":
 			return "撬棍撬柜"
 		_:
+			if GameState.is_night_scavenge_active() and GameState.has_active_tool(&"lamp"):
+				return "提灯搜柜"
 			return "搜刮柜子"
 
 

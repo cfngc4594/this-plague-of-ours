@@ -258,7 +258,7 @@ static func definition() -> Dictionary:
 				"floor": 0,
 				"x": 2.0,
 				"z": -0.55,
-				"loot": {"wood": 3, "parts": 3},
+				"loot": {"wood": 3, "parts": 3, "wire": 2},
 			},
 			{
 				"id": "rg_cab_f0_stock_locked",

@@ -44,6 +44,7 @@ func settle_residents(
 	away_id: StringName = &"", fallen_name: String = ""
 ) -> Array[StringName]:
 	var stay_ids: Array[StringName] = []
+	var quilts := run_state.get_item_count(&"quilt")
 	for sid in run_state.get_alive_survivor_ids():
 		var st := run_state.get_survivor_state(sid)
 		if sid == away_id:
@@ -58,7 +59,10 @@ func settle_residents(
 		var assignment := StringName(assignments.get(sid, &"sleep_floor"))
 		if away_id != &"" and assignment == &"scavenge":
 			assignment = &"sleep_floor"
-		report.append(st.apply_overnight(assignment, dname))
+		var covered := assignment == &"sleep_floor" and quilts > 0
+		if covered:
+			quilts -= 1
+		report.append(st.apply_overnight(assignment, dname, covered))
 		if not fallen_name.is_empty():
 			st.add_journal_entry(run_state.day, "听到%s的消息时，我还在给大家数碗。少了一只。" % fallen_name)
 			st.mood = clampf(st.mood - 18.0, 0.0, 100.0)

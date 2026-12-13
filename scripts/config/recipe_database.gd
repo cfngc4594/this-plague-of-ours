@@ -1,7 +1,15 @@
 class_name RecipeDatabase
 extends RefCounted
 
-## Static crafting & cooking recipes for the Simple Workshop and Crude Stove.
+## All stations share batch selection, inventory and work orders.
+
+const STATION_NAMES := {
+	&"workshop": "简易工作台", &"stove": "简易炉灶",
+	&"sewing": "脚踏缝纫机", &"salvage": "拆件台",
+}
+
+const SEWING_CATEGORIES: Array[Dictionary] = [{"id": &"textile", "label": "棉被、门帘和挎包"}]
+const SALVAGE_CATEGORIES: Array[Dictionary] = [{"id": &"reclaim", "label": "回收与加工"}]
 
 const WORKSHOP_CATEGORIES: Array[Dictionary] = [
 	{"id": &"furniture", "label": "生活设施"},
@@ -86,6 +94,22 @@ const RECIPES: Dictionary = {
 		"ingredients": {&"wood": 4, &"parts": 4},
 		"duration_sec": 3.6,
 		"display_hours": "1.0 h",
+	},
+	&"sewing": {
+		"id": &"sewing", "name": "脚踏缝纫机", "station": &"workshop", "category": &"station",
+		"result_type": &"facility", "facility_type": &"sewing", "icon": &"sewing",
+		"description": "在旧机架上安好踏板，不用电也能干活。用旧棉布缝门帘、棉被和外出挎包。",
+		"result_note": "摆放一台缝纫机，解锁三种布活",
+		"ingredients": {&"wood": 3, &"parts": 3, &"scrap": 2},
+		"duration_sec": 3.2, "display_hours": "0.9 h",
+	},
+	&"salvage": {
+		"id": &"salvage", "name": "拆件台", "station": &"workshop", "category": &"station",
+		"result_type": &"facility", "facility_type": &"salvage", "icon": &"salvage",
+		"description": "把废铁里的好料挑出来。能拆出零件、电线，还能做滤网和夜里用的手摇提灯。",
+		"result_note": "摆放一张拆件台，解锁四种加工",
+		"ingredients": {&"wood": 3, &"parts": 2, &"wire": 1},
+		"duration_sec": 3.2, "display_hours": "0.9 h",
 	},
 	&"filter": {
 		"id": &"filter",
@@ -263,6 +287,62 @@ const RECIPES: Dictionary = {
 		"ingredients": {&"tea": 1, &"water": 2, &"fuel": 1},
 		"duration_sec": 1.6, "display_hours": "0.4 h",
 	},
+	&"sew_curtain": {
+		"id": &"sew_curtain", "name": "棉门帘", "station": &"sewing", "category": &"textile",
+		"result_type": &"item", "output": {&"curtain": 1}, "icon": &"curtain",
+		"description": "给楼道口钉幅厚帘子。留在仓库，每幅使全屋升温 2°C。",
+		"result_note": "两幅封顶，最高室温 24°C",
+		"ingredients": {&"cloth": 3, &"wood": 1},
+		"duration_sec": 2.6, "display_hours": "0.7 h",
+	},
+	&"sew_quilt": {
+		"id": &"sew_quilt", "name": "厚棉被", "station": &"sewing", "category": &"textile",
+		"result_type": &"item", "output": {&"quilt": 1}, "icon": &"quilt",
+		"description": "一床棉被供一个打地铺的人用。少受地板的凉气，每晚多恢复 16 点疲劳，心情和病情不再受地板影响。",
+		"result_note": "自动分给打地铺的人，次日可再用",
+		"ingredients": {&"cloth": 4},
+		"duration_sec": 2.7, "display_hours": "0.8 h",
+	},
+	&"sew_satchel": {
+		"id": &"sew_satchel", "name": "帆布挎包", "station": &"sewing", "category": &"textile",
+		"result_type": &"item", "output": {&"satchel": 1}, "icon": &"satchel",
+		"description": "把两层旧帆布压在一起，缝上宽肩带。整备背包时自动多两格。",
+		"result_note": "所有人轮用一只，容量加成不叠加",
+		"ingredients": {&"cloth": 4, &"parts": 2},
+		"duration_sec": 3.2, "display_hours": "0.9 h",
+	},
+	&"sort_scrap": {
+		"id": &"sort_scrap", "name": "拆出零件 ×3", "station": &"salvage", "category": &"reclaim",
+		"result_type": &"item", "output": {&"parts": 3}, "icon": &"parts",
+		"description": "挑出还能用的支架和螺母。背包里一格废铁能拆出比直接带回更多的零件。",
+		"result_note": "废铁 2 份换零件 3 份",
+		"ingredients": {&"scrap": 2},
+		"duration_sec": 2.4, "display_hours": "0.6 h",
+	},
+	&"sort_wire": {
+		"id": &"sort_wire", "name": "回收电线 ×2", "station": &"salvage", "category": &"reclaim",
+		"result_type": &"item", "output": {&"wire": 2}, "icon": &"wire",
+		"description": "把废旧机件里的线圈整理好，攒起来做提灯或织滤网。",
+		"result_note": "回收电线 2 份",
+		"ingredients": {&"scrap": 1, &"parts": 1},
+		"duration_sec": 2.1, "display_hours": "0.5 h",
+	},
+	&"mesh_filter": {
+		"id": &"mesh_filter", "name": "织滤网 ×2", "station": &"salvage", "category": &"reclaim",
+		"result_type": &"item", "output": {&"filter": 2}, "icon": &"filter",
+		"description": "将棉纱夹在两道金属网中，给雨水收集器备用。",
+		"result_note": "滤网 2 枚，可分两轮集水",
+		"ingredients": {&"wire": 1, &"cloth": 1},
+		"duration_sec": 2.4, "display_hours": "0.6 h",
+	},
+	&"make_lamp": {
+		"id": &"make_lamp", "name": "手摇提灯", "station": &"salvage", "category": &"reclaim",
+		"result_type": &"item", "output": {&"lamp": 1}, "icon": &"lamp",
+		"description": "装进背包后，夜里能看清身边的物件，搜柜用时缩短四成。",
+		"result_note": "夜间整备时带上，占一格，可重复使用",
+		"ingredients": {&"scrap": 2, &"parts": 3, &"wire": 2},
+		"duration_sec": 3.1, "display_hours": "0.9 h",
+	},
 }
 
 
@@ -280,6 +360,10 @@ static func get_recipes_for_station(station: StringName) -> Array[Dictionary]:
 
 
 static func get_categories_for_station(station: StringName) -> Array[Dictionary]:
+	if station == &"sewing":
+		return SEWING_CATEGORIES
+	if station == &"salvage":
+		return SALVAGE_CATEGORIES
 	if station == &"stove":
 		return STOVE_CATEGORIES
 	return WORKSHOP_CATEGORIES

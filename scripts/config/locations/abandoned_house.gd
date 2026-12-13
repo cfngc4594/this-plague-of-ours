@@ -211,7 +211,7 @@ static func definition() -> Dictionary:
 				"x": 2.0,
 				"z": -1.45,
 				"starts_locked": false,
-				"loot": {"wood": 3, "parts": 4, "water": 2},
+				"loot": {"wood": 3, "parts": 4, "water": 2, "cloth": 3},
 			},
 			{
 				"id": "ah_cab_back_locked",
@@ -230,7 +230,7 @@ static func definition() -> Dictionary:
 				"floor": 1,
 				"x": -5.0,
 				"z": -0.55,
-				"loot": {"wood": 4, "fuel": 2},
+				"loot": {"wood": 4, "fuel": 2, "scrap": 3, "wire": 2},
 			},
 			{
 				"id": "ah_cab_f1_west",

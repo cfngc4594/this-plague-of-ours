@@ -173,10 +173,7 @@ func _has_any_guard() -> bool:
 
 
 func _get_survivor_backpack_capacity(survivor_id: StringName) -> int:
-	var cfg: Dictionary = ShelterLayoutConfig.get_survivor_config(survivor_id)
-	if not cfg.is_empty():
-		return int(cfg.get("backpack_slots", ShelterConstants.DEFAULT_BACKPACK_SLOTS))
-	return ShelterConstants.DEFAULT_BACKPACK_SLOTS
+	return GameState.run_state.get_backpack_capacity(survivor_id)
 
 
 func _get_survivor_name(survivor_id: StringName) -> String:
@@ -263,7 +260,8 @@ func _enter_packing_stage() -> void:
 	%Packing.reset_scroll()
 	var scav_id: StringName = get_selected_scavenger_id()
 	_packing_backpack.reset(_get_survivor_backpack_capacity(scav_id))
-	_packing_feedback = "提示：撬锁器无声开锁、撬棍耐用但噪音大；前往中/高危地图建议携带匕首、撬棍或绷带。"
+	var bonus := "挎包已挂好，多了 2 格。 " if GameState.run_state.has_tool(&"satchel") else ""
+	_packing_feedback = bonus + "带上提灯能更快搜柜。柜里有用不上的东西，可以先留下，改天再取。"
 	_stage = Stage.PACKING
 	_render_packing_stage()
 
@@ -295,6 +293,8 @@ func _render_packing_stage() -> void:
 
 
 func _pack_item(item_id: StringName) -> void:
+	if ItemDatabase.get_item(item_id).get("home_equipment", false):
+		return
 	if GameState.run_state.remove_item(item_id, 1):
 		if _packing_backpack.add_item(item_id, 1) <= 0:
 			GameState.run_state.add_item(item_id, 1)

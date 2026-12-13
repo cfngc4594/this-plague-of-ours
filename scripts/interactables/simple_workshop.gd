@@ -1,8 +1,7 @@
 class_name SimpleWorkshop
 extends InteractableBase
 
-## Built-in greybox Simple Workshop station.
-## - Clicking opens the chalkboard Workshop Panel (ref_03 style).
+## Built-in workbench and buildable specialized workstations.
 ## - Item recipes (e.g. Shovel, Fuel) deduct materials up front, run the orange progress bar
 ##   when the survivor arrives, and refund materials if interrupted before completion.
 
@@ -11,14 +10,16 @@ var active_batch_count: int = 1
 var _paid_ingredients: Dictionary = {}
 var _reserved_worker_id: StringName = &""
 var _work_sfx_timer: float = 0.0
+var station_type: StringName = &"workshop"
 
 
-func build_workshop(p_id: StringName, p_floor: int, pos: Vector3, mats: ProceduralMaterials) -> void:
-	setup_base(p_id, "简易工作台", &"workshop", p_floor, 2.5)
+func build_workshop(p_id: StringName, p_floor: int, pos: Vector3, mats: ProceduralMaterials, kind := &"workshop") -> void:
+	station_type = kind
+	setup_base(p_id, RecipeDatabase.STATION_NAMES[kind], &"workshop", p_floor, 2.5)
 	position = pos
 
-	# Stage 6 low-poly .glb Simple Workshop (with safe fallback)
-	var glb_inst: Node3D = $Visual/ModelMount.instantiate_model()
+	var path := "" if kind == &"workshop" else "res://assets/models/facilities/%s.glb" % kind
+	var glb_inst: Node3D = $Visual/ModelMount.instantiate_model(path)
 	if glb_inst != null:
 		glb_inst.name = "WorkshopModel"
 	else:
@@ -65,7 +66,7 @@ func prepare_item_recipe(recipe_id: StringName, survivor_id: StringName, quantit
 	if is_working() or _reserved_worker_id != &"":
 		return false
 	var recipe: Dictionary = RecipeDatabase.get_recipe(recipe_id)
-	if recipe.is_empty() or recipe.get("station", &"") != &"workshop" or recipe.get("result_type", &"") != &"item":
+	if recipe.is_empty() or recipe.get("station", &"") != station_type or recipe.get("result_type", &"") != &"item":
 		return false
 	var qty: int = maxi(quantity, 1)
 	var cost: Dictionary = RecipeDatabase.scale_item_dict(recipe.get("ingredients", {}), qty)
@@ -102,11 +103,11 @@ func get_action_tooltip() -> String:
 		var recipe: Dictionary = RecipeDatabase.get_recipe(active_recipe_id)
 		var suffix: String = " x%d" % active_batch_count if active_batch_count > 1 else ""
 		return "正在制作 %s%s..." % [recipe.get("name", ""), suffix]
-	return "使用 简易工作台"
+	return "使用 " + display_label
 
 
 func get_icon_variant() -> StringName:
-	return &"workshop"
+	return station_type
 
 
 func begin_work(survivor_id: StringName) -> bool:

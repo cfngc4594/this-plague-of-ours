@@ -133,6 +133,12 @@ func has_tool(tool_id: StringName) -> bool:
 	return get_item_count(tool_id) > 0
 
 
+func get_backpack_capacity(survivor_id: StringName) -> int:
+	var profile := ShelterLayoutConfig.get_survivor_config(survivor_id)
+	var slots := int(profile.get("backpack_slots", ShelterConstants.DEFAULT_BACKPACK_SLOTS))
+	return slots + (2 if has_tool(&"satchel") else 0)
+
+
 func has_items(cost: Dictionary) -> bool:
 	for k in cost.keys():
 		var need: int = int(cost[k])
@@ -554,16 +560,21 @@ func get_lit_heater_fuels() -> Array[float]:
 
 
 func get_indoor_temperature() -> float:
-	return WeatherSystem.compute_indoor_temp_c(
+	var base := WeatherSystem.compute_indoor_temp_c(
 		get_outside_temperature(),
 		get_unpatched_breach_count(),
 		get_lit_heater_fuels()
 	)
+	return minf(24.0, base + get_curtain_warmth())
+
+
+func get_curtain_warmth() -> float:
+	return 2.0 * mini(2, get_item_count(&"curtain"))
 
 
 func get_heater_warmth_bonus() -> float:
 	var no_heater: float = WeatherSystem.compute_indoor_temp_c(get_outside_temperature(), get_unpatched_breach_count(), [])
-	return maxf(get_indoor_temperature() - no_heater, 0.0)
+	return maxf(get_indoor_temperature() - minf(24.0, no_heater + get_curtain_warmth()), 0.0)
 
 
 # ---- Dynamic Survivor Roster & Campaign Progress ----

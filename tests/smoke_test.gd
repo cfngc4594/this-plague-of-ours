@@ -1493,6 +1493,8 @@ func _run_all_tests() -> void:
 	#     contain valid meshes, and strictly respect WebGL2 low-poly triangle budgets (< 800 tris).
 	var prop_glb_paths: Array[String] = [
 		"res://assets/models/facilities/simple_workshop.glb",
+		"res://assets/models/facilities/sewing.glb",
+		"res://assets/models/facilities/salvage.glb",
 		"res://assets/models/facilities/bed_facility.glb",
 		"res://assets/models/facilities/crude_stove.glb",
 		"res://assets/models/facilities/simple_heater.glb",

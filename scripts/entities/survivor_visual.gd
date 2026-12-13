@@ -42,6 +42,8 @@ var _selection_ring: MeshInstance3D
 var _ring_mat: StandardMaterial3D
 var _night_fill_light: OmniLight3D
 var _fill_energy: float
+var _fill_range: float
+var _fill_color: Color
 var _silhouette_mats: Array[Material] = []
 
 var _anim_phase: float = 0.0
@@ -59,6 +61,8 @@ func build(coat_color: Color, accent_color: Color, survivor_id: StringName = &""
 	_ring_mat = _selection_ring.material_override
 	_night_fill_light = $NightHeroFillLight
 	_fill_energy = _night_fill_light.light_energy
+	_fill_range = _night_fill_light.omni_range
+	_fill_color = _night_fill_light.light_color
 	_rig_root = $RigRoot
 	_rig_adapter = $RigRoot/RigAdapter
 	var glb_path: String = character_models.get(survivor_id, _rig_adapter.model_path)
@@ -147,6 +151,10 @@ func set_selected(selected: bool) -> void:
 ## so the player's survivor stays unmistakably readable on dark streets and unlit rooms.
 func set_night_visibility_boost(enabled: bool) -> void:
 	_night_boost_enabled = enabled
+	if enabled and not GameState.backpack_changed.is_connected(_sync_lamp):
+		GameState.backpack_changed.connect(_sync_lamp)
+	elif not enabled and GameState.backpack_changed.is_connected(_sync_lamp):
+		GameState.backpack_changed.disconnect(_sync_lamp)
 	if _travel_pack != null:
 		_travel_pack.visible = enabled
 	_apply_night_visibility_style()
@@ -155,6 +163,16 @@ func set_night_visibility_boost(enabled: bool) -> void:
 func set_hidden_in_shadow(hidden: bool) -> void:
 	_is_hidden_in_shadow = hidden
 	_apply_night_visibility_style()
+
+
+func _sync_lamp() -> void:
+	if not is_instance_valid(_night_fill_light):
+		return
+	var carried := _night_boost_enabled and not _is_hidden_in_shadow and GameState.has_active_tool(&"lamp")
+	_night_fill_light.visible = _night_boost_enabled
+	_night_fill_light.light_color = Color("ffda94") if carried else _fill_color
+	_night_fill_light.omni_range = _fill_range + (1.25 if carried else 0.0)
+	_night_fill_light.light_energy = 0.16 if _is_hidden_in_shadow else _fill_energy * (2.25 if carried else 1.0)
 
 
 func _apply_night_visibility_style() -> void:
@@ -167,9 +185,7 @@ func _apply_night_visibility_style() -> void:
 			ProceduralMaterials.set_material_emission(m, base_c.lerp(Color(0.76, 0.84, 0.90), 0.25), 0.16)
 		else:
 			ProceduralMaterials.set_material_emission(m, Color.BLACK, 0.0)
-	if _night_fill_light != null:
-		_night_fill_light.visible = _night_boost_enabled
-		_night_fill_light.light_energy = 0.16 if _is_hidden_in_shadow else _fill_energy
+	_sync_lamp()
 	if _ring_mat != null:
 		if _is_hidden_in_shadow:
 			_ring_mat.albedo_color = Color(0.45, 0.56, 0.68, 0.42)

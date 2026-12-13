@@ -364,7 +364,7 @@ static func get_prop_interactables() -> Array[Dictionary]:
 			"floor": 0,
 			"x": 7.55,
 			"z": -1.45,
-			"loot": {"wood": 4, "parts": 6, "fuel": 2, "bandage": 1},
+			"loot": {"wood": 4, "parts": 6, "fuel": 2, "bandage": 1, "wire": 1},
 		},
 		{
 			"id": "rubble_u_left",
@@ -382,7 +382,7 @@ static func get_prop_interactables() -> Array[Dictionary]:
 			"floor": 1,
 			"x": -7.65,
 			"z": -1.45,
-			"loot": {"vegetables": 2, "water": 3, "meds": 1, "bandage": 1, "millet": 1},
+			"loot": {"vegetables": 2, "water": 3, "meds": 1, "bandage": 1, "millet": 1, "cloth": 4},
 		},
 		{
 			"id": "rubble_u_east",
@@ -400,7 +400,7 @@ static func get_prop_interactables() -> Array[Dictionary]:
 		},
 		{
 			"id": "rubble_t_landing", "type": "rubble", "label": "堆在楼道的旧门窗",
-			"floor": 2, "x": 2.02, "z": -0.92, "loot": {"wood": 4, "parts": 1},
+			"floor": 2, "x": 2.02, "z": -0.92, "loot": {"wood": 4, "parts": 1, "scrap": 4, "wire": 1},
 		},
 	]
 

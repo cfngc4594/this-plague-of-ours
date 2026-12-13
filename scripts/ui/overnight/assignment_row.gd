@@ -5,7 +5,8 @@ signal role_picked(survivor_id: StringName, role: StringName)
 
 func configure(agent: SurvivorAgent, state: SurvivorSurvivalState, choice: StringName, beds_full: bool) -> void:
 	%Portrait.texture = ModelLibrary.get_portrait_texture(agent.survivor_id)
-	%Survivor.text = "%s    ·    背包 %d 格" % [agent.display_name, agent.backpack_slots]
+	var slots := GameState.run_state.get_backpack_capacity(agent.survivor_id)
+	%Survivor.text = "%s    ·    背包 %d 格" % [agent.display_name, slots]
 	%Status.visible = state != null
 	if state != null:
 		%Status.text = "%s  ·  %s  ·  %s  ·  %s" % [

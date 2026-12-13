@@ -44,5 +44,7 @@ func refresh(assignments: Dictionary, beds_full: bool, guarded: bool) -> void:
 
 	$Conditions/Thermometer.set_icon(&"thermometer")
 	%Temperature.text = "室内温度  %+d°C" % roundi(in_temp)
+	if run and run.get_item_count(&"quilt") > 0:
+		%Temperature.text += "  ·  棉被 %d 床" % run.get_item_count(&"quilt")
 	%Warning.text = "气温过低，容易受寒生病" if cold_warn else "保暖良好"
 	%Warning.add_theme_color_override("font_color", ChalkIcons.COLD if cold_warn else ChalkIcons.MUTED)
