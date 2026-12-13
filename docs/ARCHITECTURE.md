@@ -1,6 +1,6 @@
 # 围城余生 · 北岭县的架构与场景制作
 
-本工程使用 Godot 4.7。用编辑器打开根目录的 `project.godot`，按 F5 从 [main.tscn](../scenes/main.tscn) 运行。子场景可以单独打开检查和调节。完整游戏需要主场景提供玩家进度、区域配置和信号连接。新建角色、交互物或面板时应实例化对应的 `PackedScene`。直接对根脚本调用 `.new()` 会缺少场景中绑定的子节点。
+本工程使用 Godot 4.7。用编辑器打开根目录的 `project.godot`，按 F5 从 [outbreak.tscn](../scenes/outbreak.tscn) 启动「失序」。这个场景继承 [main.tscn](../scenes/main.tscn)，只打开 `outbreak_campaign`。要运行无感染者的版本，打开 `main.tscn` 后按 F6。子场景可以单独打开检查和调节。完整游戏需要主场景提供玩家进度、区域配置和信号连接。新建角色、交互物或面板时应实例化对应的 `PackedScene`。直接对根脚本调用 `.new()` 会缺少场景中绑定的子节点。
 
 ## 从哪里开始改
 
@@ -61,6 +61,21 @@ ShelterMain                       scenes/main.tscn
 | 读档或重新开始 | 有效的 `RunState` 交给 `rebuild_world_from_run_state`，退出当前区域后按启动时的规则恢复探索区或住宅。读档失败会保留当前世界。 |
 
 **退出的顺序很重要。** `_leave_area` 先中断任务，关闭弹窗、归还未确认的物资，取消建造，清掉投影气泡、人物卡、声波、提示和镜头拖动。`WorldRoot.leave_area` 同步移出旧子树，再调用 `queue_free()` 延迟释放。区域在 `_exit_tree` 解除全局信号订阅。`GameState.reset_scene_registries(false)` 清空现场注册表，同时暂留夜间背包、分工和计数以供结算。切换期间 `_transitioning` 阻止重入。
+
+### 失序战役
+
+[OutbreakState](../scripts/outbreak/outbreak_state.gd) 只在新战役中创建。常驻的 `GameFlow` 根据战役类型连接警报、人物受伤和 [顶部按钮](../scripts/ui/outbreak_strip.gd)。`PlayerCommands` 让键盘和触屏调用同一组指令。住宅和外出区域各自持有 [OutbreakResponse](../scripts/outbreak/outbreak_response.gd)，负责闹钟的位置、响铃次数以及推开后的恢复时间。
+
+| 机制 | 实现与可调参数 |
+| --- | --- |
+| 街上听见的动静 | [StreetNoise](../scripts/outbreak/street_noise.gd) 只累计强度，随安静时间衰减。第一天 08:15 前留给住户准备，安静时到 10:50 也会有人上门。 |
+| 住宅巡查 | [ShelterWatch](../scripts/outbreak/shelter_watch.gd) 管理七秒预警、靠近、撞门、进楼、搜索和撤离。门外用街道坐标，进楼后交给房间导航。第三天起，离去后至少隔 210 游戏分钟才能再被街上的大动静引回。还在门口听见新线索时可以立即回头。两种折返共用一次机会。 |
+| 搜寻与记忆 | [InfectedMemory](../scripts/outbreak/infected_memory.gd) 比较声源的强度、楼层、距离、隔门和新旧程度。视线跟丢后只保留最后看见的位置。若途中被别处响声引开，仍可返回未过期的目击点。无目标时按步行距离选未查房间，白天优先补齐楼层。 |
+| 行动与视线 | [InfectedAgent](../scripts/outbreak/infected_agent.gd) 复用楼梯、竖梯、缺口和门的布局。每段移动重新检查门，能被中途关门拦住。听见同伴叫声时只知道发声位置。白天由巡查节点推进，夜间由各自的场景帧推进。 |
+| 夜间地点 | [OutbreakSites](../scripts/outbreak/outbreak_sites.gd) 配置三类感染者的听力、步速、撞门间隔和九个地点的初始分布。地图预览只读取记录。[OutbreakLocal](../scripts/outbreak/outbreak_local.gd) 让其他留守人也能发出响动、逃离和受伤。 |
+| 破损与值守 | [DoorIntegrity](../scripts/outbreak/door_integrity.gd) 以地点和门的组合为键。修门在完工时扣材料。提前结束当天也会由 [HomeDefense](../scripts/core/systems/home_defense.gd) 结算值守、门损和留守人员的遭遇。 |
+
+警报期间住宅的日历按每秒 1.5 游戏分钟推进。移动、撞门和闹钟仍按模拟秒计时，暂停时一同冻结。夜间的敌人标签、镜头目标和门的碎屑遵守房间可见性。声音提示独立于画面，关闭音响不会改变判断。
 
 ### 过场和个人手记
 
@@ -151,7 +166,9 @@ Godot 4.7 在 macOS 上将捏合和滚动分别作为 `InputEventMagnifyGesture`
 1. [config](../scripts/config/) 放置物品、配方、人物初值、天气相关常量、访客事件及地图定义。每次 `get_location` 都从对应的 `definition()` 取得新字典，避免跨周目污染。
 2. [RunState](../scripts/core/run_state.gd) 保存日期、队伍、库存、日间住宅、设施、事件、天气、战役结果及地点进度。门、容器与瓦砾操作按地点 ID 选择住宅或探索记录。住宅使用空 ID。`visited_locations` 指向本局 [LocationProgress](../scripts/core/location_progress.gd) 的快照，按地点和物体 ID 保存锁、门、搜刮结果、剩余库存、NPC 状态及掉落物。选图仅查询摘要，预览地图不会创建探访记录。
 3. [RunStateCodec](../scripts/core/run_state_codec.gd) 负责字典编码与旧字段缺失时的恢复。维持 v4 格式及早期档案默认值。缺少 `shelter_floors` 的旧档按两层住宅处理，只补新楼层的默认门与未搜物资。旧人名、地名在读入手记和报告时转换。存档保存数据，不保存场景节点、摄像机引用、弹窗或实时寻路对象。
-4. [SaveManager](../scripts/core/save_manager.gd) 读写 JSON，默认位置为 `user://this_plague_of_ours_save.json`。在 Web 版中由 Godot 的 `user://` 存储与浏览器持久化机制配合。`ShelterMain.active_save_path` 同时影响引导读档、HUD 存档按钮以及流程自动保存。`AudioManager.settings_path` 用于音量与静音设置的自动保存。
+4. [SaveManager](../scripts/core/save_manager.gd) 读写 JSON，无感染者版使用 `user://this_plague_of_ours_save.json`，「失序」使用 `user://beiling_outbreak_save.json`。先写临时文件，再替换旧记录。显式指定的测试路径继续独立工作。在 Web 版中由 Godot 的 `user://` 存储与浏览器持久化机制配合。`ShelterMain.active_save_path` 同时影响引导读档、HUD 存档按钮以及流程自动保存。`AudioManager.settings_path` 用于音量与静音设置的自动保存。
+
+「失序」在住宅内也约每五秒保存一次。关窗、应用暂停及网页失焦会请求保存。住宅快照包含警报阶段、折返机会、已查房间、声源、门损、藏身处和闹钟。制作中预付的材料只退回用于存盘的副本，当前场景继续工作。读档会取消未完成的动作，材料可重新使用。常规版仍读写原有 v4 数据。
 
 夜间快照将出发时带入的物资与背包当前格位分开记录，读档不会再次扣除库存。角色在住宅中的位置仍归各自的生存状态管理。探索区单独恢复拾荒者、已探索房间、巡逻人物及躲藏状态。读档会结束旧指令，在楼梯、竖梯或跨越缺口的途中退出时，角色落在最近的可站立位置。次日结算调用 `prepare_for_new_day` 清除夜间快照。旧档缺少该字段时继续从住宅开始。
 
@@ -221,6 +238,13 @@ done
 - [过场测试](../tests/story_interlude_test.gd) 检查新局、跳过、暂停归还、连续事件、旧进度恢复和无尽模式。[个人故事测试](../tests/personal_story_test.gd) 检查选择归属、换人收礼、旧档、手记滚动和结局。测试也可以调用 `main.shelter_hud.story.skip()` 跳过一段演出。
 - [场景联动检查](../tests/field_check.gd) 验证点击人物、跨楼层交谈、床与炉灶反馈、改道和柜子迁移。在有图形环境时执行 `"$GODOT" --fixed-fps 30 res://tests/field_check.tscn -- "$(mktemp -d)"` 可同时生成近景截图。
 
+[听觉、视线与寻路](../tests/infected_test.gd)、[白天搜楼](../tests/shelter_watch_test.gd)、[存档及外出](../tests/outbreak_test.gd)、[触屏和镜头](../tests/outbreak_view_test.gd)、[生存全程](../tests/outbreak_campaign_test.gd) 都随检查脚本运行。[第一天的连续回放](../tests/outbreak_replay.gd) 跳过开场，把日历置于 10:44。接着用正常帧循环、按键和移动指令验证住户躲藏、楼门倒下、到二楼检查闹钟、继续上三楼和退出单元。加上 `-- --trace` 可逐秒打印坐标和搜寻目标。有图形环境时可直接录制带游戏原声的 AVI。
+
+```sh
+replay="$(mktemp -d)"
+"$GODOT" --path . --resolution 1280x720 --fixed-fps 24 --disable-vsync --write-movie "$replay/day.avi" res://tests/outbreak_replay.tscn
+```
+
 有图形环境时用[画面检查](../tests/visual_check.gd)生成截图。输出目录须为空，建议重复检查 1280×720、1024×768、1536×720 和 960×540。脚本检查可见性、弹窗边界、文字最小字号、日夜按钮布局、地图点选，以及厂职工医院观察门缝前后的 NPC 可见性。画面细节还需与基线截图对照。
 
 ```sh
@@ -241,6 +265,6 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory "$web_dir"
 
 推送到 `main` 后，[Publish game](../.github/workflows/publish.yml) 使用 Godot 4.7.2 运行测试并导出网页和 APK。构建完成时，只有仍指向 `main` 最新提交的构建才会部署到 GitHub Pages 并发布 Android 版本。也可以在 [Actions](https://github.com/cfngc4594/this-plague-of-ours/actions/workflows/publish.yml) 中选择 `main` 手动构建。
 
-Android 导出预设生成未签名的 APK。独立的签名任务从仅允许 `main` 部署的 `android-release` 环境读取 `ANDROID_KEYSTORE_BASE64`（Base64 编码的 PKCS#12 密钥库，别名 `release`）和 `ANDROID_KEYSTORE_PASSWORD`。请单独备份密钥库和密码，勿提交到仓库。
+「失序」使用独立 Android 包名 `io.github.cfngc4594.thisplagueofours.outbreak`，可以与无感染者版并存。Android 导出预设生成未签名的 APK。独立的签名任务从仅允许 `main` 部署的 `android-release` 环境读取 `ANDROID_KEYSTORE_BASE64`（Base64 编码的 PKCS#12 密钥库，别名 `release`）和 `ANDROID_KEYSTORE_PASSWORD`。请单独备份密钥库和密码，勿提交到仓库。
 
 工作流用运行编号作为 Android 版本号，发布标签为 `android-<编号>`。为保证覆盖安装，请沿用原包名和签名密钥，并在更换工作流时确保版本号继续递增。

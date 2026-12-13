@@ -63,6 +63,14 @@
 - `npc_squatter.glb` — 夜晚警惕占屋者
 - `npc_raider.glb` — 夜晚武装掠夺者
 - `visitor_trader.glb` — 庇护所前门流浪商人/访客
+- `infected_listener.glb`、`infected_runner.glb`、`infected_heavy.glb` — 探听者、疾行者和撞门者。分别穿着旧棉衣、红夹克和工装。共用住户的骨架接口，另有侧耳听、蓄力和失衡动作。
+
+从项目根目录运行以下命令可以单独重建「失序」的三个模型和配套音效。模型生成使用 Blender，音效脚本依赖 NumPy 和 SciPy。脚步、撞门、倒门和闹钟的触发点在游戏脚本中，音频文件只负责声音。
+
+```sh
+blender --background --factory-startup --python tools/blender/generate_infected.py
+python3 tools/generate_outbreak_audio.py
+```
 
 ---
 
