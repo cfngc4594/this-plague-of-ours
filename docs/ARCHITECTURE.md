@@ -77,6 +77,14 @@ ShelterMain                       scenes/main.tscn
 
 警报期间住宅的日历按每秒 1.5 游戏分钟推进。移动、撞门和闹钟仍按模拟秒计时，暂停时一同冻结。夜间的敌人标签、镜头目标和门的碎屑遵守房间可见性。声音提示独立于画面，关闭音响不会改变判断。
 
+### 咬伤、潜伏和尸变
+
+- [BiteClock](../scripts/outbreak/bite_clock.gd) 以第一天零点为起点记录游戏分钟。夜间时刻可以大于 1440，凌晨五点与次日六点连续。首次咬伤后 360 分钟到期，剩余 120 和 30 分钟分别进入发热与临界阶段。重复咬伤最多提前 60 分钟，最后半小时不再缩短，也不会延长。暂停、打开对话框和退出游戏都不会偷偷推进时钟。
+- [InfectionSystem](../scripts/core/systems/infection_system.gd) 处理实际扑咬、阶段变化、用药与尸变。挥空、推开和普通外伤不会传染。致命咬伤或带感染倒下会立即尸变。日间使用仓库物资，外出只能使用随身背包里的药。过夜前可在分工页救人。[回家前的决定](../scripts/ui/return_care_panel.gd) 只预留药品，确认后先把背包归库，再依次用药和处理截止次日六点的感染。清晨五点强制撤离也会保留分配机会。
+- [TurnedResident](../scripts/outbreak/turned_resident.gd) 记录原住户、地点、位置、朝向、离开状态和现场进度。[TurnedResidents](../scripts/outbreak/turned_residents.gd) 在住宅里独立于街道巡查推进搜寻。队友尸变后先播放 3.2 秒的起身动作，再按房间、听觉和视线行动。多人可以同时留在楼内。闹钟放到楼外后，他们能从里面撞门离开，到院外才会停止追踪。
+- 拾荒期间不会在屏外模拟追捕。留守的人在过夜结算时按到期时间尸变，清晨从原来的位置开始搜楼。若是外出者在途中尸变，背包和人都留在该地点，重访时能再次遇到。末夜仍未到期的感染会带到结局照片和无尽模式。
+- [尸变演练](../scripts/outbreak/turning_drill.gd) 在内存中暂存原局和镜头，复用日间流程、真实时间倍率及搜楼逻辑。重试只重建演练。手动返回、全部尸变或到达二十点都会恢复原局。演练期的自动保存和直接写档均被禁用。
+
 ### 过场和个人手记
 
 - 新局从周远的手记《最后一单》开场。19 秒内镜头从街道移到住宅，结束后才显示搭床提示。点击「跳过」或按空格、回车、Esc 可以立即进入游戏。读取存档时直接恢复现场，已结束的战役直接显示照片墙。
@@ -166,9 +174,9 @@ Godot 4.7 在 macOS 上将捏合和滚动分别作为 `InputEventMagnifyGesture`
 1. [config](../scripts/config/) 放置物品、配方、人物初值、天气相关常量、访客事件及地图定义。每次 `get_location` 都从对应的 `definition()` 取得新字典，避免跨周目污染。
 2. [RunState](../scripts/core/run_state.gd) 保存日期、队伍、库存、日间住宅、设施、事件、天气、战役结果及地点进度。门、容器与瓦砾操作按地点 ID 选择住宅或探索记录。住宅使用空 ID。`visited_locations` 指向本局 [LocationProgress](../scripts/core/location_progress.gd) 的快照，按地点和物体 ID 保存锁、门、搜刮结果、剩余库存、NPC 状态及掉落物。选图仅查询摘要，预览地图不会创建探访记录。
 3. [RunStateCodec](../scripts/core/run_state_codec.gd) 负责字典编码与旧字段缺失时的恢复。维持 v4 格式及早期档案默认值。缺少 `shelter_floors` 的旧档按两层住宅处理，只补新楼层的默认门与未搜物资。旧人名、地名在读入手记和报告时转换。存档保存数据，不保存场景节点、摄像机引用、弹窗或实时寻路对象。
-4. [SaveManager](../scripts/core/save_manager.gd) 读写 JSON，无感染者版使用 `user://this_plague_of_ours_save.json`，「失序」使用 `user://beiling_outbreak_save.json`。先写临时文件，再替换旧记录。显式指定的测试路径继续独立工作。在 Web 版中由 Godot 的 `user://` 存储与浏览器持久化机制配合。`ShelterMain.active_save_path` 同时影响引导读档、HUD 存档按钮以及流程自动保存。`AudioManager.settings_path` 用于音量与静音设置的自动保存。
+4. [SaveManager](../scripts/core/save_manager.gd) 读写 JSON，无感染者版使用 `user://this_plague_of_ours_save.json`，尸变版使用 `user://beiling_turning_save.json`。新版存档不存在时，从旧版「失序」的 `user://beiling_outbreak_save.json` 单向导入，原文件保持不变。先写临时文件，再替换旧记录。显式指定的测试路径继续独立工作。在 Web 版中由 Godot 的 `user://` 存储与浏览器持久化机制配合。`ShelterMain.active_save_path` 同时影响引导读档、HUD 存档按钮以及流程自动保存。`AudioManager.settings_path` 用于音量与静音设置的自动保存。
 
-「失序」在住宅内也约每五秒保存一次。关窗、应用暂停及网页失焦会请求保存。住宅快照包含警报阶段、折返机会、已查房间、声源、门损、藏身处和闹钟。制作中预付的材料只退回用于存盘的副本，当前场景继续工作。读档会取消未完成的动作，材料可重新使用。常规版仍读写原有 v4 数据。
+「失序」在住宅内也约每五秒保存一次。关窗、应用暂停及网页失焦会请求保存。实际被咬和用药也会触发保存。住宅快照包含警报阶段、折返机会、已查房间、声源、门损、藏身处、闹钟、每位队友的感染期限、尸变动作和扑咬进度。制作中预付的材料只退回用于存盘的副本，当前场景继续工作。读档会取消未完成的动作，材料可重新使用。常规版仍读写原有 v4 数据。
 
 夜间快照将出发时带入的物资与背包当前格位分开记录，读档不会再次扣除库存。角色在住宅中的位置仍归各自的生存状态管理。探索区单独恢复拾荒者、已探索房间、巡逻人物及躲藏状态。读档会结束旧指令，在楼梯、竖梯或跨越缺口的途中退出时，角色落在最近的可站立位置。次日结算调用 `prepare_for_new_day` 清除夜间快照。旧档缺少该字段时继续从住宅开始。
 
@@ -238,13 +246,16 @@ done
 - [过场测试](../tests/story_interlude_test.gd) 检查新局、跳过、暂停归还、连续事件、旧进度恢复和无尽模式。[个人故事测试](../tests/personal_story_test.gd) 检查选择归属、换人收礼、旧档、手记滚动和结局。测试也可以调用 `main.shelter_hud.story.skip()` 跳过一段演出。
 - [场景联动检查](../tests/field_check.gd) 验证点击人物、跨楼层交谈、床与炉灶反馈、改道和柜子迁移。在有图形环境时执行 `"$GODOT" --fixed-fps 30 res://tests/field_check.tscn -- "$(mktemp -d)"` 可同时生成近景截图。
 
-失序版的换区压力测试会在巡查者尚未离开时销毁住宅，核对下一场景的信号订阅与节点数量，并通过弱引用检查旧的巡查者、记忆、闹钟及房间对象是否释放。
+失序版的换区压力测试会在巡查者尚未离开时销毁住宅，核对下一场景的信号订阅与节点数量，并通过弱引用检查旧的巡查者、尸变队友、记忆、闹钟及房间对象是否释放。
+
+[感染测试](../tests/infection_test.gd) 覆盖跨日潜伏、夜间拾荒、沉默搜楼、连续咬伤、临界读档、诱离、药物分配、旧存档迁移和演练隔离。[界面测试](../tests/infection_view_test.gd) 覆盖鼠标、快捷键、触屏、照片墙与无尽模式。[尸变回放](../tests/turning_replay.gd) 用日常指令连续播放第一次受伤、潜伏、二楼尸变、听声撞门和第二次咬伤。
 
 [听觉、视线与寻路](../tests/infected_test.gd)、[白天搜楼](../tests/shelter_watch_test.gd)、[存档及外出](../tests/outbreak_test.gd)、[触屏和镜头](../tests/outbreak_view_test.gd)、[生存全程](../tests/outbreak_campaign_test.gd) 都随检查脚本运行。[第一天的连续回放](../tests/outbreak_replay.gd) 跳过开场，把日历置于 10:44。接着用正常帧循环、按键和移动指令验证住户躲藏、楼门倒下、到二楼检查闹钟、继续上三楼和退出单元。加上 `-- --trace` 可逐秒打印坐标和搜寻目标。有图形环境时可直接录制带游戏原声的 AVI。
 
 ```sh
 replay="$(mktemp -d)"
 "$GODOT" --path . --resolution 1280x720 --fixed-fps 24 --disable-vsync --write-movie "$replay/day.avi" res://tests/outbreak_replay.tscn
+"$GODOT" --path . --resolution 1280x720 --fixed-fps 24 --disable-vsync --write-movie "$replay/turning.avi" res://tests/turning_replay.tscn
 ```
 
 有图形环境时用[画面检查](../tests/visual_check.gd)生成截图。输出目录须为空，建议重复检查 1280×720、1024×768、1536×720 和 960×540。脚本检查可见性、弹窗边界、文字最小字号、日夜按钮布局、地图点选，以及厂职工医院观察门缝前后的 NPC 可见性。画面细节还需与基线截图对照。

@@ -65,11 +65,15 @@
 - `visitor_trader.glb` — 庇护所前门流浪商人/访客
 - `infected_listener.glb`、`infected_runner.glb`、`infected_heavy.glb` — 探听者、疾行者和撞门者。分别穿着旧棉衣、红夹克和工装。共用住户的骨架接口，另有侧耳听、蓄力和失衡动作。
 
-从项目根目录运行以下命令可以单独重建「失序」的三个模型和配套音效。模型生成使用 Blender，音效脚本依赖 NumPy 和 SciPy。脚步、撞门、倒门和闹钟的触发点在游戏脚本中，音频文件只负责声音。
+- `turned_pavle.glb`、`turned_katia.glb`、`turned_bruno.glb` 分别沿用周远、林岚和马师傅的面貌与衣服。尸变动作 `Turn` 从捂住伤处、屈膝到站起转头，共 3.2 秒。六个感染者模型都有 `Bite` 动作。游戏用模拟时间采样，扑咬命中前推开可打断，存档包含剩余动作时间。
+
+从项目根目录运行以下命令可以单独重建「失序」的六个模型和配套音效。模型生成使用 Blender，音效脚本依赖 NumPy 和 SciPy。脚步、撞门、倒门和闹钟的触发点在游戏脚本中，音频文件只负责声音。
 
 ```sh
 blender --background --factory-startup --python tools/blender/generate_infected.py
+blender --background --factory-startup --python tools/blender/generate_turned.py
 python3 tools/generate_outbreak_audio.py
+python3 tools/generate_turning_audio.py
 ```
 
 ---
