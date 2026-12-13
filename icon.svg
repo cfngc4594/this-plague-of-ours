@@ -1,1 +1,48 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="124" height="124" x="2" y="2" fill="#363d52" stroke="#212532" stroke-width="4" rx="14"/><g fill="#fff" transform="translate(12.322 12.322)scale(.101)"><path d="M105 673v33q407 354 814 0v-33z"/><path fill="#478cbf" d="m105 673 152 14q12 1 15 14l4 67 132 10 8-61q2-11 15-15h162q13 4 15 15l8 61 132-10 4-67q3-13 15-14l152-14V427q30-39 56-81-35-59-83-108-43 20-82 47-40-37-88-64 7-51 8-102-59-28-123-42-26 43-46 89-49-7-98 0-20-46-46-89-64 14-123 42 1 51 8 102-48 27-88 64-39-27-82-47-48 49-83 108 26 42 56 81zm0 33v39c0 276 813 276 814 0v-39l-134 12-5 69q-2 10-14 13l-162 11q-12 0-16-11l-10-65H446l-10 65q-4 11-16 11l-162-11q-12-3-14-13l-5-69z"/><path d="M483 600c0 34 58 34 58 0v-86c0-34-58-34-58 0z"/><circle cx="725" cy="526" r="90"/><circle cx="299" cy="526" r="90"/></g><g fill="#414042" transform="translate(12.322 12.322)scale(.101)"><circle cx="307" cy="532" r="60"/><circle cx="717" cy="532" r="60"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 128 128">
+  <title>北岭县，三号楼的灯</title>
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#76838e"/>
+      <stop offset="1" stop-color="#e4dfd1"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#ffde95"/>
+      <stop offset="1" stop-color="#df8759"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fabb62" stop-opacity=".6"/>
+      <stop offset="1" stop-color="#e8993d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="26" fill="#171f26"/>
+  <!-- A winter sun over the boiler plant. -->
+  <path fill="url(#sky)" d="M6 47V29Q6 6 29 6H99Q122 6 122 29V92H6Z"/>
+  <circle cx="83" cy="42" r="26" fill="url(#sun)"/>
+  <path fill="#d4d5d0" d="M6 33l42-2 33 2-75 3zm61 12 55-5v5z" opacity=".5"/>
+  <path fill="#4b565e" d="M122 85V59l-10 3-1-36h-7l-2 32-11 5v-7l-13 7v21z"/>
+  <path fill="#bda396" d="M104 29h7v4h-7zm-.6 10h8v4h-8z"/>
+  <path d="M105 25q-6-7-13-6l-18-4 13 1q10-2 16 2l7 6z" fill="#586570" opacity=".7"/>
+  <path fill="#394850" d="M6 66h116v33q0 23-23 23H29Q6 122 6 99Z"/>
+  <g stroke="#202a32" fill="none">
+    <path stroke-width="2.3" d="M31 50V17m-14 7 27-3m-25 9 23-3"/>
+    <path stroke-width="1.5" d="M31 26Q80 77 122 57M31 29Q73 84 122 61"/>
+  </g>
+  <!-- The dark end wall and a single lit kitchen window. -->
+  <path fill="#1d282f" d="M6 100V51l20-7 71 9v69H29Q6 122 6 100Z"/>
+  <path fill="#121b22" d="M6 99V51l20-7v78Q6 121 6 99Z"/>
+  <path fill="#263339" d="M26 41h12v7H26zm34 2h10v8H60z"/>
+  <path fill="#efe9da" d="M6 50l20-7 74 8v4l-74-8-20 7z"/>
+  <path fill="#38454b" d="M26 47l72 8v6l-72-8zm0 46 71 3v4l-71-3z"/>
+  <path fill="#70808a" d="M32 60l13 1v12l-13-1zm46 4 12 1v11l-12-1zM32 81l13 .6v12L32 93zm23 1 13 .6v12L55 94zm23 1 12 .6v11L78 95zM32 102h13v11H32zm46 1h12v10H78zm25-18h12v7h-12z"/>
+  <path fill="#435159" d="M10 63l10-2v12l-10 2zm0 21 10-1v12l-10 1zm0 20h10v10l-6-2z"/>
+  <path stroke="#273138" stroke-width="2" d="M38 60v14m46-10v12M38 81v13m23-12v13m23-12v13m-46 5v13m46-12v12"/>
+  <circle cx="61" cy="69" r="22" fill="url(#light)"/>
+  <path fill="#f29541" d="M52 60l19 2v17l-19-2z"/>
+  <path fill="#ffe79a" d="M54 62l15 2v13l-15-2z"/>
+  <path stroke="#593924" stroke-width="2" d="M61 62v15m-8-10 17 2"/>
+  <path d="M52 123v-21h19v21" fill="#0e161a"/>
+  <path d="M49 102h25v4H49z" fill="#b9bdb4"/>
+  <path fill="#b65a3e" d="M61.5 108l5 5-5 5-5-5z"/>
+  <path fill="#171f26" d="M97 94h25v6q0 22-22 22h-3z"/>
+  <path stroke="#ece7d8" stroke-width="2.5" d="M100 94h22"/>
+</svg>

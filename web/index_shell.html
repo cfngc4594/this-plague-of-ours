@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>$GODOT_PROJECT_NAME</title>
+		<title>围城余生 · 北岭县</title>
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -83,6 +83,21 @@ html, body {
 	color: #c9c2b5;
 	font-size: 14px;
 	letter-spacing: 0.12em;
+}
+
+#status-badge {
+	float: right;
+	width: 60px;
+	height: 60px;
+}
+
+@media (max-width: 440px) {
+	#status-badge {
+		display: none;
+	}
+	#status-title {
+		font-size: 21px;
+	}
 }
 
 #status-progress-track {
@@ -166,12 +181,13 @@ html, body {
 
 		<div id="status">
 			<div id="status-card">
-				<h1 id="status-title">围城余生</h1>
+				<img id="status-badge" alt="" hidden>
+				<h1 id="status-title">围城余生 · 北岭县</h1>
 				<p id="status-sub" lang="en">THIS PLAGUE OF OURS</p>
 				<div id="status-progress-track">
 					<div id="status-progress-fill"></div>
 				</div>
-				<div id="status-percent">正在载入庇护所…</div>
+				<div id="status-percent">正在载入机修厂家属院…</div>
 				<div id="status-hint">
 					拖动画面移动视角，双击角色卡跟随。<br>
 					点击画面开启声音，可在菜单中调整音量。
@@ -212,6 +228,14 @@ function updateOrientation() {
 
 updateOrientation();
 window.addEventListener('resize', updateOrientation);
+		</script>
+		<script>
+			const badge = document.querySelector('link[rel="apple-touch-icon"]');
+			if (badge) {
+				const image = document.getElementById('status-badge');
+				image.onload = () => { image.hidden = false; };
+				image.src = badge.href;
+			}
 		</script>
 		<script src="$GODOT_URL"></script>
 		<script>
