@@ -343,7 +343,7 @@ static func draw_icon(ci: CanvasItem, icon_id: StringName, c: Vector2, r: float,
 	var s: float = r / 12.0 # Normalized around radius=12 baseline
 	var dark := Color(0.07, 0.075, 0.085, 0.92)
 	match icon_id:
-		&"seed", &"book", &"reading", &"planter", &"crock", &"bus":
+		&"seed", &"book", &"reading", &"planter", &"crock", &"bus", &"letter":
 			preload("res://scripts/ui/county_icons.gd").new(ci, c, s, col).draw(icon_id)
 		&"sewing", &"salvage", &"cloth", &"scrap", &"wire", &"curtain", &"quilt", &"satchel", &"lamp":
 			preload("res://scripts/ui/county_icons.gd").new(ci, c, s, col).draw(icon_id)

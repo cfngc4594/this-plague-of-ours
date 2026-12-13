@@ -55,6 +55,8 @@ signal game_mode_changed(mode: int, location_id: StringName)
 signal backpack_changed()
 signal night_time_updated(night_num: int, night_minutes: float, time_scale: float, modal_paused: bool)
 signal night_evacuation_triggered(forced_by_dawn: bool)
+signal letter_panel_requested(letter_id: StringName)
+signal letter_resolved
 signal night_loot_panel_requested(container_id: StringName, title: String)
 signal backpack_panel_requested()
 signal door_unlocked(door_id: StringName)
@@ -120,7 +122,7 @@ var _npc_order: Array[StringName] = []
 ## Optional deterministic RNG roll override for automated raid tests (< 0.0 uses randf())
 var night_raid_roll_override: float = -1.0
 
-## Active world floor layout metadata (updated when switching between 2F Shelter and 2F/3F Night maps)
+## Active world floor layout metadata (updated when switching between the shelter and night locations)
 var active_floor_levels: Array[float] = ShelterLayoutConfig.FLOOR_LEVELS.duplicate()
 var active_floor_x_bounds: Array[Vector2] = ShelterLayoutConfig.get_floor_x_bounds()
 

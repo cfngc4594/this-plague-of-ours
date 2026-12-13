@@ -138,7 +138,7 @@ func _check_structure() -> void:
 	var area := _main.world_root.area
 	_check(_main.get_child_count() == 6 and area is ShelterArea, "Persistent shell opens the authored shelter")
 	_check(area.scene_file_path == "res://scenes/world/shelter.tscn", "Shelter is a PackedScene")
-	_check(_hud._modals_root.get_child_count() == 11, "All modal instances are authored in the HUD")
+	_check(_hud._modals_root.get_child_count() == 12, "All modal instances are authored in the HUD")
 	for panel in _hud._modals_root.get_children():
 		_check(panel.owner == _hud and not panel.scene_file_path.is_empty() and panel.get_child_count() > 0,
 			"Editable modal subtree for " + String(panel.name))

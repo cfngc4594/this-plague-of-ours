@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/night_hud.tscn" id="night_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud_controls.tscn" id="hud_controls"]
 [ext_resource type="PackedScene" path="res://scenes/ui/loot_panel.tscn" id="loot_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/county_letter_panel.tscn" id="letter"]
 [ext_resource type="PackedScene" path="res://scenes/ui/night_loot_panel.tscn" id="night_loot_panel"]
 [ext_resource type="PackedScene" path="res://scenes/ui/inventory_panel.tscn" id="inventory_panel"]
 [ext_resource type="PackedScene" path="res://scenes/ui/crafting_panel.tscn" id="crafting_panel"]
@@ -156,6 +157,9 @@ mouse_filter = 2
 z_index = 100
 
 [node name="LootPanel" parent="HudRoot/ModalsRoot" instance=ExtResource("loot_panel")]
+visible = false
+
+[node name="CountyLetterPanel" parent="HudRoot/ModalsRoot" instance=ExtResource("letter")]
 visible = false
 
 [node name="NightLootPanel" parent="HudRoot/ModalsRoot" instance=ExtResource("night_loot_panel")]

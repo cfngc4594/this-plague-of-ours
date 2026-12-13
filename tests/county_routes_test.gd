@@ -209,8 +209,76 @@ func _visit(loc: Dictionary) -> void:
 	check(GameState.run_state.get_item_count(item) == before + 1, "Home deposit " + id)
 	check(game.enter_night_scavenge(&"pavle", id, ROLES, BackpackInventory.new(12)), "Revisit " + id)
 	check(GameState.get_interactable(cid).is_searched and int(cabinet_contents(cid, id).get(item, 0)) == original - 1, "No duplicate stock " + cid)
+	_freeze_actors()
+	await _letter(id)
 	game.complete_night_evacuation(false, false, "", false)
+	var title := String(CountyStories.get_letter(id).title)
+	check(GameState.run_state.last_morning_report.any(func(line): return line.contains(title)), "Read reply " + id)
 
 
 func cabinet_contents(cid: StringName, id: StringName) -> Dictionary:
 	return GameState.run_state.get_world_container_loot(cid, id)
+
+
+func _read(notice: CountyLetter) -> void:
+	check(actor.command_interact_with(notice, true), "Walk to notice " + notice.site)
+	for i in 660:
+		actor.step_simulation(0.05)
+		game.room_fog_manager.recompute_visibility()
+		if game.shelter_hud.letter_panel.is_panel_open():
+			break
+	check(game.shelter_hud.letter_panel.is_panel_open() and not GameState.is_clock_running(),
+			"Pause to read " + notice.site)
+
+
+func _letter(id: StringName) -> void:
+	var letter_id := CountyLetter.letter_id(id)
+	var notice := GameState.get_interactable(letter_id) as CountyLetter
+	var letter := CountyStories.get_letter(id)
+	var panel := game.shelter_hud.letter_panel
+	check(notice != null and notice.room_id != "" and not notice.reader_present(), "Real letter " + id)
+	if not notice:
+		return
+	panel.open_for_notice(letter_id)
+	check(not panel.is_panel_open(), "Cannot read remotely " + id)
+	await _read(notice)
+	var pick := 0
+	for i in letter.choices.size():
+		if letter.choices.values()[i].has("cost"):
+			pick = i
+			check(panel.get_node("%Rows").get_child(i).get_node("%Select").disabled, "Show missing supplies " + id)
+	check(game.room_fog_manager.is_interactable_visible(notice), "Visible in this room " + id)
+	panel.get_node("%Later").pressed.emit()
+	check(not panel.is_panel_open() and CountyErrands.result(GameState.run_state, id) == ""
+			and notice.can_interact(), "Leave for later " + id)
+	if id in [&"canteen", &"workers_hall"]:
+		await _picture(String(id) + "_notice", Vector3(notice.position.x * 0.62, notice.position.y + 2.24, 14.5))
+	var key: String = letter.choices.keys()[pick]
+	var outcome: Dictionary = letter.choices[key]
+	for item in outcome.get("cost", {}):
+		GameState.night_backpack.add_item(item, outcome.cost[item])
+	await _read(notice)
+	if id in [&"ruined_grocery", &"canteen", &"boiler_house"]:
+		await _picture(String(id) + "_letter", Vector3(notice.position.x, notice.position.y + 2.05, 14.5))
+	var btn: Button = panel.get_node("%Rows").get_child(pick).get_node("%Select")
+	check(not btn.disabled, "Choice enabled " + id)
+	for frame in 4:
+		await get_tree().process_frame
+	var scroll: ScrollContainer = panel.get_node("%Scroll")
+	check(scroll.get_global_rect().grow(1.0).encloses(panel.get_node("%Rows").get_global_rect()),
+			"Both outcomes visible " + id)
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.position = btn.get_global_rect().get_center()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		get_viewport().push_input(click, true)
+	check(not panel.is_panel_open() and CountyErrands.result(GameState.run_state, id) == key,
+			"Confirmed choice " + id)
+	check(GameState.get_interactable(letter_id) == null and not game.shelter_hud._bubbles.has(letter_id),
+			"Retire notice and bubble " + id)
+	var pack := GameState.night_backpack.to_item_counts()
+	check(game.reload_from_save(), "Auto-save immediately after decision " + id)
+	_freeze_actors()
+	check(GameState.night_backpack.to_item_counts() == pack and GameState.get_interactable(letter_id) == null
+			and CountyErrands.result(GameState.run_state, id) == key, "Resolved exactly once " + id)

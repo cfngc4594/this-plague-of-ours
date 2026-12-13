@@ -46,6 +46,7 @@ func start(
 	life.chat_ended.connect(voices.end_turn)
 	voices.talk_requested.connect(_invite)
 	GameState.away_helper_changed.connect(_helper_changed)
+	GameState.letter_resolved.connect(save_night_progress)
 	_hud.overnight_confirmed.connect(confirm_overnight)
 	_hud.night_scavenge_started.connect(enter_night_scavenge)
 	_hud.morning_continued.connect(_on_morning_continued)

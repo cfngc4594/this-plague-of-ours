@@ -51,6 +51,7 @@ var _build_slot_manager: BuildSlotManager
 @onready var action_choice_popup: ActionChoicePopup = $HudRoot/ActionChoicePopup
 @onready var _modals_root: Control = $HudRoot/ModalsRoot
 @onready var loot_panel: LootPanel = $HudRoot/ModalsRoot/LootPanel
+@onready var letter_panel: CountyLetterPanel = $HudRoot/ModalsRoot/CountyLetterPanel
 @onready var night_loot_panel: NightLootPanel = $HudRoot/ModalsRoot/NightLootPanel
 @onready var inventory_panel: InventoryPanel = $HudRoot/ModalsRoot/InventoryPanel
 @onready var crafting_panel: CraftingPanel = $HudRoot/ModalsRoot/CraftingPanel
@@ -116,6 +117,7 @@ func setup(camera: Camera3D, slot_manager: BuildSlotManager) -> void:
 	GameState.npc_registered.connect(_on_npc_registered)
 	GameState.npc_removed.connect(_on_npc_removed)
 	GameState.loot_panel_requested.connect(_on_loot_panel_requested)
+	GameState.letter_panel_requested.connect(_on_letter_requested)
 	GameState.night_loot_panel_requested.connect(_on_night_loot_panel_requested)
 	GameState.backpack_panel_requested.connect(open_night_backpack_panel)
 	GameState.workshop_panel_requested.connect(_on_workshop_panel_requested)
@@ -244,6 +246,14 @@ func _on_loot_panel_requested(container_id: StringName, title: String) -> void:
 	close_non_overnight_modals()
 	AudioManager.play_sfx(&"ui_paper", -5.0, 0.05, 0.12)
 	loot_panel.open_for_container(container_id, title)
+
+
+func _on_letter_requested(letter_id: StringName) -> void:
+	if overnight_panel.is_panel_open() or not GameState.is_night_scavenge_active():
+		return
+	close_non_overnight_modals()
+	AudioManager.play_sfx(&"ui_paper", -5.0, 0.05, 0.12)
+	letter_panel.open_for_notice(letter_id)
 
 
 func _on_night_loot_panel_requested(container_id: StringName, title: String) -> void:

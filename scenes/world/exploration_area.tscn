@@ -10,6 +10,7 @@
 [ext_resource type="PackedScene" path="res://scenes/interactables/rubble_pile.tscn" id="rubble"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/hiding_alcove.tscn" id="alcove"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/wall_breach.tscn" id="breach"]
+[ext_resource type="PackedScene" path="res://scenes/interactables/county_letter.tscn" id="letter"]
 [ext_resource type="PackedScene" path="res://scenes/interactables/exit_zone.tscn" id="exit"]
 
 [node name="ExplorationArea" type="Node3D"]
@@ -30,6 +31,7 @@ rubble_scene = ExtResource("rubble")
 alcove_scene = ExtResource("alcove")
 breach_scene = ExtResource("breach")
 exit_scene = ExtResource("exit")
+letter_scene = ExtResource("letter")
 
 [node name="Survivors" type="Node3D" parent="."]
 

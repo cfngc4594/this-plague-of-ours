@@ -45,6 +45,13 @@ func populate(loc: Dictionary, resume: Dictionary = {}) -> SurvivorAgent:
 	_spawn_doors(loc.get("partition_walls", []))
 	_spawn_props(loc.get("props", []))
 	var floor_levels: Array = loc["floor_levels"]
+	var letter := CountyStories.get_letter(location_id)
+	if not letter.is_empty() and CountyErrands.result(rs, location_id).is_empty():
+		var notice := _props.letter_scene.instantiate() as CountyLetter
+		notice.room_id = _bay_id(letter.x, letter.floor)
+		notice.position = PropLayout.letter_position(letter, floor_levels)
+		_props.add_child(notice)
+		notice.configure(location_id, letter)
 	# Restore dynamic loot bundles (downed NPC loot packs & fallen scavenger packs)
 	var dyn_bundles: Dictionary = rs.get_dynamic_loot_bundles(location_id)
 	for cid_key in dyn_bundles.keys():

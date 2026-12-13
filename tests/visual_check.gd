@@ -214,6 +214,16 @@ func _run() -> void:
 	await _snap("backpack_occupied", hud.night_loot_panel)
 	hud.close_non_overnight_modals()
 
+	var notice := GameState.get_interactable(CountyLetter.letter_id(&"abandoned_house")) as CountyLetter
+	scavenger.position = notice.get_interaction_stand_point(scavenger.position)
+	main.room_fog_manager.recompute_visibility()
+	notice.complete_work(GameState.night_scavenger_id)
+	await _snap("letter", hud.letter_panel)
+	var page: Control = hud.letter_panel.get_node("%Scroll")
+	var rows: Control = hud.letter_panel.get_node("%Rows")
+	_check(page.get_global_rect().grow(1.0).encloses(rows.get_global_rect()), "Read both outcomes without scrolling")
+	hud.letter_panel.get_node("%Later").pressed.emit()
+	_check(not hud.letter_panel.is_panel_open(), "Defer leaves the notice intact")
 	await _check_populated_shelter(main)
 	await _check_clinic(main)
 

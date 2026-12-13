@@ -10,6 +10,7 @@ extends Node3D
 @export var alcove_scene: PackedScene
 @export var breach_scene: PackedScene
 @export var exit_scene: PackedScene
+@export var letter_scene: PackedScene
 
 var _preview: Node3D
 
@@ -63,6 +64,10 @@ func preview_layout(layout: Dictionary) -> void:
 			var breach := _place(breach_scene, pos)
 			if b.get("side", 1.0) < 0.0:
 				breach.rotation.y = PI
+	if letter_scene and not shelter:
+		var letter := CountyStories.get_letter(layout.id)
+		if not letter.is_empty():
+			_place(letter_scene, letter_position(letter, levels))
 	if exit_scene:
 		for zone in layout.get("exterior_zones", []):
 			var signpost := _place(exit_scene, Vector3(zone.exit_x, 0, 0))
@@ -79,6 +84,10 @@ func _place(scene: PackedScene, pos: Vector3) -> Node3D:
 
 ## Keep the initial orientation and deterministic per-ID variation identical
 ## in both the editor and live areas. No GameState or random number access.
+static func letter_position(letter: Dictionary, levels: Array) -> Vector3:
+	return Vector3(letter.x, levels[letter.floor], -0.64)
+
+
 static func prop_position(config: Dictionary, levels: Array) -> Vector3:
 	return Vector3(config.x, levels[config.floor] + config.get("height", 0.0), config.z)
 

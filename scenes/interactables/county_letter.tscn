@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/interactables/county_letter.gd" id="letter"]
+[ext_resource type="Script" path="res://scripts/visual/model_mount.gd" id="model"]
+
+[node name="CountyLetter" type="Node3D"]
+script = ExtResource("letter")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="ModelMount" type="Node3D" parent="Visual"]
+script = ExtResource("model")
+model_path = "res://assets/models/county/letternote.glb"
+load_on_ready = true
+
+[node name="InteractionPoint" type="Marker3D" parent="."]
+
+[node name="BubbleAnchor" type="Marker3D" parent="."]
+position = Vector3(0, 1.94, 0.5)

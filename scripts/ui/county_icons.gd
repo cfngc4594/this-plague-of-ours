@@ -45,6 +45,11 @@ func _steam(x: float, y: float) -> void:
 
 func draw(id: StringName) -> void:
 	match id:
+		&"letter":
+			_fill([-10,-7, 10,-7, 10,7, -10,7])
+			_line([-10,-6, 0,1, 10,-6], 1.45, true)
+			_line([-9,7, -3,-0.5], 1.1, true)
+			_line([9,7, 3,-0.5], 1.1, true)
 		&"bus":
 			_fill([-8,-7, -5,-10, 5,-10, 8,-7, 8,7, -8,7])
 			_fill([-6,-5, 6,-5, 6,1, -6,1], true)

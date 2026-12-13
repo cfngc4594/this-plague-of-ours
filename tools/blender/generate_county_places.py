@@ -317,6 +317,22 @@ def cabinets():
     save(m, "cases")
 
 
+def neighborhood_mail():
+    m, p = begin("NoticeRail")
+    m.add_box((.444, .249, .074), (0, 0, .042), mat=p["metal_iron"])
+    m.add_box((.061, .068, 1.403), (0, 0, .714), mat=p["green"])
+    m.add_box((.596, .085, .768), (0, 0, 1.29), mat=p["wood_warm"])
+    m.add_box((.573, .044, .729), (0, -.045, 1.29), mat=p["green"])
+    m.add_box((.467, .077, .566), (-.011, -.081, 1.304), rot=(0, .045, 0), mat=p["render"])
+    m.add_box((.315, .034, .041), (-.018, -.122, 1.492), mat=p["red"])
+    for i, w in enumerate([.348, .238, .313, .276, .167]):
+        m.add_box((w, .03, .013), (-.185+w*.5, -.128, 1.409-i*.056), mat=p["wood_warm"])
+    m.add_box((.092, .024, .09), (.129, -.138, 1.129), rot=(0, -.187, 0), mat=p["red"])
+    m.add_cylinder(.027, .027, .056, 6, (0, -.124, 1.553), FACE, mat=p["ochre"])
+    m.add_box((.656, .165, .036), (0, -.042, 1.683), mat=p["metal_steel"])
+    save(m, "letternote")
+
+
 if __name__ == "__main__":
     boiler()
     meter_case()
@@ -327,3 +343,4 @@ if __name__ == "__main__":
     cinema()
     market()
     cabinets()
+    neighborhood_mail()
