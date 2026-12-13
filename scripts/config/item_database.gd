@@ -1,10 +1,10 @@
 class_name ItemDatabase
 extends RefCounted
 
-## Static data-driven item catalog (14 core shelter, climate & night-scavenging items).
+## Catalog shared by the apartments, trade and night expeditions.
 ## Pure configuration — zero runtime state or scene dependencies.
 ## Every item defines `max_stack` for finite-slot night backpack packing and `trade_value`
-## for currency-free bartering with Wandering Trader Franko.
+## for currency-free bartering.
 
 const CATEGORY_ORDER: Array[StringName] = [
 	&"material",
@@ -31,6 +31,17 @@ const ITEM_ORDER: Array[StringName] = [
 	&"vegetables",
 	&"water",
 	&"cooked_food",
+	&"flour",
+	&"millet",
+	&"tea",
+	&"kraut",
+	&"tin",
+	&"bread",
+	&"porridge",
+	&"noodles",
+	&"dumplings",
+	&"stew",
+	&"hot_tea",
 	&"bandage",
 	&"meds",
 	&"shovel",
@@ -130,6 +141,80 @@ const ITEMS: Dictionary = {
 		"description": "热腾腾的熟食。大幅缓解饥饿并显著提振幸存者的心情。（背包堆叠：2/格）",
 		"use_verb": "进食",
 		"effects": {"hunger": -46.0, "mood": 14.0, "fatigue": -4.0},
+	},
+	&"flour": {
+		"id": &"flour", "name": "面粉", "category": &"food",
+		"stackable": true, "max_stack": 4, "trade_value": 4.0,
+		"consumable": false, "use_verb": "",
+		"description": "粮店的标准粉，能做烙饼、面片汤和饺子。（4/格）",
+	},
+	&"millet": {
+		"id": &"millet", "name": "小米", "category": &"food",
+		"stackable": true, "max_stack": 4, "trade_value": 4.0,
+		"consumable": false, "use_verb": "",
+		"description": "搪瓷盆里淘一把，能熬出两碗粥。（4/格）",
+	},
+	&"tea": {
+		"id": &"tea", "name": "茶叶", "category": &"food",
+		"stackable": true, "max_stack": 6, "trade_value": 3.0,
+		"consumable": false, "use_verb": "",
+		"description": "大叶花茶。用炉灶沏一壶，值夜的人最惦记这一口。（6/格）",
+	},
+	&"kraut": {
+		"id": &"kraut", "name": "酸菜", "category": &"food",
+		"stackable": true, "max_stack": 3, "trade_value": 5.0,
+		"consumable": true, "use_verb": "吃",
+		"effects": {"hunger": -12.0, "mood": 2.0},
+		"description": "楼道里大缸腌的酸菜。可直接吃，入馅或炖肉更顶饿。（3/格）",
+	},
+	&"tin": {
+		"id": &"tin", "name": "鱼罐头", "category": &"food",
+		"stackable": true, "max_stack": 3, "trade_value": 8.0,
+		"consumable": true, "use_verb": "吃",
+		"effects": {"hunger": -30.0, "mood": 4.0},
+		"description": "豆豉鱼罐头，开盖就能吃。（3/格）",
+	},
+	&"bread": {
+		"id": &"bread", "name": "烙饼", "category": &"food",
+		"stackable": true, "max_stack": 3, "trade_value": 5.0,
+		"consumable": true, "use_verb": "吃",
+		"effects": {"hunger": -26.0, "mood": 3.0},
+		"description": "一张烙饼，外皮还有焦香。缓解饥饿。（3/格）",
+	},
+	&"porridge": {
+		"id": &"porridge", "name": "小米粥", "category": &"food",
+		"stackable": true, "max_stack": 2, "trade_value": 6.0,
+		"consumable": true, "use_verb": "喝",
+		"effects": {"hunger": -23.0, "mood": 5.0, "fatigue": -6.0},
+		"description": "稠得能立住勺子。缓解饥饿，稍解疲乏。（2/格）",
+	},
+	&"noodles": {
+		"id": &"noodles", "name": "面片汤", "category": &"food",
+		"stackable": true, "max_stack": 2, "trade_value": 8.0,
+		"consumable": true, "use_verb": "吃",
+		"effects": {"hunger": -38.0, "mood": 8.0, "fatigue": -7.0},
+		"description": "卧着青菜的手扯面片。明显缓解饥饿和疲乏。（2/格）",
+	},
+	&"dumplings": {
+		"id": &"dumplings", "name": "酸菜饺子", "category": &"food",
+		"stackable": true, "max_stack": 2, "trade_value": 10.0,
+		"consumable": true, "use_verb": "吃",
+		"effects": {"hunger": -42.0, "mood": 17.0, "fatigue": -3.0},
+		"description": "酸菜馅饺子。饱腹，能让想家的人心里热乎些。（2/格）",
+	},
+	&"stew": {
+		"id": &"stew", "name": "酸菜炖肉", "category": &"food",
+		"stackable": true, "max_stack": 2, "trade_value": 9.0,
+		"consumable": true, "use_verb": "吃",
+		"effects": {"hunger": -40.0, "mood": 9.0, "fatigue": -4.0},
+		"description": "大铝锅里盛出来的酸菜白肉。饱腹，提振心情。（2/格）",
+	},
+	&"hot_tea": {
+		"id": &"hot_tea", "name": "热花茶", "category": &"food",
+		"stackable": true, "max_stack": 2, "trade_value": 5.0,
+		"consumable": true, "use_verb": "喝",
+		"effects": {"fatigue": -17.0, "mood": 8.0},
+		"description": "用印着厂名的搪瓷缸喝。消除部分疲劳，提振心情。（2/格）",
 	},
 	&"bandage": {
 		"id": &"bandage",

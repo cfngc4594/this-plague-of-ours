@@ -118,7 +118,7 @@ static func evaluate_barter_offer(
 	}
 
 
-## Generates Wandering Trader Franko's dynamic stock based on day & active city market event.
+## Qiu takes a different supply route each visit.
 static func generate_trader_stock(day: int, market_event_id: String) -> Dictionary:
 	var stock: Dictionary = {
 		"wood": 8 + (day % 4),
@@ -133,6 +133,10 @@ static func generate_trader_stock(day: int, market_event_id: String) -> Dictiona
 		"meds": 2,
 		"lockpick": 2,
 	}
+	if day % 2 == 0:
+		stock.merge({"flour": 4, "tea": 2, "kraut": 2})
+	else:
+		stock.merge({"millet": 4, "tin": 2, "bread": 2})
 	match market_event_id:
 		"food_shortage":
 			stock["raw_food"] = 1

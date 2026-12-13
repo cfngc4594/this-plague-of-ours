@@ -16,11 +16,14 @@ const MARKET_EVENTS: Dictionary = {
 	"food_shortage": {
 		"id": "food_shortage",
 		"title": "城内粮荒 · 食物溢价",
-		"summary": "运菜车过不了桥，肉、菜、熟食涨了四成半，净水涨了三成半。",
+		"summary": "运菜车过不了桥，粮食、肉菜和熟食涨了四成半，净水涨了三成半。",
 		"multipliers": {
 			"raw_food": 1.45,
 			"vegetables": 1.45,
 			"cooked_food": 1.45,
+			"flour": 1.45, "millet": 1.45, "kraut": 1.45, "tin": 1.45,
+			"bread": 1.45, "porridge": 1.45, "noodles": 1.45,
+			"dumplings": 1.45, "stew": 1.45,
 			"water": 1.35,
 		},
 		"raid_risk_bonus": 0.08,

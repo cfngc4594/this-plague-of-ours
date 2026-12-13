@@ -6,6 +6,12 @@ const ITEM_NOTES := {
 	&"bandage": "新换的绷带干干净净，终于能透口气了。",
 	&"meds": "药片是苦的，吞了两次才咽下去。",
 	&"cooked_food": "端起热饭，先捧在手里暖了一会儿。",
+	&"dumplings": "盘里剩的那只破皮饺子，我拿醋蘸着吃了。",
+	&"porridge": "小米粥熬出了米油，刮到碗底也没舍得剩。",
+	&"bread": "烙饼掰开的时候，焦边掉了一桌子。",
+	&"noodles": "一碗面片汤下肚，鼻尖都冒汗了。",
+	&"hot_tea": "缸沿磕掉了一块瓷。花茶还是老味道。",
+	&"stew": "闻见楼道里的酸菜味，恍惚以为快过年了。",
 }
 
 ## Apply needs to present residents only, including cold exposure and grief.

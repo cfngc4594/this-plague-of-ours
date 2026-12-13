@@ -249,7 +249,7 @@ static func definition() -> Dictionary:
 				"x": -6.7,
 				"z": -1.45,
 				"starts_locked": false,
-				"loot": {"bandage": 2, "water": 2, "lockpick": 1},
+				"loot": {"bandage": 2, "water": 2, "lockpick": 1, "tin": 1},
 			},
 			{
 				"id": "oc_hide_f0_lobby",

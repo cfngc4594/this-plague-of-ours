@@ -10,7 +10,9 @@ const WORKSHOP_CATEGORIES: Array[Dictionary] = [
 ]
 
 const STOVE_CATEGORIES: Array[Dictionary] = [
-	{"id": &"cooking", "label": "炉灶烹饪"},
+	{"id": &"cooking", "label": "热菜"},
+	{"id": &"grain", "label": "北方主食"},
+	{"id": &"drink", "label": "热饮"},
 ]
 
 const RECIPES: Dictionary = {
@@ -212,6 +214,54 @@ const RECIPES: Dictionary = {
 		"ingredients": {&"vegetables": 1, &"water": 2, &"fuel": 1},
 		"duration_sec": 2.1,
 		"display_hours": "0.5 h",
+	},
+	&"bake_bread": {
+		"id": &"bake_bread", "name": "烙饼 ×2", "station": &"stove", "category": &"grain",
+		"result_type": &"item", "output": {&"bread": 2}, "icon": &"bread",
+		"description": "只剩一碗水也能和面。贴着锅沿烙，一锅出两张。",
+		"result_note": "两张烙饼，各能缓解 26 点饥饿",
+		"ingredients": {&"flour": 1, &"water": 1, &"fuel": 1},
+		"duration_sec": 2.3, "display_hours": "0.6 h",
+	},
+	&"boil_millet": {
+		"id": &"boil_millet", "name": "小米粥 ×2", "station": &"stove", "category": &"grain",
+		"result_type": &"item", "output": {&"porridge": 2}, "icon": &"porridge",
+		"description": "火小一点，等米油浮起来。刚值完夜的人喝了能缓缓乏。",
+		"result_note": "两碗粥，每碗缓解 23 点饥饿和 6 点疲劳",
+		"ingredients": {&"millet": 1, &"water": 2, &"fuel": 1},
+		"duration_sec": 2.1, "display_hours": "0.5 h",
+	},
+	&"tear_noodles": {
+		"id": &"tear_noodles", "name": "面片汤 ×2", "station": &"stove", "category": &"grain",
+		"result_type": &"item", "output": {&"noodles": 2}, "icon": &"noodles",
+		"description": "揉一块面，边煮青菜边往锅里揪面片。两个人能吃上一顿饱的。",
+		"result_note": "两碗面片，每碗缓解 38 点饥饿和 7 点疲劳",
+		"ingredients": {&"flour": 1, &"vegetables": 1, &"water": 2, &"fuel": 1},
+		"duration_sec": 2.8, "display_hours": "0.7 h",
+	},
+	&"fold_dumplings": {
+		"id": &"fold_dumplings", "name": "酸菜饺子 ×2", "station": &"stove", "category": &"grain",
+		"result_type": &"item", "output": {&"dumplings": 2}, "icon": &"dumplings",
+		"description": "和面、挤干酸菜、包两盘素馅饺子。周远送的最后一单也是这个。",
+		"result_note": "两盘饺子，每盘缓解 42 点饥饿，心情 +17",
+		"ingredients": {&"flour": 2, &"kraut": 1, &"water": 2, &"fuel": 1},
+		"duration_sec": 3.5, "display_hours": "0.9 h",
+	},
+	&"cook_stew": {
+		"id": &"cook_stew", "name": "酸菜炖肉 ×3", "station": &"stove", "category": &"cooking",
+		"result_type": &"item", "output": {&"stew": 3}, "icon": &"stew",
+		"description": "酸菜切细，和肉片一起炖。一大锅够楼里三个人分。",
+		"result_note": "三碗热菜，每碗缓解 40 点饥饿，心情 +9",
+		"ingredients": {&"raw_food": 1, &"kraut": 2, &"water": 2, &"fuel": 1},
+		"duration_sec": 3.3, "display_hours": "0.9 h",
+	},
+	&"brew_tea": {
+		"id": &"brew_tea", "name": "热花茶 ×2", "station": &"stove", "category": &"drink",
+		"result_type": &"item", "output": {&"hot_tea": 2}, "icon": &"hot_tea",
+		"description": "一把茉莉花茶，冲开了分两缸。能提神，填不饱肚子。",
+		"result_note": "两缸茶，每缸缓解 17 点疲劳，心情 +8",
+		"ingredients": {&"tea": 1, &"water": 2, &"fuel": 1},
+		"duration_sec": 1.6, "display_hours": "0.4 h",
 	},
 }
 

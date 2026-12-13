@@ -249,7 +249,7 @@ static func definition() -> Dictionary:
 				"x": -6.3,
 				"z": -1.45,
 				"starts_locked": false,
-				"loot": {"vegetables": 2, "water": 3, "raw_food": 1},
+				"loot": {"vegetables": 2, "water": 3, "raw_food": 1, "millet": 3, "flour": 2},
 			},
 			{
 				"id": "rg_rubble_f0_counter",
@@ -268,7 +268,7 @@ static func definition() -> Dictionary:
 				"x": 6.2,
 				"z": -1.45,
 				"starts_locked": true,
-				"loot": {"cooked_food": 2, "raw_food": 2, "water": 4},
+				"loot": {"cooked_food": 2, "raw_food": 2, "water": 4, "tin": 2},
 			},
 			{
 				"id": "rg_cab_f1_office_locked",
@@ -288,7 +288,7 @@ static func definition() -> Dictionary:
 				"x": 2.1,
 				"z": -1.45,
 				"starts_locked": false,
-				"loot": {"vegetables": 2, "raw_food": 2, "fuel": 2},
+				"loot": {"vegetables": 2, "raw_food": 2, "fuel": 2, "kraut": 3},
 			},
 			{
 				"id": "rg_rubble_f2_mid",

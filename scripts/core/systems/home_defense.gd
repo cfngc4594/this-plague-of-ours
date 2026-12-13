@@ -44,6 +44,7 @@ static func resolve(
 	if roll < raid_threshold:
 		var stolen_parts: Array[String] = []
 		var steal_pool: Array[StringName] = [&"wood", &"parts", &"fuel", &"water", &"raw_food", &"vegetables", &"cooked_food"]
+		steal_pool.append_array([&"flour", &"millet", &"tin", &"bread", &"kraut", &"stew", &"dumplings"])
 		var max_types: int = 1 if patched_n >= total_breaches else 2
 		var stolen_types: int = 0
 		for iid in steal_pool:

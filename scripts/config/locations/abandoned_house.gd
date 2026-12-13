@@ -240,7 +240,7 @@ static func definition() -> Dictionary:
 				"x": -7.35,
 				"z": -1.45,
 				"starts_locked": false,
-				"loot": {"vegetables": 2, "water": 2, "wood": 2},
+				"loot": {"vegetables": 2, "water": 2, "wood": 2, "flour": 2, "tea": 2},
 			},
 			{
 				"id": "ah_cab_f1_attic",

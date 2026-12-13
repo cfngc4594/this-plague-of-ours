@@ -250,8 +250,12 @@ func _check_populated_shelter(main: ShelterMain) -> void:
 	GameState.start_placement_mode(&"bed")
 	await _snap("placement", hud._slot_badges_root)
 	GameState.cancel_placement_mode()
+	for id in ItemDatabase.ITEM_ORDER:
+		run.add_item(id, 3)
 	GameState.stove_panel_requested.emit(&"stove_slot_g_right")
 	await _snap("stove", hud.crafting_panel)
+	hud.crafting_panel._select_recipe(&"fold_dumplings")
+	await _snap("dumplings", hud.crafting_panel)
 	hud.close_non_overnight_modals()
 	hud.open_inventory_panel()
 	await _snap("inventory_three", hud.inventory_panel)

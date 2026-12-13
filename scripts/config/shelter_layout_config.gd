@@ -382,7 +382,7 @@ static func get_prop_interactables() -> Array[Dictionary]:
 			"floor": 1,
 			"x": -7.65,
 			"z": -1.45,
-			"loot": {"vegetables": 2, "water": 3, "meds": 1, "bandage": 1},
+			"loot": {"vegetables": 2, "water": 3, "meds": 1, "bandage": 1, "millet": 1},
 		},
 		{
 			"id": "rubble_u_east",
@@ -395,7 +395,8 @@ static func get_prop_interactables() -> Array[Dictionary]:
 		},
 		{
 			"id": "cabinet_t_left", "type": "cabinet", "label": "退休工人的更衣柜",
-			"floor": 2, "x": -7.62, "z": -1.38, "loot": {"wood": 2, "parts": 2},
+			"floor": 2, "x": -7.62, "z": -1.38,
+			"loot": {"wood": 2, "parts": 2, "flour": 2, "tea": 1, "kraut": 1},
 		},
 		{
 			"id": "rubble_t_landing", "type": "rubble", "label": "堆在楼道的旧门窗",
@@ -411,6 +412,7 @@ static func get_initial_inventory() -> Dictionary:
 		"fuel": 1,
 		"water": 2,
 		"cooked_food": 1,
+		"dumplings": 1,
 		"lockpick": 1,
 	}
 

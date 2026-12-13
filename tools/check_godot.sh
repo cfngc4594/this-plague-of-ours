@@ -38,6 +38,8 @@ check_godot "人物动作和楼层接触" "Traversal poses: [1-9][0-9]* passed, 
   --fixed-fps 60 --quit-after 1200 res://tests/traversal_pose_test.tscn
 check_godot "居民日常和手记" "Shelter life: [1-9][0-9]* passed, 0 failed" \
   --fixed-fps 60 --quit-after 300 res://tests/life_test.tscn
+check_godot "县城物资、烹饪和设施" "County life: [1-9][0-9]* passed, 0 failed" \
+  --fixed-fps 60 --quit-after 420 res://tests/county_life_test.tscn
 check_godot "对话、翻越和存档迁移" "Field check: [1-9][0-9]* passed, 0 failed" \
   --fixed-fps 60 --quit-after 300 res://tests/field_check.tscn
 check_godot "夜间关窗和续玩" "Night resume: [1-9][0-9]* passed, 0 failed" \
