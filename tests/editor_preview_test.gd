@@ -87,6 +87,19 @@ func _cycle_locations(area: Node) -> void:
 			if wall.get("has_door", false):
 				expected_count += 1
 		var preview := area.get_node("Interactables/LayoutPreview")
+		var notice := CountyStories.get_letter(id)
+		var found: Array[Node] = []
+		for child in preview.get_children():
+			if child.scene_file_path == "res://scenes/interactables/county_letter.tscn":
+				found.append(child)
+		if not notice.is_empty():
+			expected_count += 1
+			var position := PropLayout.letter_position(notice, config.floor_levels)
+			_check(found.size() == 1 and found[0].position.is_equal_approx(position)
+					and found[0].get_node("Visual/ModelMount").get_model() != null,
+					"Exactly one modeled letter in the right room " + id)
+		else:
+			_check(found.is_empty(), "No stray letter " + id)
 		_check(is_instance_valid(anchor) and anchor.get_parent() == rooms, "Preview deleted an authored node")
 		_check(rooms.find_children("Room_*", "Node3D", false, false).size() == bays.size(), "Wrong room count for " + id)
 		_check(preview.owner == null and preview.get_child_count() == expected_count, "Unexpected props for " + id)
