@@ -504,7 +504,7 @@ func begin_night_scavenge_session(
 # ---- Stealth Noise, Combat Mode, Weapons & NPC Registry ----
 
 func emit_noise(world_pos: Vector3, radius: float, source_kind: StringName, source_id: StringName = &"", intensity: float = 1.0) -> void:
-	if not is_night_scavenge_active() or radius <= 0.05:
+	if radius <= 0.05 or (not is_night_scavenge_active() and not (run_state and run_state.outbreak)):
 		return
 	noise_emitted.emit(world_pos, radius, source_kind, source_id, intensity)
 

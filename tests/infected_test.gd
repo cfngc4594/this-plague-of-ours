@@ -1,5 +1,7 @@
 extends Node
 
+const CAMPAIGN: PackedScene = preload("res://scenes/outbreak.tscn")
+
 var passed := 0
 var failed := 0
 
@@ -24,6 +26,7 @@ func _run() -> void:
 	for loc in ScavengeLocationDatabase.get_all_locations():
 		graph.build_from_location_config(loc)
 		_test_rounds(graph, loc.room_bays, loc.id)
+	await _check_live_search()
 	print("=== Infected: %d passed, %d failed ===" % [passed, failed])
 	get_tree().quit(1 if failed else 0)
 
@@ -69,3 +72,94 @@ func _test_rounds(graph: NavGraph, bays: Array, label: String) -> void:
 	check(resumed.checked == mind.checked and resumed.point.is_equal_approx(here), label + " round trip")
 	resumed.forget_lead()
 	check(resumed.choose_room(here, graph, []) and resumed.room != last, label + " leaves last room on next lap")
+
+
+func _spawn(game: ShelterMain, id: StringName, x: float, level: int) -> InfectedAgent:
+	var hunter := preload("res://scenes/characters/infected.tscn").instantiate() as InfectedAgent
+	game.world_root.area.add_child(hunter)
+	hunter.configure({"id": id, "floor": level, "x": x, "facing": 1.0},
+			game.nav_graph, ShelterLayoutConfig.get_room_bays())
+	hunter.set_process(false)
+	return hunter
+
+
+func _check_live_search() -> void:
+	var game := CAMPAIGN.instantiate() as ShelterMain
+	ShelterMain.skip_autoload_on_boot = true
+	game.active_save_path = "user://infected_test_%d.json" % OS.get_process_id()
+	add_child(game)
+	game.shelter_hud.story.skip()
+	game.game_flow.set_process(false)
+	var actor := GameState.get_survivor(&"pavle") as SurvivorAgent
+	var partner := GameState.get_survivor(&"katia") as SurvivorAgent
+	partner.visible = false
+	var hunter := _spawn(game, &"first", -3.45, 0)
+	var door := GameState.get_interactable(&"door_g_west") as InteriorDoor
+	actor.position = Vector3(-2.69, 0, 0)
+	check(not hunter.can_see_target_unhidden(actor), "Closed door blocks near touch at home")
+	GameState.noise_emitted.emit(actor.position, 8.4, &"player", actor.survivor_id, 0.8)
+	var caught: Array[StringName] = []
+	hunter.caught.connect(func(victim: SurvivorAgent, _amount: float): caught.append(victim.survivor_id))
+	for i in 50:
+		hunter.step_simulation(0.05)
+	check(hunter.position.x < -3.0 and hunter.activity == InfectedAgent.Activity.BREAK, "Stopped on the near side")
+	check(door.integrity.remaining == 2 and caught.is_empty(), "No instant breach or reach through a door")
+	var snapshot: Dictionary = JSON.parse_string(JSON.stringify(hunter.capture_presence()))
+	var until_hit: float = snapshot.strike
+	hunter.restore_presence(snapshot)
+	hunter.step_simulation(until_hit + 0.01)
+	check(door.integrity.remaining == 1, "Reload resumes a partially wound-up impact")
+	for i in 34:
+		hunter.step_simulation(0.05)
+	check(door.is_broken() and hunter.activity == InfectedAgent.Activity.HUNT, "Can see through breached door")
+	check(caught.is_empty(), "Time to get away after detection")
+	actor.position.x = 0.2
+	hunter.step_simulation(0.2)
+	check(caught.is_empty(), "Recheck reach before applying harm")
+	var last_seen := actor.position
+	actor.position = Vector3(5.5, 3.2, 0)
+	hunter.step_simulation(0.1)
+	check(hunter.mind.point == last_seen and hunter.mind.lead == InfectedMemory.Lead.SIGHT,
+			"No magical tracking on another floor")
+	actor.visible = false
+	for i in 30:
+		hunter.step_simulation(0.05)
+	var upstairs := Vector3(0, 6.4, 0)
+	GameState.noise_emitted.emit(upstairs, 14, &"lure", &"test", 1.0)
+	check(hunter.mind.point == upstairs, "An audible lure can draw a searcher upstairs")
+	var climbed := false
+	for i in 320:
+		hunter.step_simulation(0.05)
+		if hunter.position.distance_to(upstairs) < 0.15:
+			climbed = true
+			break
+	check(climbed, "Investigates a real point two flights up")
+	var swept := false
+	for i in 2600:
+		hunter.step_simulation(0.05)
+		if hunter.mind.checked.size() == 9:
+			swept = true
+			break
+	check(swept, "Without any sound, visits all nine apartment rooms")
+	var scout := _spawn(game, &"second", 0.0, 1)
+	hunter.position = Vector3(0.5, 0, 0)
+	hunter.facing_x = 1
+	actor.position = Vector3(2.3, 0, 0)
+	actor.visible = true
+	hunter.step_simulation(0.05)
+	check(scout.mind.lead == InfectedMemory.Lead.CALL and scout.mind.point == Vector3(0.5, 0, 0),
+			"A second searcher hears the caller, not the target's coordinates")
+	for i in 32:
+		hunter.step_simulation(0.05)
+	check(caught == [&"pavle"], "A caught resident takes one hit, not one per frame")
+	var before := hunter.position
+	GameState.push_modal_pause()
+	hunter._process(1.0)
+	GameState.pop_modal_pause()
+	check(hunter.position == before and caught.size() == 1, "Modal pauses the same simulation clock")
+	SaveManager.delete_save(game.active_save_path)
+	await get_tree().process_frame
+	game.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	GameState.reset_runtime(true)

@@ -1,0 +1,330 @@
+class_name InfectedAgent
+extends NightNpcAgent
+
+## Search on an unlocked copy of the layout. Live doors still obstruct
+## every step, including doors closed after the route was planned.
+enum Activity { SWEEP, LISTEN, FOLLOW, HUNT, BREAK, STAGGER }
+
+signal caught(victim: SurvivorAgent, amount: float)
+signal impact(door: InteriorDoor)
+signal called
+
+const REACH := 0.84
+const WINDUP := 0.64
+const LEAD := InfectedMemory.Lead
+
+var mind := InfectedMemory.new()
+var activity := Activity.SWEEP
+var walking_speed := 1.38
+var hunting_speed := 2.96
+var hit_interval := 1.32
+var stagger := 0.0
+var _doors: Array[InteriorDoor] = []
+var _pause := 0.0
+var _turned := false
+var _strike_time := 0.0
+var _last_door: InteriorDoor
+var _windup := 0.0
+var _victim := &""
+var _destination := Vector3.INF
+var _reroute := 0.0
+var _call_timer := 0.0
+var _moving := false
+var _last_seen := &""
+
+
+func configure(config: Dictionary, graph: NavGraph, rooms: Array, saved: Dictionary = {}) -> void:
+	var spec := config.duplicate()
+	spec.merge({
+		"name": "感染者", "faction": &"infected", "weapon_id": &"", "max_hp": 76.0,
+		"damage": 16.0, "coat_color": Color("69423c"), "accent_color": Color("eb8346"),
+	})
+	walking_speed = float(config.get("walk", walking_speed))
+	hunting_speed = float(config.get("chase", hunting_speed))
+	hit_interval = float(config.get("interval", hit_interval))
+	mind.map_rooms(rooms, graph)
+	for item in GameState.get_all_interactables():
+		if item is InteriorDoor:
+			_doors.append(item)
+	super.setup(spec, graph, saved)
+	name = "Infected_%s" % npc_id
+
+
+func get_state_label() -> String:
+	if is_downed():
+		return "倒下"
+	match activity:
+		Activity.LISTEN: return "侧耳听"
+		Activity.FOLLOW: return "循声" if mind.lead == LEAD.SOUND else "追查"
+		Activity.HUNT: return "扑来" if _windup > 0.0 else "追赶"
+		Activity.BREAK: return "撞门"
+		Activity.STAGGER: return "失衡"
+		_: return "搜楼"
+
+
+func _set_activity(next: Activity) -> void:
+	activity = next
+	match next:
+		Activity.HUNT: ai_state = AiState.HOSTILE
+		Activity.BREAK: ai_state = AiState.ALERT
+		Activity.FOLLOW, Activity.STAGGER: ai_state = AiState.SUSPICIOUS
+		_: ai_state = AiState.PATROL
+
+
+func _door_between(a: Vector3, b: Vector3) -> InteriorDoor:
+	if absf(a.y - b.y) > 0.45:
+		return null
+	var closest: InteriorDoor
+	for door in _doors:
+		if door.is_open or absf(a.y - door.position.y) > 0.45:
+			continue
+		var dx := door.position.x - a.x
+		if dx * (door.position.x - b.x) <= 0.0 and dx * (b.x - a.x) > 0.0:
+			if not closest or absf(dx) < absf(closest.position.x - a.x):
+				closest = door
+	return closest
+
+
+func can_see_target_unhidden(target: Node3D) -> bool:
+	return stagger <= 0.0 and super.can_see_target_unhidden(target) \
+			and not _door_between(position, target.global_position)
+
+
+func _spot() -> SurvivorAgent:
+	var best: SurvivorAgent
+	var distance := INF
+	for node in GameState.get_all_survivors():
+		var actor := node as SurvivorAgent
+		if not actor or not actor.visible or not can_detect_player(actor):
+			continue
+		var state := GameState.run_state.get_survivor_state(actor.survivor_id)
+		if not state or not state.is_alive:
+			continue
+		var d := position.distance_to(actor.position)
+		if d < distance:
+			best = actor
+			distance = d
+	return best
+
+
+func _on_noise_emitted(where: Vector3, radius: float, kind: StringName, id: StringName, level: float) -> void:
+	if is_downed() or id == npc_id or kind not in [&"player", &"combat", &"call", &"lure"]:
+		return
+	var walls := 0
+	for door in _doors:
+		if door.is_open or absf(door.position.y - where.y) > 0.45:
+			continue
+		if (door.position.x - position.x) * (door.position.x - where.x) < 0.0:
+			walls += 1
+	if mind.listen(position, where, radius, level, walls, kind == &"call"):
+		_pause = 0.0
+
+
+func _process(delta: float) -> void:
+	if GameState.is_clock_running():
+		step_simulation(delta * GameState.time_scale)
+
+
+func step_simulation(delta: float) -> void:
+	if not is_inside_tree() or is_queued_for_deletion() or not GameState.run_state:
+		return
+	_moving = false
+	if not is_downed():
+		_think(delta)
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	refresh_fog_visibility()
+	var segment := _path[0] if _moving and not _path.is_empty() else null
+	_visual.update_animation(delta, _animation(), facing_x, activity == Activity.HUNT, segment)
+
+
+func _think(delta: float) -> void:
+	mind.tick(delta)
+	_call_timer = maxf(0, _call_timer - delta)
+	_reroute = maxf(0, _reroute - delta)
+	_attack_cooldown = maxf(0, _attack_cooldown - delta)
+	if stagger > 0.0:
+		stagger = maxf(0, stagger - delta)
+		_set_activity(Activity.STAGGER)
+		return
+	var target := _spot()
+	if target:
+		_pause = 0.0
+		if _last_seen == &"" and _call_timer <= 0.0:
+			_call_timer = 9.0
+			GameState.emit_noise(position, 12.5, &"call", npc_id, 0.95)
+			called.emit()
+		_last_seen = target.survivor_id
+		mind.see(target.position)
+		_set_activity(Activity.HUNT)
+		if absf(target.position.x - position.x) > 0.05:
+			facing_x = signf(target.position.x - position.x)
+		if position.distance_to(target.position) <= REACH and _on_level():
+			_contact(delta, target)
+			return
+	else:
+		_last_seen = &""
+	_cancel_contact()
+	if _pause > 0.0:
+		_pause = maxf(0, _pause - delta)
+		if _pause < 0.8 and not _turned:
+			_turned = true
+			facing_x *= -1
+		return
+	if mind.lead == LEAD.NONE:
+		_set_activity(Activity.SWEEP)
+		if mind.room.is_empty() and not mind.choose_room(position, _nav_graph, _other_rooms()):
+			return
+	elif not target:
+		_set_activity(Activity.FOLLOW)
+	var goal := _nav_graph.resume_point(mind.point.x, mind.point.y)
+	if position.distance_to(goal) <= 0.09:
+		_search_here()
+		return
+	var moved_goal := _destination.distance_to(goal) > 0.15
+	if _path.is_empty() or (_reroute <= 0 and moved_goal and _on_level()):
+		_destination = goal
+		_reroute = 0.25
+		if not _plot_path_to(goal):
+			_search_here()
+			return
+	var speed := walking_speed
+	if target or (mind.lead == LEAD.SIGHT and mind.age < 3.0):
+		speed = hunting_speed
+	elif mind.lead != LEAD.NONE:
+		speed = lerpf(speed, hunting_speed, 0.48)
+	_walk(delta, speed)
+
+
+func _on_level() -> bool:
+	return _path.is_empty() or _path[0].edge_type == NavGraph.EdgeType.WALK
+
+
+func _other_rooms() -> Array[String]:
+	var claimed: Array[String] = []
+	for other in GameState.get_all_npcs():
+		if other is InfectedAgent and other != self and not other.is_downed():
+			claimed.append(other.mind.room)
+	return claimed
+
+
+func _search_here() -> void:
+	mind.finish_room()
+	mind.forget_lead()
+	_path.clear()
+	_pause = 1.65
+	_turned = false
+	_last_door = null
+	_set_activity(Activity.LISTEN)
+
+
+func _cancel_contact() -> void:
+	_victim = &""
+	_windup = 0.0
+
+
+func _contact(delta: float, target: SurvivorAgent) -> void:
+	_path.clear()
+	_last_door = null
+	if _attack_cooldown > 0.0:
+		return
+	if _victim != target.survivor_id:
+		_victim = target.survivor_id
+		_windup = WINDUP
+		return
+	_windup -= delta
+	if _windup <= 0.0:
+		_cancel_contact()
+		_attack_cooldown = 2.15
+		_visual.trigger_attack_swing()
+		if GameState.is_night_scavenge_active():
+			GameState.apply_damage_to_night_scavenger(damage, display_name)
+		else:
+			caught.emit(target, damage)
+
+
+func _walk(delta: float, speed: float) -> void:
+	var time := delta
+	while not _path.is_empty() and time > 0.00001:
+		var segment := _path[0]
+		var end := segment.to_pos
+		current_edge_type = segment.edge_type
+		if absf(end.x - position.x) > 0.001:
+			facing_x = signf(end.x - position.x)
+		var pace := speed
+		match current_edge_type:
+			NavGraph.EdgeType.STAIR: pace = clampf(speed * 0.56, 0.8, 1.24)
+			NavGraph.EdgeType.LADDER: pace = clampf(speed * 0.45, 0.7, 1.0)
+			NavGraph.EdgeType.WALK:
+				var door := _door_between(position, end)
+				if door and absf(door.position.x - position.x) < time * pace + 0.4:
+					var distance := maxf(0, absf(door.position.x - position.x) - 0.4)
+					position.x += facing_x * distance
+					_batter(door, time - distance / pace)
+					return
+		var distance := position.distance_to(end)
+		position = position.move_toward(end, time * pace)
+		time -= distance / pace
+		if position.is_equal_approx(end):
+			_path.pop_front()
+	_last_door = null
+	_moving = true
+	_emit_npc_footstep(delta, speed > 2.4)
+
+
+func _batter(door: InteriorDoor, delta: float) -> void:
+	_set_activity(Activity.BREAK)
+	if _last_door != door:
+		_last_door = door
+		_strike_time = hit_interval
+	_strike_time -= delta
+	if _strike_time > 0.0:
+		return
+	_strike_time = hit_interval
+	_visual.trigger_attack_swing()
+	if door.take_impact(facing_x > 0.0):
+		GameState.emit_noise(door.position, 8.0, &"npc", npc_id, 1.0)
+		impact.emit(door)
+
+
+func _animation() -> StringName:
+	if is_downed():
+		return &"downed"
+	if _moving and not _path.is_empty():
+		match _path[0].edge_type:
+			NavGraph.EdgeType.MANTLE: return &"mantle"
+			NavGraph.EdgeType.JUMP: return &"jump"
+			NavGraph.EdgeType.DROP: return &"drop"
+		return _resolve_anim_mode()
+	return &"combat" if activity == Activity.HUNT else &"alert"
+
+
+func capture_presence() -> Dictionary:
+	return {
+		"x": position.x, "y": position.y, "facing": facing_x,
+		"memory": mind.snapshot(), "pause": _pause, "turned": _turned,
+		"activity": activity, "stagger": stagger, "call": _call_timer,
+		"door": String(_last_door.interactable_id) if _last_door else "",
+		"strike": _strike_time, "cooldown": _attack_cooldown,
+		"victim": String(_victim), "windup": _windup,
+	}
+
+
+func restore_presence(data: Dictionary) -> void:
+	position = _nav_graph.resume_point(data.get("x", position.x), data.get("y", position.y))
+	facing_x = float(data.get("facing", facing_x))
+	_visual.snap_facing(facing_x)
+	if data.get("memory") is Dictionary:
+		mind.restore(data.memory)
+	_pause = float(data.get("pause", 0))
+	_turned = bool(data.get("turned", false))
+	_set_activity(clampi(int(data.get("activity", 0)), Activity.SWEEP, Activity.STAGGER) as Activity)
+	stagger = float(data.get("stagger", 0))
+	_call_timer = float(data.get("call", 0))
+	_last_door = GameState.get_interactable(StringName(data.get("door", ""))) as InteriorDoor
+	_strike_time = float(data.get("strike", 0))
+	_attack_cooldown = float(data.get("cooldown", 0))
+	_victim = StringName(data.get("victim", ""))
+	_windup = float(data.get("windup", 0))
+	_path.clear()
+	refresh_fog_visibility()
