@@ -189,6 +189,39 @@ def clips(style):
             pose[side+"Hand"] = (-.42+.35*reach, 0, sign*.1)
         return pose, (.008*sway, height-.9, hip)
 
+    def bite(t):
+        # The game samples this clip on its simulation clock. The shoulders
+        # draw back first. The hands reach the sleeve before the head dips.
+        # Contact is at 0.64 s, with 0.26 s left to recover.
+        sec = .9 * t
+        def ease(a, b):
+            u = max(0, min(1, (sec - a) / (b - a)))
+            return u*u*(3-2*u)
+        load = ease(0, .31) - ease(.34, .57)
+        grip = ease(.27, .54) - ease(.7, .89)
+        snap = ease(.405, .636) - ease(.673, .9)
+        recoil = math.sin(math.pi*ease(.66, .9))
+        height = .814 - .093*load - .022*snap
+        hip = -.079*load + .156*snap
+        pitch = slant - .16 - .16*load + (1.04-slant)*snap
+        tilt = {"listener": -.14, "runner": .105, "heavy": -.065}[style]
+        pose = {
+            "Hips": (.068 + .16*snap, 0, 0),
+            "Spine": (.48*pitch, -.11*load, .028*grip),
+            "Spine1": (.52*pitch, -.12*load + .08*snap, -.06),
+            "Neck": (-.14 - .2*grip + .21*snap, .11*load, -.08),
+            "Head": (-.37*(slant-.16) - .22*load - .10*snap - .39*recoil,
+                     .14*load - .11*snap, .14 + tilt*grip),
+        }
+        for side, sign in (("Left", 1), ("Right", -1)):
+            plant_foot(pose, side, height, .145*sign-hip)
+            lift = .96 + .14*sign - .39*load + .40*grip - .85*snap
+            bend = .68 + .38*load - .44*grip + .60*snap
+            pose[side+"UpperArm"] = (lift, .08*sign, sign*(.15+.14*load-.25*grip))
+            pose[side+"LowerArm"] = (bend, .14*sign*grip, 0)
+            pose[side+"Hand"] = (-.42+.52*grip, 0, sign*.1)
+        return pose, (.008, height-.90, hip)
+
     return {
         "Idle": (54, lambda t: grounded(t, "idle"), True),
         "Walk": (30, lambda t: gait(t, False), True),
@@ -196,6 +229,7 @@ def clips(style):
         "Listen": (48, lambda t: grounded(t, "listen"), True),
         "Brace": (24, lambda t: grounded(t, "ready"), True),
         "Batter": (21, lambda t: grounded(t, "strike"), False),
+        "Bite": (27, bite, False),
         "Attack": (18, lambda t: grounded(t, "lunge"), False),
         "Stagger": (30, lambda t: grounded(t, "stagger"), True),
     }
