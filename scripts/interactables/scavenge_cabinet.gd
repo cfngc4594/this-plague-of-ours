@@ -12,6 +12,7 @@ extends InteractableBase
 var is_searched: bool = false
 var is_locked: bool = false
 
+var _lid: Node3D
 var _left_door_pivot: Node3D
 var _right_door_pivot: Node3D
 var _lock_visual: Node3D
@@ -36,7 +37,8 @@ func build_cabinet(
 	pos: Vector3,
 	mats: ProceduralMaterials,
 	starts_searched: bool = false,
-	starts_locked: bool = false
+	starts_locked: bool = false,
+	model: String = ""
 ) -> void:
 	setup_base(p_id, p_label, &"cabinet", p_floor, ShelterConstants.CABINET_SEARCH_DURATION)
 	position = pos
@@ -46,10 +48,16 @@ func build_cabinet(
 	_open_anim = 1.0 if is_searched else 0.0
 
 	var is_med := PropLayout.is_medicine_cabinet(p_id, p_label)
-	var glb_inst: Node3D = $Visual/ModelMount.instantiate_model(medicine_model if is_med else "")
+	var path := medicine_model if is_med else ""
+	if not model.is_empty():
+		path = PropLayout.county_container_path(model)
+	var glb_inst: Node3D = $Visual/ModelMount.instantiate_model(path)
 	if glb_inst != null:
 		glb_inst.name = "CabinetModel"
 		PropLayout.orient_cabinet(glb_inst, p_id, is_locked)
+		_lid = glb_inst.find_child("Lid", true, false) as Node3D
+		if _lid:
+			_bubble_anchor.position.y = 0.81
 		_left_door_pivot = glb_inst.find_child("DoorL", true, false) as Node3D
 		_right_door_pivot = glb_inst.find_child("DoorR", true, false) as Node3D
 		_lock_visual = glb_inst.find_child("LockVisual", true, false) as Node3D
@@ -95,10 +103,7 @@ func build_cabinet(
 		_lock_visual.visible = is_locked
 
 	if is_searched:
-		if _left_door_pivot != null:
-			_left_door_pivot.rotation.y = -1.42
-		if _right_door_pivot != null:
-			_right_door_pivot.rotation.y = 1.18
+		_pose_container()
 
 	register_to_state()
 
@@ -236,8 +241,8 @@ func get_work_status_text() -> String:
 			return "撬棍撬柜"
 		_:
 			if GameState.is_night_scavenge_active() and GameState.has_active_tool(&"lamp"):
-				return "提灯搜柜"
-			return "搜刮柜子"
+				return "提灯搜寻" if _lid else "提灯搜柜"
+			return "翻找物资" if _lid else "搜刮柜子"
 
 
 func get_action_tooltip() -> String:
@@ -377,7 +382,13 @@ func _process(delta: float) -> void:
 	var target_open: float = 1.0 if is_searched else (0.22 * work_progress)
 	if absf(_open_anim - target_open) > 0.002:
 		_open_anim = lerpf(_open_anim, target_open, clampf(delta * 7.5, 0.0, 1.0))
-		if _left_door_pivot != null:
-			_left_door_pivot.rotation.y = -_open_anim * 1.42
-		if _right_door_pivot != null:
-			_right_door_pivot.rotation.y = _open_anim * 1.18
+		_pose_container()
+
+
+func _pose_container() -> void:
+	if _left_door_pivot:
+		_left_door_pivot.rotation.y = -_open_anim * 1.42
+	if _right_door_pivot:
+		_right_door_pivot.rotation.y = _open_anim * 1.18
+	if _lid:
+		_lid.rotation.x = -_open_anim * 1.36

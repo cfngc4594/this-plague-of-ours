@@ -190,7 +190,7 @@ static func definition() -> Dictionary:
 		"open_archways": [],
 		"props": [
 			{
-				"id": "ah_dock_locker", "type": "cabinet", "label": "西侧卸货台 · 工人储物柜",
+				"id": "ah_dock_locker", "type": "cabinet", "model": "locker", "label": "西侧卸货台 · 工人储物柜",
 				"floor": 0, "x": -15.76, "height": 1.05, "z": -0.86,
 				"starts_locked": false, "loot": {"bandage": 1, "parts": 2, "water": 1},
 			},

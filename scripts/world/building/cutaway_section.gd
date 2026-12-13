@@ -88,7 +88,12 @@ func _paint(ink: Color) -> Material:
 
 func _plate(text: String, pos: Vector3, width: float, height: float, paint: Color) -> void:
 	_add_box(self, "SignRim", Vector3(width, height, 0.04), pos, _paint(IVORY), false)
-	_add_box(self, "Enamel", Vector3(width - 0.05, height - 0.05, 0.035), pos + Vector3.BACK * 0.03, _paint(paint), false)
+	# Fluorescent bulbs sit directly above some boards. Keep the lettering legible
+	# even on a very bright wall, while leaving the rim and wall lit by the room.
+	var enamel := StandardMaterial3D.new()
+	enamel.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	enamel.albedo_color = paint.darkened(0.14)
+	_add_box(self, "Enamel", Vector3(width - 0.05, height - 0.05, 0.035), pos + Vector3.BACK * 0.03, enamel, false)
 	_sign(text, pos + Vector3.BACK * 0.061, minf(height * 0.72, (width - 0.27) / text.length()), IVORY)
 
 

@@ -48,7 +48,9 @@ func preview_layout(layout: Dictionary) -> void:
 			"cabinet":
 				var cabinet := _place(cabinet_scene, pos)
 				var mount: ModelMount = cabinet.get_node("Visual/ModelMount")
-				if is_medicine_cabinet(p.id, p.label):
+				if p.get("model", "") != "":
+					mount.model_path = county_container_path(p.model)
+				elif is_medicine_cabinet(p.id, p.label):
 					mount.model_path = cabinet.get("medicine_model")
 				var model := mount.get_model()
 				if model:
@@ -88,6 +90,10 @@ static func door_pose(closed: Transform3D, wall_x: float, fraction: float) -> Tr
 	var pin := Vector3.RIGHT * side * (ShelterConstants.PARTITION_WALL_THICKNESS * 0.25 + 0.036)
 	var turn := Basis(Vector3.UP, side * deg_to_rad(172.0) * fraction)
 	return closed * Transform3D(turn, pin - turn * pin)
+
+
+static func county_container_path(model: String) -> String:
+	return "res://assets/models/county/%s.glb" % model
 
 
 static func is_medicine_cabinet(id: StringName, label: String) -> bool:

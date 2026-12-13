@@ -94,9 +94,9 @@ func ladder(level: int, x: float) -> void:
 	data.ladders.append({"from_floor": level, "to_floor": level + 1, "x": x})
 
 
-func locker(key: String, label: String, level: int, x: float, contents: Dictionary, locked := false) -> void:
+func locker(key: String, label: String, level: int, x: float, contents: Dictionary, locked := false, model := "") -> void:
 	data.props.append({"id": _prefix + "_" + key, "type": "cabinet", "label": label,
-		"floor": level, "x": x, "z": -1.43, "starts_locked": locked, "loot": contents})
+		"floor": level, "x": x, "z": -1.43, "starts_locked": locked, "loot": contents, "model": model})
 
 
 func pile(key: String, label: String, level: int, x: float, contents: Dictionary) -> void:
@@ -123,7 +123,21 @@ func fixture(asset: String, level: int, x: float, z := -1.38, yaw := 0.0) -> voi
 
 
 func signboard(text: String, level: int, x: float, color := Color("235d64")) -> void:
-	data.signs.append({"text": text, "pos": Vector3(x, level * 3.2 + 2.25, -1.89), "color": color})
+	var width := text.length() * 0.286 + 0.27
+	data.signs.append({"text": text, "width": width, "pos": Vector3(x, level * 3.2 + 2.25, -1.89), "color": color})
+	# Put the drop light to one side. A bulb hung in front of a notice washes
+	# out a different character each time the camera follows the scavenger.
+	for bay in data.room_bays:
+		if bay.floor != level or x < bay.x_min or x >= bay.x_max:
+			continue
+		var left := float(bay.x_min) + 0.64
+		var right := float(bay.x_max) - 0.64
+		var centre := (left + right) * 0.5
+		var gap := width * 0.5 + 0.85
+		var candidate := minf(x - gap, centre) if centre < x else maxf(x + gap, centre)
+		bay.light_pos.x = clampf(candidate, left, right)
+		bay.fixed_light = true
+		break
 
 
 func west_yard(edge: float, exit_name: String) -> void:

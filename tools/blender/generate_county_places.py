@@ -4,7 +4,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common_utils import export_glb
+from common_utils import MeshBuilder, export_glb
 from generate_beiling import begin
 
 FACE = (math.pi/2, 0, 0)
@@ -259,6 +259,64 @@ def market():
     save(m, "scales")
 
 
+def cabinets():
+    m, p = begin("ChangingLocker")
+    for side in [-1, 1]:
+        m.add_box((.065, .588, 1.821), (side*.493, 0, .91), mat=p["green"])
+        door = MeshBuilder("DoorL" if side == 1 else "DoorR")
+        x = side * .218
+        door.add_box((.432, .049, 1.624), (x, 0, 0), mat=p["green"])
+        for i in range(4):
+            door.add_box((.276, .028, .024), (x, -.031, .468 + i*.064), mat=p["metal_iron"])
+        door.add_box((.149, .022, .076), (x, -.034, .302), mat=p["sill"])
+        door.add_box((.038, .059, .175), (side*.353, -.051, .006), mat=p["metal_steel"])
+        door.finalize_object(location=(-side*.449, -.263, .933))
+    m.add_box((.933, .067, 1.681), (0, .26, .91), mat=p["metal_dark"])
+    for z in (.074, 1.405, 1.793):
+        m.add_box((1.027, .628, .071), (0, 0, z), mat=p["green"])
+    m.add_box((.039, .525, 1.727), (0, 0, .897), mat=p["blue"])
+    lock = MeshBuilder("LockVisual")
+    lock.add_box((.208, .063, .093), (0, -.393, .894), mat=p["ochre"])
+    lock.finalize_object()
+    save(m, "locker")
+
+    m, p = begin("MarketCrate")
+    for i in range(5):
+        z = .137 + .139*i
+        for side in [-1, 1]:
+            m.add_box((1.141, .052, .106), (0, side*.332, z), mat=p["wood_plank"])
+            m.add_box((.061, .642, .111), (side*.526, 0, z), mat=p["wood_warm"])
+    for x in [-.424, .424]:
+        m.add_box((.086, .049, .813), (x, -.364, .415), mat=p["wood_worn"])
+    m.add_box((1.068, .629, .539), (0, 0, .308), mat=p["wood_dark"])
+    for i in range(12):
+        m.add_ico(.153, 1, ((i%4-1.5)*.246, (i//4-1)*.186, .598), scale=(1, .8, 1.03),
+                  rot=(0, i*.34, 0), mat=p[("green", "sill", "ochre")[i%3]])
+    lid = MeshBuilder("Lid")
+    for i in range(5):
+        lid.add_box((1.118, .119, .042), (0, -.08-i*.143, .01), mat=p["wood_plank"])
+    lid.add_box((.198, .027, .104), (-.119, -.731, -.046), mat=p["render"])
+    lid.finalize_object(location=(0, .349, .799))
+    save(m, "market_crate")
+
+    m, p = begin("LeftLuggage")
+    for level, (color, width, x) in enumerate([("wood_warm", 1.126, 0), ("blue", .98, -.036), ("red", .832, .048)]):
+        z = .15 + .281*level
+        m.add_box((width, .612, .274), (x, 0, z), mat=p[color])
+        for side in [-1, 1]:
+            m.add_box((.048, .632, .278), (x + side*width*.339, 0, z), mat=p["wood_worn"])
+            m.add_box((.056, .069, .078), (x + side*width*.219, -.297, z+.025), mat=p["ochre"])
+            m.add_box((.029, .07, .078), (x+.104*side, -.329, z-.034), mat=p["metal_iron"])
+        m.add_box((.233, .046, .039), (x, -.356, z-.067), mat=p["metal_iron"])
+    lid = MeshBuilder("Lid")
+    lid.add_box((.853, .612, .114), (0, -.306, .051), mat=p["red"])
+    for x in [-.282, .282]:
+        lid.add_box((.048, .628, .127), (x, -.31, .051), mat=p["wood_worn"])
+    lid.add_box((.147, .02, .093), (.112, -.62, .047), rot=(0, .32, 0), mat=p["render"])
+    lid.finalize_object(location=(.048, .306, .84))
+    save(m, "cases")
+
+
 if __name__ == "__main__":
     boiler()
     meter_case()
@@ -268,3 +326,4 @@ if __name__ == "__main__":
     station()
     cinema()
     market()
+    cabinets()

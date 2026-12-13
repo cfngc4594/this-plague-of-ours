@@ -167,6 +167,11 @@ func _visit(loc: Dictionary) -> void:
 	for prop in loc.props:
 		var node := GameState.get_interactable(prop.id) as InteractableBase
 		check(node != null and node.room_id != "", "Spawned prop in fog bay " + prop.id)
+		if not prop.get("model", "").is_empty():
+			var mount: ModelMount = node.get_node("Visual/ModelMount")
+			var hinge := "DoorL" if prop.model == "locker" else "Lid"
+			check(mount.get_model() != null and mount.get_model().find_child(hinge, true, false) != null,
+					"Animated container " + prop.id)
 		if node is ScavengeCabinet and not node.is_locked:
 			var point := node.get_interaction_stand_point(spawn)
 			if spawn.distance_to(point) < best and not game.nav_graph.find_path(spawn, point).is_empty():
@@ -195,6 +200,9 @@ func _visit(loc: Dictionary) -> void:
 	check(GameState.active_location_id == id and GameState.night_backpack.get_item_count(item) == 1, "Loaded pack " + id)
 	check(int(cabinet_contents(cid, id).get(item, 0)) == original - 1, "Loaded contents " + cid)
 	check(GameState.get_interactable(cid).is_searched, "Loaded search state " + cid)
+	var lid := GameState.get_interactable(cid).find_child("Lid", true, false) as Node3D
+	if lid:
+		check(lid.rotation.x < -1.2, "Raised lid restored " + cid)
 	await _landmark(loc)
 	var before := GameState.run_state.get_item_count(item)
 	game.complete_night_evacuation(false, false, "", false)

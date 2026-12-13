@@ -72,7 +72,7 @@ func _spawn_props(props: Array) -> void:
 			var cabinet := _props.cabinet_scene.instantiate() as ScavengeCabinet
 			cabinet.room_id = rid
 			_props.add_child(cabinet)
-			cabinet.build_cabinet(pid, prop["label"], fidx, pos, mats, cab_searched, cab_locked)
+			cabinet.build_cabinet(pid, prop["label"], fidx, pos, mats, cab_searched, cab_locked, prop.get("model", ""))
 		elif prop["type"] == "hiding_alcove":
 			var alcove := _props.alcove_scene.instantiate() as HidingAlcove
 			alcove.room_id = rid

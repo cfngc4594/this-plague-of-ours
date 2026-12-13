@@ -167,8 +167,9 @@ func _build_room_bay(parent: Node3D, bay: Dictionary, floor_levels: Array = Shel
 		var light_col: Color = bay["light_color"]
 		var variation: int = String(bay["id"]).hash() % 5
 		# Stagger fixtures and vary the colour of salvaged bulbs between rooms.
-		light_pos.x += (float(variation) - 2.0) * 0.37
-		light_pos.y -= 0.075 * variation
+		if not bay.get("fixed_light", false):
+			light_pos.x += (float(variation) - 2.0) * 0.37
+			light_pos.y -= 0.075 * variation
 		if not is_night and variation <= 1:
 			light_col = Color(0.76, 0.87, 1.0)
 		var lamp := ROOM_LAMP.instantiate() as Node3D
@@ -268,7 +269,7 @@ func _build_night_interior_decor(parent: Node3D, loc: Dictionary, floor_levels: 
 			visual.add_child(piece)
 	for sign_data in loc.get("signs", []):
 		var label := String(sign_data.text)
-		_plate(label, sign_data.pos, label.length() * 0.286 + 0.27, 0.48, sign_data.color)
+		_plate(label, sign_data.pos, sign_data.width, 0.48, sign_data.color)
 
 	var props_list: Array = loc.get("props", [])
 	var idx: int = 0
