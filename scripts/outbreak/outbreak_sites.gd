@@ -63,3 +63,14 @@ static func scout(site: StringName, records: Dictionary, humans: int) -> Diction
 	else:
 		label += " · " + "、".join(names)
 	return {"tier": risk, "label": label, "count": names.size()}
+
+
+static func apartment_shadows() -> Array[Dictionary]:
+	return [
+		{"id": "shadow_g", "type": "hiding_alcove", "label": "一楼梯下",
+				"floor": 0, "x": 0.06, "z": -1.62},
+		{"id": "shadow_u", "type": "hiding_alcove", "label": "二楼管井",
+				"floor": 1, "x": -1.82, "z": -1.64},
+		{"id": "shadow_t", "type": "hiding_alcove", "label": "三楼杂物间",
+				"floor": 2, "x": -0.22, "z": -1.62},
+	]

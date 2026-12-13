@@ -81,6 +81,10 @@ func get_work_status_text() -> String:
 
 
 func get_action_tooltip() -> String:
+	if not GameState.is_night_scavenge_active():
+		if is_working():
+			return "%s · 点击地面离开" % display_label
+		return "躲进%s · 别让它看见你进去" % display_label
 	if is_working():
 		return "%s（隐蔽中 · 点击别处离开或背刺伏击）" % display_label
 	return "躲入 %s（潜行隐蔽）" % display_label

@@ -220,7 +220,10 @@ func on_entered_hiding_alcove(alcove: Node) -> void:
 	_set_hiding(alcove, not spotted_entering)
 	AudioManager.play_sfx(&"hide_shadow", -3.0, 0.06, 0.15)
 	if _entered_hiding_undetected:
-		GameState.emit_toast(global_position + Vector3(0.0, 1.95, 0.0), "已缩入暗影隐蔽（巡逻敌人不会发现）", true)
+		var msg := "已缩入暗影隐蔽（巡逻敌人不会发现）"
+		if GameState.run_state.outbreak:
+			msg = "已藏好 · 别让响声引它过来"
+		GameState.emit_toast(global_position + Vector3(0.0, 1.95, 0.0), msg, true)
 	else:
 		GameState.emit_toast(global_position + Vector3(0.0, 1.95, 0.0), "糟糕！躲藏时已被敌人目击！", false)
 

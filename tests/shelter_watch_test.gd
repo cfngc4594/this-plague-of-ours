@@ -37,6 +37,7 @@ func _run() -> void:
 	_refresh()
 	_first_morning()
 	_fortified()
+	_cover()
 	_loud()
 	_losses()
 	game.queue_free()
@@ -165,3 +166,31 @@ func _losses() -> void:
 	game.shelter_hud.story.skip()
 	check(game.shelter_hud.epilogue_panel.visible and not game.shelter_hud.epilogue_panel.is_victory_shown(),
 			"Defeat memorial accessible")
+
+
+func _cover() -> void:
+	_new_day()
+	run.day_minutes = 651
+	_advance(0.1)
+	check(watch.seek_cover() == 2 and not rider.is_hiding(), "Order cover, no teleporting")
+	check(watch.seek_cover() == 0, "Two residents do not select the same recess")
+	for i in 60:
+		rider.step_simulation(0.1)
+		neighbor.step_simulation(0.1)
+	check(rider.is_hiding_undetected() and neighbor.is_hiding_undetected(), "Both can hide before entry")
+	check(rider.get_active_interactable() != neighbor.get_active_interactable(), "Separate hiding places")
+	check(_until(Stage.SEARCH, 22.0), "Patrol begins search")
+	var hunter := watch.hunter
+	hunter.position = Vector3(-1, 0, 0)
+	hunter.facing_x = 1.0
+	check(not hunter.can_detect_player(rider), "Walking past a quiet hiding place is safe")
+	GameState.emit_noise(rider.position, 10, &"lure", &"lure", 1.0)
+	_advance(1.6)
+	check(not rider.is_hiding(), "A loud lead at the hiding place can give it away")
+	check(neighbor.is_hiding_undetected(), "Inspecting one hiding place does not reveal the others")
+	var alcove := GameState.get_interactable(&"shadow_g") as HidingAlcove
+	rider.position = alcove.get_interaction_stand_point(rider.position)
+	hunter.position = rider.position - Vector3.RIGHT
+	hunter.facing_x = 1.0
+	rider.command_interact_with(alcove)
+	check(rider.is_hiding() and not rider.is_hiding_undetected(), "No invisibility when watched entering a recess")

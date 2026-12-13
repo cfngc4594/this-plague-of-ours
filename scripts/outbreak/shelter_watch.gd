@@ -180,3 +180,52 @@ func _finish() -> void:
 	_set_flags()
 	passed.emit()
 	GameState.emit_toast(front.get_bubble_world_pos(), "脚步声远了。", false)
+
+
+## Issue standard walk orders, never warp to safety. Reserve each alcove
+## for only one resident and give same-floor occupants first choice.
+func seek_cover() -> int:
+	var available: Array[HidingAlcove] = []
+	var actors: Array[SurvivorAgent] = []
+	for item in GameState.get_all_interactables():
+		if item is HidingAlcove and not item.is_working():
+			available.append(item)
+	for person in GameState.get_all_survivors():
+		var actor := person as SurvivorAgent
+		if not actor or not actor.visible or not actor.get_survival_state().is_alive:
+			continue
+		if actor.is_hiding_undetected():
+			continue
+		if actor.get_pending_interactable() is HidingAlcove:
+			available.erase(actor.get_pending_interactable())
+		else:
+			actors.append(actor)
+	var orders := 0
+	while not available.is_empty() and not actors.is_empty():
+		var best := INF
+		var who: SurvivorAgent
+		var spot: HidingAlcove
+		for actor in actors:
+			for alcove in available:
+				var stand := alcove.get_interaction_stand_point(actor.position)
+				var path := _floorplan.find_path(actor.position, stand)
+				if path.is_empty() and actor.position.distance_to(stand) > 0.22:
+					continue
+				var score := _floorplan.get_path_length(path) + absf(actor.position.y - stand.y)
+				if hunter and not hunter.outside:
+					for segment in path:
+						if absf(hunter.position.y - segment.to_pos.y) < 0.45 and \
+								(hunter.position.x - segment.from_pos.x) * (hunter.position.x - segment.to_pos.x) <= 0:
+							score += 14.0
+							break
+				if score < best:
+					who = actor
+					spot = alcove
+					best = score
+		if not who:
+			break
+		actors.erase(who)
+		if who.command_interact_with(spot):
+			orders += 1
+			available.erase(spot)
+	return orders

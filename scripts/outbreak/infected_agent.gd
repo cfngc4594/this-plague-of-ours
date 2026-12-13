@@ -26,6 +26,7 @@ var leaving := false
 var _doors: Array[InteriorDoor] = []
 var _pause := 0.0
 var _turned := false
+var _inspect_shadow := false
 var _strike_time := 0.0
 var _last_door: InteriorDoor
 var _windup := 0.0
@@ -201,6 +202,8 @@ func _think(delta: float) -> void:
 		if _pause < 0.8 and not _turned:
 			_turned = true
 			facing_x *= -1
+			if _inspect_shadow:
+				_check_shadow()
 		return
 	if mind.lead == LEAD.NONE:
 		_set_activity(Activity.SWEEP)
@@ -239,7 +242,24 @@ func _other_rooms() -> Array[String]:
 	return claimed
 
 
+func _check_shadow() -> void:
+	_inspect_shadow = false
+	for person in GameState.get_all_survivors():
+		var actor := person as SurvivorAgent
+		if not actor or not actor.visible or not actor.is_hiding_undetected():
+			continue
+		if position.distance_to(actor.position) > 0.83 or _door_between(position, actor.position):
+			continue
+		actor.interrupt_current_task()
+		facing_x = 1.0 if actor.position.x >= position.x else -1.0
+		GameState.emit_toast(actor.position + Vector3.UP * 2, "它循声找到了藏身处！", true)
+		break
+
+
 func _search_here() -> void:
+	# Check a hiding place only at a strong, exact sound source. During
+	# an ordinary sweep an unseen occupant can safely let it pass.
+	_inspect_shadow = mind.lead == LEAD.SOUND and mind.strength >= 0.40
 	mind.finish_room()
 	mind.forget_lead()
 	_path.clear()
@@ -333,7 +353,7 @@ func _animation() -> StringName:
 func capture_presence() -> Dictionary:
 	return {
 		"x": position.x, "y": position.y, "facing": facing_x,
-		"memory": mind.snapshot(), "pause": _pause, "turned": _turned,
+		"inspect": _inspect_shadow, "memory": mind.snapshot(), "pause": _pause, "turned": _turned,
 		"leaving": leaving, "activity": activity, "stagger": stagger, "call": _call_timer,
 		"door": String(_last_door.interactable_id) if _last_door else "",
 		"strike": _strike_time, "cooldown": _attack_cooldown,
@@ -350,6 +370,7 @@ func restore_presence(data: Dictionary) -> void:
 	leaving = bool(data.get("leaving", false))
 	_pause = float(data.get("pause", 0))
 	_turned = bool(data.get("turned", false))
+	_inspect_shadow = bool(data.get("inspect", false))
 	_set_activity(clampi(int(data.get("activity", 0)), Activity.SWEEP, Activity.STAGGER) as Activity)
 	stagger = float(data.get("stagger", 0))
 	_call_timer = float(data.get("call", 0))

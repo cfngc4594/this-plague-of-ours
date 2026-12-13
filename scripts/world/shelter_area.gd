@@ -51,6 +51,7 @@ func populate() -> void:
 			agent.visible = false
 	_sync_away_helper_selection()
 	if rs.outbreak:
+		_spawn_props(OutbreakSites.apartment_shadows())
 		watch = ShelterWatch.new()
 		watch.name = "ShelterWatch"
 		add_child(watch)
