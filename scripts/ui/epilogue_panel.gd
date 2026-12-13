@@ -91,6 +91,8 @@ func show_epilogue(is_victory: bool, run_state: RunState, extra_report: Array[St
 		if st != null and not st.is_alive:
 			var day := st.get_stat("died_day")
 			status = "阵亡于第 %d 天" % (day if day > 0 else days_survived)
+			if st.history.has("turned_day"):
+				status = "第 %d 天尸变" % st.get_stat("turned_day")
 		elif st != null and is_victory:
 			status = "等到了通车"
 		var polaroid := PHOTO.instantiate()

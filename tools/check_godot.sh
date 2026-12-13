@@ -58,6 +58,10 @@ check_godot "夜间关窗和续玩" "Night resume: [1-9][0-9]* passed, 0 failed"
   --fixed-fps 60 --quit-after 300 res://tests/night_resume_test.tscn
 check_godot "咬伤、潜伏和尸变" "Infection: [1-9][0-9]* passed, 0 failed" \
   --fixed-fps 60 --quit-after 1200 res://tests/infection_test.tscn
+check_godot "感染提示和阻断剂" "Infection views: [1-9][0-9]* passed, 0 failed" \
+  --fixed-fps 60 --quit-after 600 res://tests/infection_view_test.tscn
+check_godot "小屏感染提示与触控" "Infection views: [1-9][0-9]* passed, 0 failed" \
+  --fixed-fps 60 --quit-after 600 res://tests/infection_view_test.tscn -- 667 375
 check_godot "感染者行为" "Infected: [1-9][0-9]* passed, 0 failed" \
   --fixed-fps 60 --quit-after 900 res://tests/infected_test.tscn
 check_godot "白天搜楼与单元门" "Shelter watch: [1-9][0-9]* passed, 0 failed" \

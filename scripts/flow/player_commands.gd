@@ -254,11 +254,12 @@ func handle_key(event: InputEvent) -> void:
 	if GameState.is_modal_open():
 		return
 
-	if _world.area and _world.area.response and key.keycode in [KEY_G, KEY_X, KEY_R]:
+	if _world.area and _world.area.response and key.keycode in [KEY_G, KEY_X, KEY_R, KEY_T]:
 		match key.keycode:
 			KEY_G: outbreak_action(&"cover")
 			KEY_X: outbreak_action(&"evade")
 			KEY_R: outbreak_action(&"clock")
+			KEY_T: outbreak_action(&"treat")
 		get_viewport().set_input_as_handled()
 		return
 
@@ -323,6 +324,11 @@ func outbreak_action(action: StringName) -> bool:
 				else:
 					GameState.emit_toast(actor.position + Vector3.UP * 2, "已在躲藏或附近没有空位", false)
 				return count > 0
+		&"treat":
+			var result := GameState.infection.treat(actor.survivor_id)
+			if not result.ok:
+				GameState.emit_toast(actor.position + Vector3.UP * 2, result.summary, false)
+			return result.ok
 		&"evade":
 			return area.response.evade(actor)
 		&"clock":

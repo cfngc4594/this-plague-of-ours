@@ -27,6 +27,8 @@ func refresh(assignments: Dictionary, beds_full: bool, guarded: bool) -> void:
 			if dst != null and not dst.is_alive:
 				var dead_lbl := Label.new()
 				dead_lbl.text = "† %s（已阵亡 · %s）" % [ShelterLayoutConfig.get_survivor_config(dsid).get("display_name", String(dsid)), dst.death_note]
+				if dst.history.has("turned_day"):
+					dead_lbl.text = dst.death_note
 				dead_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				dead_lbl.theme_type_variation = &"Caption"
 				dead_lbl.add_theme_color_override("font_color", ChalkIcons.DANGER)

@@ -284,6 +284,10 @@ func _draw_dawn() -> void:
 			var name_text := ShelterLayoutConfig.get_survivor_display_name(_remembered)
 			title = name_text + ("离开了我们" if run.outbreak else "没有回来")
 			text = MEMORIES.get(_remembered, "今早，餐桌旁多了一把空椅子。")
+			if run.outbreak and run.outbreak.turned.has(_remembered):
+				title = name_text + "尸变了"
+				var prior := run.outbreak.turned[_remembered]
+				text = "楼道里的脚步还在响。别再喊名字了。" if prior.is_home() else "去时留下的脚印，只有一行。"
 			_photo(_remembered, Vector2(-316, 0), -5, 1.0, alpha)
 			origin = Vector2(135, 0)
 		Moment.COLD:

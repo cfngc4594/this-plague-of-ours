@@ -6,6 +6,7 @@ signal audio_pressed()
 signal load_pressed()
 signal new_run_pressed()
 
+var bite_alert: Control
 var _touch := DisplayServer.is_touchscreen_available()
 
 @onready var _menu: Button = %Menu
@@ -52,14 +53,20 @@ func fit_layout(compact: bool) -> void:
 	_actions.columns = (3 if _load_btn.visible else 2) if compact else 6
 	for button: Button in _actions.get_children():
 		button.custom_minimum_size.y = 46 if compact else 32
-	# Leave the time strip clear even in short landscape windows.
-	var badge_x := maxf(490, (size.x - _focus_badge.size.x) * 0.5)
-	if GameState.run_state and GameState.run_state.outbreak:
-		_focus_badge.position = Vector2(size.x - 164, 148 if size.x < 980 else 62)
-	else:
-		_focus_badge.position = Vector2(badge_x, 12)
+	place_follow_badge()
 	_placement_banner.offset_top = -218 if size.x < 1060 else -62
 	_placement_banner.offset_bottom = _placement_banner.offset_top + 42
+
+
+func place_follow_badge() -> void:
+	# Keep both the follow indicator and the limited supply readable.
+	if GameState.run_state and GameState.run_state.outbreak:
+		var top := 148.0 if size.x < 980 else 62.0
+		if is_instance_valid(bite_alert) and bite_alert.is_visible_in_tree():
+			top = maxf(top, bite_alert.get_global_rect().end.y + 4)
+		_focus_badge.position = Vector2(size.x - 164, top)
+	else:
+		_focus_badge.position = Vector2(maxf(490, (size.x - _focus_badge.size.x) * 0.5), 12)
 
 
 func _on_placement_input(event: InputEvent) -> void:
@@ -128,7 +135,9 @@ func set_night_mode(is_night: bool) -> void:
 			if not is_night:
 				_hint_lbl.text += "\n白天也会搜楼。点左侧单元门修补、加固。"
 				_hint_lbl.text += "\n全员躲藏，分头走到暗处。" if _touch else "\nG 全员躲藏，分头走到暗处。"
-			_hint_lbl.text += "\n被看见时躲不住。闹钟留在原地，4 秒后响。"
+			_hint_lbl.text += "\n被看见时躲不住。闹钟放下 4 秒后响。"
+			var key := "点阻断剂" if _touch else "T 用阻断剂"
+			_hint_lbl.text += "\n咬伤 6 小时后尸变，再咬会提前。%s。" % key
 			_hint_lbl.text += "\n点靠近的感染者推开它，赶快离开。" if _touch else "\nR 放闹钟    X 推开身边的感染者"
 
 

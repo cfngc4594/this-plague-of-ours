@@ -1,0 +1,89 @@
+extends "res://tests/outbreak_view_test.gd"
+
+const RIDER := &"pavle"
+const NEIGHBOR := &"katia"
+
+
+func _key(code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	game.game_flow.commands.handle_key(event)
+
+
+func _run() -> void:
+	ShelterMain.skip_autoload_on_boot = true
+	slot = "user://infection_view_%d.json" % OS.get_process_id()
+	AudioManager.settings_path = slot + ".cfg"
+	game = CAMPAIGN.instantiate()
+	game.active_save_path = slot
+	add_child(game)
+	game.game_flow.set_process(false)
+	game.shelter_camera.set_process(false)
+	var hud := game.shelter_hud
+	hud.story.skip()
+	var strip := hud.outbreak_strip
+	var alert := strip.alert
+	var run := GameState.run_state
+	var system := GameState.infection
+	watch = (game.world_root.area as ShelterArea).watch
+	GameState.select_survivor(NEIGHBOR)
+	await picture("healthy", Vector3.ZERO, 15)
+	check(not alert.is_visible_in_tree(), "No extra HUD before a bite")
+	system.bite(RIDER)
+	await picture("bitten", Vector3(-1, 2.2, 14.3))
+	check(alert.is_visible_in_tree() and alert.patient == RIDER, "Another resident can get your attention")
+	check(get_viewport().get_visible_rect().encloses(alert.get_global_rect()), "Alert fits")
+	check(alert.use.size.y >= 48 and alert.use.size.x > 72, "Touch target")
+	_tap(alert.use)
+	await picture("selected", Vector3.ZERO, 5)
+	check(GameState.selected_survivor_id == RIDER and system.doses() == 1, "Select the named resident first")
+	check(not alert.use.get_global_rect().intersects(hud.controls._focus_badge.get_global_rect()), "Follow badge clears the dose")
+	check(not alert.get_global_rect().intersects(game.game_flow.voices._event_bounds()), "Clear of incoming messages")
+	GameState.advance_daytime_clock(247.0 / GameState.daytime_rate())
+	await picture("fever", Vector3.ZERO, 10)
+	var card: SurvivorCard = hud._switcher_panel._cards[RIDER]
+	check("发热" in card._last_tags[0].text and "1:53" in card._last_tags[0].text, "First tag shows stage and remaining time")
+	hud.open_inventory_panel()
+	hud.inventory_panel._select_item(&"blocker")
+	await picture("supply", Vector3.ZERO, 4)
+	_key(KEY_T)
+	check(not alert.is_visible_in_tree() and system.doses() == 1, "Modal protects the dose")
+	hud.inventory_panel.close_panel()
+	await picture("before_use", Vector3.ZERO, 3)
+	_tap(alert.use)
+	await picture("treated", Vector3.ZERO, 3)
+	check(system.doses() == 0 and not alert.is_visible_in_tree() and not system.clock_for(RIDER), "Tap to stop infection")
+	system.bite(NEIGHBOR)
+	GameState.select_survivor(NEIGHBOR)
+	run.outbreak.bites[NEIGHBOR].due = GameState.campaign_minutes() + 15.5
+	GameState.advance_daytime_clock(0.1)
+	await picture("critical", Vector3(-1, 4.43, 12.9))
+	check(alert.use.disabled and "临界" in hud._switcher_panel._cards[NEIGHBOR]._last_tags[0].text, "No dose is clearly indicated")
+	GameState.request_end_day()
+	await picture("assignment", Vector3.ZERO, 4)
+	check(not alert.is_visible_in_tree(), "Overnight choices unobstructed")
+	hud.overnight_panel._on_back_pressed()
+	run.add_item(&"blocker", 1)
+	_key(KEY_T)
+	check(system.doses() == 0 and run.outbreak.bites.is_empty(), "Shortcut uses the selected resident")
+	var pack := BackpackInventory.new(12)
+	pack.add_item(&"blocker", 1)
+	game.enter_night_scavenge(RIDER, &"bus_station", {RIDER: &"scavenge", NEIGHBOR: &"guard"}, pack)
+	for actor in GameState.get_all_npcs():
+		actor.set_process(false)
+	GameState.apply_damage_to_night_scavenger(13, "疾行者", true)
+	GameState.advance_night_clock(270.0 / ShelterConstants.NIGHT_MINUTES_PER_REAL_SEC)
+	await picture("night", Vector3(-2.4, 3.5, 17.4))
+	check(alert.is_visible_in_tree() and not alert.use.disabled, "Night shows packed dose")
+	check(not alert.get_global_rect().intersects(hud._night_top_bar.get_node("Exit").get_global_rect()), "Night exit reachable")
+	_tap(alert.use)
+	check(GameState.night_backpack.get_item_count(&"blocker") == 0 and not system.clock_for(RIDER), "Night touch treatment")
+	game.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	GameState.reset_runtime(true)
+	SaveManager.delete_save(slot)
+	AudioManager.delete_settings(AudioManager.settings_path)
+	print("=== Infection views: %d passed, %d failed ===" % [passed, failed])
+	get_tree().quit(1 if failed else 0)

@@ -16,6 +16,7 @@ const TIPS := {
 	&"evade": "趁感染者靠近时将它推开，争取 3 秒脱身。",
 }
 
+var alert := preload("res://scripts/ui/bite_alert.gd").new()
 var status: BaseButton
 var buttons: Dictionary[StringName, BaseButton] = {}
 var headline := ""
@@ -59,6 +60,8 @@ func setup(world: WorldRoot, camera: ShelterCamera) -> void:
 		var button := _button(id, TIPS[id])
 		button.pressed.connect(order.emit.bind(id))
 		buttons[id] = button
+	add_child(alert)
+	alert.order.connect(order.emit)
 	get_viewport().size_changed.connect(fit_layout, CONNECT_DEFERRED)
 	GameState.noise_emitted.connect(_sound)
 	fit_layout()
@@ -70,6 +73,8 @@ func fit_layout() -> void:
 	var width := minf(470 if _night else 634, extent.x - left - 109.0)
 	size = Vector2(width, 52)
 	position = Vector2(extent.x - width - 109, 5)
+	# Short displays use the second row for the location and event notices.
+	alert.position = Vector2(extent.x - position.x - alert.size.x - 10, 146 if extent.x < 1110 else 56)
 	buttons[&"cover"].visible = not _night
 	var count := 2 if _night else 3
 	var w := floorf(clampf(width / (count + 2.1), 51, 123))
@@ -164,6 +169,7 @@ func _process(delta: float) -> void:
 		_watch(area.watch)
 	else:
 		_outside(actor, delta)
+	alert.refresh()
 	status.disabled = not is_instance_valid(_target)
 	_near = area.response.nearest(actor) != null
 	buttons[&"cover"].disabled = _hidden == _count

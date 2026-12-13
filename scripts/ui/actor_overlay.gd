@@ -11,6 +11,7 @@ const TALK_RADIUS := 18.0
 const STANDING := Vector3.UP * 1.78
 const Life = preload("res://scripts/life/shelter_life.gd")
 var _camera: Camera3D
+var _alert: Control
 var _font: Font
 var _font_size: int
 var _caption_size: int
@@ -30,8 +31,11 @@ var _ink: Texture2D
 @onready var _night_equipment: Control = $"../../NightHUD/Equipment"
 
 
-func setup(camera: Camera3D) -> void:
+func setup(camera: Camera3D, alert: Control = null) -> void:
 	_camera = camera
+	_alert = alert
+	if alert:
+		alert.visibility_changed.connect(_reset_balloon_offsets)
 	_buttons = get_node("../../WorldBubbles")
 	resized.connect(_reset_balloon_offsets)
 	_font = ChalkIcons.get_ui_font()
@@ -220,6 +224,8 @@ func _layout_lines() -> void:
 	if _lines.is_empty():
 		return
 	var occupied: Array[Rect2] = [_ribbon_bounds()]
+	if is_instance_valid(_alert) and _alert.is_visible_in_tree():
+		occupied.append(_alert.get_global_rect())
 	for point: Vector2 in _talk.values():
 		occupied.append(Rect2(point, Vector2.ZERO).grow(12))
 	if not _events.is_empty():

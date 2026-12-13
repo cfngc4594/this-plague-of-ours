@@ -46,7 +46,7 @@ func start(
 		_hud.attach_watch(_world, _camera)
 		_hud.outbreak_strip.order.connect(commands.outbreak_action)
 	voices = _hud.get_node("HudRoot/WorldToastLayer/Voices")
-	voices.setup(_camera)
+	voices.setup(_camera, _hud.outbreak_strip.alert if _outbreak_campaign else null)
 	commands.actors = voices
 	life.speak.connect(_on_resident_line)
 	life.chat_ended.connect(voices.end_turn)
@@ -471,6 +471,9 @@ func _on_resident_turned(id: StringName) -> void:
 	var rs := GameState.run_state
 	var st := rs.get_survivor_state(id)
 	var who := ShelterLayoutConfig.get_survivor_display_name(id)
+	GameState.cancel_placement_mode()
+	_hud.controls.close_menu()
+	_hud.close_action_popup()
 	life.reset()
 	voices.clear()
 	_remove_resident(id)

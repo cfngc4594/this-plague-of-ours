@@ -133,6 +133,10 @@ func refresh_survival_tags() -> void:
 	if st == null:
 		return
 	var tags := st.get_warning_tags()
+	var clock := GameState.infection.clock_for(survivor_id)
+	if clock:
+		var now := GameState.campaign_minutes()
+		tags.push_front({"text": clock.label(now) + " " + clock.countdown(now), "critical": true, "severe": true})
 	var away := GameState.run_state.is_survivor_away_helping(survivor_id)
 	if _last_tags != tags or _away != away:
 		_away = away

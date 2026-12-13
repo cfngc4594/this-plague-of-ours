@@ -60,6 +60,8 @@ func advance(before: float) -> void:
 				turn_at_home(id)
 			continue
 		if clock.stage(before) == clock.stage(now):
+			if session.is_night_scavenge_active() and clock.remaining(before) != clock.remaining(now):
+				session.survival_stats_changed.emit(id)
 			continue
 		var st := run.get_survivor_state(id)
 		match clock.stage(now):

@@ -144,6 +144,9 @@ func attach_watch(world: WorldRoot, camera: ShelterCamera) -> void:
 	$HudRoot.add_child(outbreak_strip)
 	$HudRoot.move_child(outbreak_strip, controls.get_index())
 	outbreak_strip.setup(world, camera)
+	controls.bite_alert = outbreak_strip.alert
+	outbreak_strip.alert.visibility_changed.connect(controls.place_follow_badge)
+	outbreak_strip.alert.item_rect_changed.connect(controls.place_follow_badge)
 
 
 func _layout_hud() -> void:
