@@ -108,9 +108,12 @@ func _spawn_npcs(configs: Array, people: Dictionary) -> void:
 	for npc_cfg in configs:
 		var nid := StringName(npc_cfg["id"])
 		var persisted_npc: Dictionary = rs.get_location_npc_state(location_id, nid)
-		var npc := preload("res://scenes/characters/night_npc.tscn").instantiate() as NightNpcAgent
+		var scene := preload("res://scenes/characters/outbreak_local.tscn") if rs.outbreak else preload("res://scenes/characters/night_npc.tscn")
+		var npc := scene.instantiate() as NightNpcAgent
 		_npcs_root.add_child(npc)
 		npc.setup(npc_cfg, nav_graph, persisted_npc)
+		if npc is OutbreakLocal:
+			npc.remember_layout(_location.room_bays)
 		if people.get(String(nid)) is Dictionary and not npc.is_downed():
 			npc.restore_presence(people[String(nid)])
 		npc.refresh_fog_visibility()

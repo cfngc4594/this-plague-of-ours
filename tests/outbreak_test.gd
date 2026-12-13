@@ -45,6 +45,7 @@ func _run() -> void:
 	await _check_noise()
 	await _check_repairs()
 	await _check_door_damage()
+	await _check_locals()
 	await _check_night_locations()
 	SaveManager.delete_save(_slot)
 	AudioManager.delete_settings(AudioManager.settings_path)
@@ -130,6 +131,45 @@ func _check_door_damage() -> void:
 	await _shutdown()
 
 
+func _check_locals() -> void:
+	SaveManager.delete_save(_slot)
+	_boot()
+	var roles := {&"pavle": &"scavenge", &"katia": &"guard"}
+	_check(_game.enter_night_scavenge(&"pavle", &"canteen", roles, BackpackInventory.new(12)), "Canteen")
+	var hunter := GameState.get_npc(&"infected_canteen_0") as InfectedAgent
+	var local := GameState.get_npc(&"ct_clerk") as OutbreakLocal
+	var actor := GameState.get_selected_survivor() as SurvivorAgent
+	_check(local and hunter and actor, "Existing local and infected share the map")
+	if not local or not hunter:
+		await _shutdown()
+		return
+	var injury := actor.get_survival_state().injury
+	hunter.position = Vector3(-1.5, 3.2, 0)
+	hunter.facing_x = 1
+	GameState.emit_noise(local.position, 5.0, &"npc", local.npc_id, 0.8)
+	_check(hunter.mind.lead == InfectedMemory.Lead.SOUND and hunter.mind.point == local.position, "A local is audible")
+	hunter.step_simulation(0.1)
+	_check(hunter.mind.lead == InfectedMemory.Lead.SIGHT and hunter.mind.point == local.position,
+			"Notices another survivor with the player downstairs")
+	var before := local.position
+	local.step_simulation(0.3)
+	_check(local.frightened > 0 and before.distance_to(hunter.position) < local.position.distance_to(hunter.position),
+			"Resident flees along the floor")
+	hunter.position = local.position - Vector3(0.65, 0, 0)
+	for i in 16:
+		hunter.step_simulation(0.05)
+	_check(hunter.stagger > 0 and local.hp == local.max_hp, "Resident can escape first contact")
+	var remaining := local.frightened
+	_check(_game.game_flow.save_night_progress() and _game.reload_from_save(), "Reload in flight")
+	hunter = GameState.get_npc(&"infected_canteen_0")
+	local = GameState.get_npc(&"ct_clerk")
+	_check(is_equal_approx(remaining, local.frightened) and hunter.stagger > 0, "Pursuit and recovery restored")
+	_check(not local.escape_contact(hunter.position, 8) and local.hp == local.max_hp - 8,
+			"No repeat push until the local catches their breath")
+	_check(GameState.run_state.get_survivor_state(&"pavle").injury == injury, "No proxy damage to the player")
+	await _shutdown()
+
+
 func _check_night_locations() -> void:
 	SaveManager.delete_save(_slot)
 	_boot()
@@ -160,13 +200,20 @@ func _check_night_locations() -> void:
 			_check(hunter.position.is_equal_approx(Vector3(spec.x, GameState.get_floor_y(spec.floor), 0)),
 					loc.name + " valid floor and coordinates")
 		var first := GameState.get_npc(specs[0].id) as InfectedAgent
+		# Test an empty route, without a stationary local diverting the search.
 		actor.visible = false
+		for person in GameState.get_all_npcs():
+			if person is OutbreakLocal:
+				person.visible = false
 		for i in 1800:
 			first.step_simulation(0.08)
 			if first.mind.checked.size() == loc.room_bays.size():
 				break
 		_check(first.mind.checked.size() == loc.room_bays.size(), loc.name + " actual doors, stairs and ladders")
 		actor.visible = true
+		for person in GameState.get_all_npcs():
+			if person is OutbreakLocal:
+				person.visible = true
 		first.receive_player_attack(11.0, false, "测试", actor)
 		GameState.emit_noise(actor.position, 40.0, &"player", actor.survivor_id, 1.0)
 		var point := first.mind.point

@@ -379,7 +379,8 @@ func _enter_downed_state() -> void:
 	if GameState.run_state != null and loc_id != &"":
 		bundle_cid = GameState.run_state.mark_location_npc_downed(loc_id, npc_id, display_name, f_idx, position.x, loot)
 
-	GameState.emit_toast(global_position + Vector3(0.0, 1.95, 0.0), "%s已倒下！" % display_name, true)
+	if is_visible_in_fog or not (GameState.run_state and GameState.run_state.outbreak):
+		GameState.emit_toast(global_position + Vector3(0.0, 1.95, 0.0), "%s已倒下！" % display_name, true)
 	if bundle_cid != &"" and GameState.run_state != null and GameState.run_state.has_world_container_loot(bundle_cid, loc_id):
 		GameState.npc_downed.emit(npc_id, bundle_cid, "%s的随身物资" % display_name, f_idx, Vector3(position.x, fy, -0.38))
 

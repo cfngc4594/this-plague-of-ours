@@ -53,6 +53,9 @@ func _draw() -> void:
 			state_mark = "占屋者" if npc.is_cautious_faction() else "掠夺者"
 			state_col = Color(0.88, 0.78, 0.54) if npc.is_cautious_faction() else Color(0.92, 0.44, 0.34)
 
+	if not preview and npc is OutbreakLocal and npc.frightened > 0.0:
+		state_mark = npc.get_state_label()
+		state_col = ChalkIcons.COLD
 	var infected := not preview and npc.faction == &"infected"
 	if infected:
 		var close := can_push and not in_combat

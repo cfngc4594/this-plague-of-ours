@@ -108,8 +108,8 @@ func can_see_target_unhidden(target: Node3D) -> bool:
 			and not _door_between(position, target.global_position)
 
 
-func _spot() -> SurvivorAgent:
-	var best: SurvivorAgent
+func _spot() -> Node3D:
+	var best: Node3D
 	var distance := INF
 	for node in GameState.get_all_survivors():
 		var actor := node as SurvivorAgent
@@ -122,11 +122,23 @@ func _spot() -> SurvivorAgent:
 		if d < distance:
 			best = actor
 			distance = d
+	if GameState.is_night_scavenge_active():
+		for node in GameState.get_all_npcs():
+			var local := node as OutbreakLocal
+			if not local or not local.visible or local.is_downed() or not can_see_target_unhidden(local):
+				continue
+			var d := position.distance_to(local.position)
+			if d < distance:
+				best = local
+				distance = d
 	return best
 
 
 func _on_noise_emitted(where: Vector3, radius: float, kind: StringName, id: StringName, level: float) -> void:
-	if is_downed() or id == npc_id or kind not in [&"player", &"combat", &"call", &"lure"]:
+	if is_downed() or id == npc_id:
+		return
+	var local := kind == &"npc" and GameState.get_npc(id) is OutbreakLocal
+	if not local and kind not in [&"player", &"combat", &"call", &"lure"]:
 		return
 	var walls := 0
 	for door in _doors:
@@ -196,7 +208,7 @@ func _think(delta: float) -> void:
 			GameState.emit_noise(position, 12.5, &"call", npc_id, 0.95)
 			_sound(&"infected_call", -3.0, 0.4)
 			called.emit()
-		_last_seen = target.survivor_id
+		_last_seen = target.survivor_id if target is SurvivorAgent else target.npc_id
 		mind.see(target.position)
 		_set_activity(Activity.HUNT)
 		if absf(target.position.x - position.x) > 0.05:
@@ -285,13 +297,13 @@ func _cancel_contact() -> void:
 	_windup = 0.0
 
 
-func _contact(delta: float, target: SurvivorAgent) -> void:
+func _contact(delta: float, target: Node3D) -> void:
 	_path.clear()
 	_last_door = null
 	if _attack_cooldown > 0.0:
 		return
-	if _victim != target.survivor_id:
-		_victim = target.survivor_id
+	if _victim != _last_seen:
+		_victim = _last_seen
 		_windup = WINDUP
 		return
 	if _windup > CONTACT_LEAD and _windup - delta <= CONTACT_LEAD:
@@ -300,7 +312,10 @@ func _contact(delta: float, target: SurvivorAgent) -> void:
 	if _windup <= 0.0:
 		_cancel_contact()
 		_attack_cooldown = 2.15
-		if GameState.is_night_scavenge_active():
+		if target is OutbreakLocal:
+			if target.escape_contact(position, damage):
+				stumble()
+		elif GameState.is_night_scavenge_active():
 			GameState.apply_damage_to_night_scavenger(damage, display_name)
 		else:
 			caught.emit(target, damage)
