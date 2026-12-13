@@ -49,6 +49,7 @@ const ITEM_ORDER: Array[StringName] = [
 	&"hot_tea",
 	&"bandage",
 	&"meds",
+	&"blocker",
 	&"shovel",
 	&"curtain",
 	&"quilt",
@@ -254,6 +255,12 @@ const ITEMS: Dictionary = {
 		"consumable": true, "use_verb": "喝",
 		"effects": {"fatigue": -17.0, "mood": 8.0},
 		"description": "用印着厂名的搪瓷缸喝。消除部分疲劳，提振心情。（2/格）",
+	},
+	&"blocker": {
+		"id": &"blocker", "name": "阻断剂", "category": &"medical",
+		"stackable": false, "max_stack": 1, "trade_value": 30.0,
+		"consumable": true, "use_verb": "阻断感染", "outbreak_only": true,
+		"description": "厂职工医院的试制品。尸变前用一支，解除当前咬伤感染。外伤仍要包扎，再被咬还会感染。",
 	},
 	&"bandage": {
 		"id": &"bandage",

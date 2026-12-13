@@ -431,6 +431,14 @@ static func draw_icon(ci: CanvasItem, icon_id: StringName, c: Vector2, r: float,
 				ci.draw_line(c + Vector2(sx, -2.5) * s, c + Vector2(sx - 1.2, -6.2) * s, col, 1.6 * s, true)
 				ci.draw_line(c + Vector2(sx - 1.2, -6.2) * s, c + Vector2(sx + 0.8, -9.2) * s, col, 1.6 * s, true)
 
+		&"blocker":
+			# Stoppered vial with a stark slash across the label.
+			ci.draw_rect(Rect2(c + Vector2(-4, -11) * s, Vector2(8, 3) * s), col)
+			ci.draw_rect(Rect2(c + Vector2(-2.5, -7) * s, Vector2(5, 4) * s), col)
+			ci.draw_rect(Rect2(c + Vector2(-6, -4) * s, Vector2(12, 14) * s), col)
+			ci.draw_circle(c + Vector2(0, 3) * s, 4.3 * s, dark)
+			ci.draw_line(c + Vector2(-3, 6) * s, c + Vector2(3, 0) * s, col, 1.6 * s, true)
+
 		&"bandage":
 			# Bandage roll + medical cross
 			ci.draw_rect(Rect2(c + Vector2(-8.2, -5.6) * s, Vector2(16.4, 11.2) * s), col, true)

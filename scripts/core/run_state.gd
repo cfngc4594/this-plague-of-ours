@@ -7,7 +7,10 @@ extends RefCounted
 
 const SAVE_VERSION: int = 4
 
-var outbreak: OutbreakState
+var outbreak: OutbreakState:
+	set(value):
+		outbreak = value
+		locations.extra_loot = OutbreakSites.SUPPLIES if value else {}
 var version: int = SAVE_VERSION
 var day: int = 1
 var day_minutes: float = ShelterConstants.DAY_START_MINUTES
@@ -83,6 +86,8 @@ static func create_new_run(target_days: int = ShelterConstants.DEFAULT_CEASEFIRE
 
 	# Starter supplies
 	rs.inventory = ShelterLayoutConfig.get_initial_inventory().duplicate(true)
+	if with_outbreak:
+		rs.add_item(&"blocker", 1)
 
 	# Initial survivors
 	rs.survivor_roster.clear()

@@ -90,6 +90,17 @@ static func restore(run: RunState, data: Dictionary) -> bool:
 				run.outbreak.bites.erase(id)
 	_restore_shelter(run, data)
 	_restore_locations(run, data)
+	if run.outbreak and not data.outbreak.has("bites"):
+		# One starter dose on the first upgrade of an older outbreak save.
+		# Never refill a cabinet the household has already searched.
+		if run.get_item_count(&"blocker") == 0:
+			run.add_item(&"blocker", 1)
+		for site in run.locations.extra_loot:
+			if not run.has_visited_location(site):
+				continue
+			for cabinet in run.locations.extra_loot[site]:
+				if not run.is_world_container_searched(StringName(cabinet), site):
+					run.put_into_world_container(StringName(cabinet), &"blocker", 1, site)
 	_restore_facilities(run, data)
 	_restore_visitors(run, data)
 	if String(run.last_radio_broadcast.get("war_title", "")).begins_with("国际频道"):

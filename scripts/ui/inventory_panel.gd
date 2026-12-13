@@ -62,6 +62,8 @@ func _rebuild_grid() -> void:
 		var cat_items: Array[StringName] = []
 		for iid in ItemDatabase.ITEM_ORDER:
 			var d: Dictionary = ItemDatabase.get_item(iid)
+			if d.get("outbreak_only", false) and not GameState.run_state.outbreak:
+				continue
 			if d.get("category", &"") == cat:
 				cat_items.append(iid)
 		if cat_items.is_empty():
@@ -126,7 +128,13 @@ func _refresh_detail() -> void:
 		_survivor_stat_lbl.text = ""
 
 	var consumable: bool = ItemDatabase.is_consumable(_selected_item_id)
-	if consumable and cnt > 0:
+	var bite := GameState.infection.clock_for(_target_survivor_id)
+	if bite:
+		_survivor_stat_lbl.text = "距尸变 %s  ·  " % bite.countdown(GameState.campaign_minutes()) + _survivor_stat_lbl.text
+	if _selected_item_id == &"blocker" and not bite:
+		_use_btn.disabled = true
+		_use_btn.text = "未感染"
+	elif consumable and cnt > 0:
 		_use_btn.disabled = false
 		_use_btn.text = "%s  ·  %s" % [sname, data.get("use_verb", "使用")]
 	elif consumable:

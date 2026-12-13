@@ -3,6 +3,13 @@ extends RefCounted
 
 ## Fixed residents make a return journey intelligible. Health and absence
 ## use the same per-site ledger as the other people in the building.
+const SUPPLIES := {
+	&"occupied_clinic": {
+		"oc_cab_f0_pharmacy": {"blocker": 1},
+		"oc_cab_f2_medstore_locked": {"blocker": 1},
+	},
+}
+
 const PLACEMENTS := {
 	&"abandoned_house": [[&"listener", 1, -4.28]],
 	&"ruined_grocery": [[&"runner", 2, 5.7]],

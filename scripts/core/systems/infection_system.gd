@@ -132,3 +132,42 @@ func settle_home(report: Array[String]) -> void:
 		if turn(id):
 			var floor_id := roundi(run.outbreak.turned[id].spot.y / ShelterConstants.FLOOR_HEIGHT) + 1
 			report.push_front("【楼内尸变】%s没撑到天亮。%d 楼有脚步声，醒来后赶紧找地方躲！" % [who, floor_id])
+
+
+func clock_for(id: StringName) -> BiteClock:
+	return run.outbreak.bites.get(id) if run and run.outbreak else null
+
+
+func doses() -> int:
+	if not run or not run.outbreak:
+		return 0
+	if session.is_night_scavenge_active():
+		return session.night_backpack.get_item_count(&"blocker")
+	return run.get_item_count(&"blocker")
+
+
+func treat(id: StringName) -> Dictionary:
+	var clock := clock_for(id)
+	if not clock or not run.get_alive_survivor_ids().has(id):
+		return {"ok": false, "summary": "没有咬伤感染。"}
+	if due(id, session.campaign_minutes()):
+		return {"ok": false, "summary": "已经来不及了。"}
+	var night := session.is_night_scavenge_active()
+	if run.is_survivor_away_helping(id) or (night and id != session.night_scavenger_id):
+		return {"ok": false, "summary": "人不在这里。"}
+	if night:
+		if session.night_backpack.remove_item(&"blocker", 1) != 1:
+			return {"ok": false, "summary": "背包里没有阻断剂。"}
+	elif not run.remove_item(&"blocker", 1):
+		return {"ok": false, "summary": "仓库里没有阻断剂。"}
+	run.outbreak.bites.erase(id)
+	var st := run.get_survivor_state(id)
+	st.record_stat("infections_stopped")
+	st.add_journal_entry(run.day, "我把手背上的时间擦掉了。阻断剂管用了，咬伤还在疼。")
+	if night:
+		session.backpack_changed.emit()
+	else:
+		session.inventory_changed.emit()
+	session.survival_stats_changed.emit(id)
+	_tell(id, "的感染已阻断")
+	return {"ok": true, "summary": "感染已阻断，外伤仍需处理。"}

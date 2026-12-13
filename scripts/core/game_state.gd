@@ -857,6 +857,8 @@ func sync_survivor_positions_to_run_state() -> void:
 # ---- Inventory & Consumables ----
 
 func use_item_on_survivor(item_id: StringName, survivor_id: StringName) -> Dictionary:
+	if item_id == &"blocker":
+		return infection.treat(survivor_id)
 	return survival.use_item_on_survivor(item_id, survivor_id)
 
 

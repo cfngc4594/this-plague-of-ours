@@ -4,6 +4,15 @@ extends RefCounted
 ## One set of location snapshots per run. The city map can query a summary
 ## without marking the location visited or initializing loot.
 var snapshots: Dictionary = {}
+var extra_loot: Dictionary = {}
+
+
+func _initial_loot(location_id: StringName, prop: Dictionary) -> Dictionary:
+	var loot := ItemDatabase.clean_counts(prop.get("loot", {}))
+	var supplies: Dictionary = extra_loot.get(location_id, {})
+	if supplies.has(prop.id):
+		loot.merge(supplies[prop.id])
+	return loot
 
 
 ## Initializes a location entry in `snapshots` from ScavengeLocationDatabase on first visit,
@@ -22,7 +31,7 @@ func get_or_init_location_state(location_id: StringName) -> Dictionary:
 	var loc_loot: Dictionary = {}
 	for prop in cfg.get("props", []):
 		var pid: String = String(prop["id"])
-		var clean_loot := ItemDatabase.clean_counts(prop.get("loot", {}))
+		var clean_loot := _initial_loot(location_id, prop)
 		if not clean_loot.is_empty():
 			loc_loot[pid] = clean_loot
 
@@ -184,7 +193,7 @@ func get_location_summary(location_id: StringName) -> Dictionary:
 	if not visited:
 		alive_npcs = cfg.get("npcs", []).size()
 		for prop in cfg.get("props", []):
-			var loot: Dictionary = prop.get("loot", {})
+			var loot := _initial_loot(location_id, prop)
 			var c_sum: int = 0
 			for ik in loot.keys():
 				c_sum += int(loot[ik])

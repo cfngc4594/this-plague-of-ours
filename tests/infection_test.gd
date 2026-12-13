@@ -42,6 +42,8 @@ func _run() -> void:
 	await get_tree().process_frame
 	_sleep()
 	_round_trip()
+	await get_tree().process_frame
+	_medicine()
 	game.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -324,3 +326,43 @@ func _round_trip() -> void:
 	GameState.infection.bite(RIDER)
 	game.complete_night_evacuation(false, false, slot, false)
 	check(GameState.run_state.outbreak.turned[RIDER].is_home() and GameState.get_npc(&"turned_pavle"), "A scavenger who got back before expiry turns at home")
+
+
+func _medicine() -> void:
+	_new_day()
+	var run := GameState.run_state
+	var system := GameState.infection
+	var classic := RunState.create_new_run()
+	var site := &"occupied_clinic"
+	var box := &"oc_cab_f0_pharmacy"
+	var upstairs := &"oc_cab_f2_medstore_locked"
+	check(classic.get_item_count(&"blocker") == 0 and system.doses() == 1, "One emergency dose in the outbreak only")
+	check(run.get_location_summary(site).remaining_items == classic.get_location_summary(site).remaining_items + 2, "Two more in the clinic")
+	check(not run.has_visited_location(site) and not classic.get_world_container_loot(box, site).has("blocker"), "Map is read-only and the original clinic is unaffected")
+	check(run.remove_from_world_container(box, &"blocker", 1, site) == 1 and run.remove_from_world_container(box, &"blocker", 1, site) == 0, "Clinic cabinet does not refill")
+	check(run.get_world_container_loot(upstairs, site).blocker == 1, "Second one upstairs")
+	check(not system.treat(RIDER).ok and system.doses() == 1, "No wasted dose")
+	system.bite(RIDER)
+	system.bite(NEIGHBOR)
+	run.add_item(&"bandage", 1)
+	check(GameState.use_item_on_survivor(&"bandage", RIDER).ok and system.clock_for(RIDER) != null, "A bandage heals only the injury")
+	var injury := run.get_survivor_state(NEIGHBOR).injury
+	check(GameState.use_item_on_survivor(&"blocker", NEIGHBOR).ok and not system.clock_for(NEIGHBOR), "Treat one teammate")
+	check(system.clock_for(RIDER) and run.get_survivor_state(NEIGHBOR).injury == injury and not system.treat(RIDER).ok, "No collateral cure or free dose")
+	var copy := RunState.new()
+	check(copy.from_json(run.to_json()) and copy.get_item_count(&"blocker") == 0, "Spent doses stay spent")
+	var data := classic.to_dict()
+	data.outbreak = {}
+	check(copy.from_dict(data) and copy.get_item_count(&"blocker") == 1 and copy.get_world_container_loot(box, site).blocker == 1, "Upgrade pre-bite save")
+	_new_day()
+	run = GameState.run_state
+	run.day_minutes = 1150
+	system.bite(NEIGHBOR)
+	_enter_station()
+	system.bite(RIDER)
+	check(system.doses() == 0 and not system.treat(RIDER).ok and run.get_item_count(&"blocker") == 1, "An absent warehouse at night")
+	GameState.night_backpack.add_item(&"blocker", 1)
+	check(not system.treat(NEIGHBOR).ok and system.doses() == 1, "No remote medication")
+	check(system.treat(RIDER).ok and system.doses() == 0 and not system.clock_for(RIDER), "Scavenger uses the pack")
+	system.bite(RIDER)
+	check(system.clock_for(RIDER).remaining(GameState.campaign_minutes()) == 360, "A survivor can be bitten again")
