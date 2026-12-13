@@ -165,6 +165,11 @@ func set_hidden_in_shadow(hidden: bool) -> void:
 	_apply_night_visibility_style()
 
 
+func _exit_tree() -> void:
+	if GameState.backpack_changed.is_connected(_sync_lamp):
+		GameState.backpack_changed.disconnect(_sync_lamp)
+
+
 func _sync_lamp() -> void:
 	if not is_instance_valid(_night_fill_light):
 		return

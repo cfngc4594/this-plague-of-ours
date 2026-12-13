@@ -29,6 +29,11 @@ func build(slot: StringName, kind: StringName, level: int, pos: Vector3) -> void
 	register_to_state()
 
 
+func _exit_tree() -> void:
+	if GameState.time_updated.is_connected(_time_changed):
+		GameState.time_updated.disconnect(_time_changed)
+
+
 func _time_changed(_day: int, _minutes: float, _speed: float, _paused: bool) -> void:
 	_sync(false)
 
