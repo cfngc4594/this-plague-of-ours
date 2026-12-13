@@ -94,6 +94,7 @@ func _run() -> void:
 	GameState.run_state.day_minutes = 650
 	until(STAGE.WARNING)
 	await picture("warning", home, 20)
+	check(AudioManager._sfx_last_played_msec.has(&"street_warning"), "Footsteps before entry")
 	check("7秒" in strip.headline, "Visible warning countdown")
 	_tap(strip.status)
 	check(game.shelter_camera._target_pos.x < 0, "Can pan to the entry")
@@ -109,6 +110,7 @@ func _run() -> void:
 	check(bubble.visible and bubble.mouse_filter == Control.MOUSE_FILTER_IGNORE,
 			"Show the battering status without blocking the door")
 	var waves := game.shelter_hud.sound_wave_layer
+	check(AudioManager._sfx_last_take.has(&"door_batter"), "Positional impact")
 	check(waves.total_red_waves_emitted == 1, "Only the first blow made a red pulse")
 	GameState.emit_noise(Vector3.ZERO, 9, &"player", &"pavle", 0.83)
 	check(waves.total_player_waves_emitted == 1, "Player noise shows in the shelter")
@@ -118,10 +120,14 @@ func _run() -> void:
 		game.game_flow._process(1.0 / 30)
 	await picture("search", Vector3(-3.1, 2.65, 14.1), 9)
 	await picture("overview", home, 20)
+	check(AudioManager._sfx_last_played_msec.has(&"door_breach"), "Break sounds different from a blow")
 	_tap(strip.buttons[&"clock"])
 	check(game.world_root.area.response.rings == 3, "Tap to leave the alarm clock")
 	await picture("clock", home, 3)
 	check(strip.buttons[&"clock"].disabled, "Clock cannot be spammed")
+	check(AudioManager._sfx_last_played_msec.has(&"clock_set"), "Winding the alarm")
+	game.world_root.area.response.tick(4.1)
+	check(AudioManager._sfx_last_played_msec.has(&"clock_ring"), "First ring at the original position")
 	_tap(strip.buttons[&"cover"])
 	for node in GameState.get_all_survivors():
 		check(node.get_pending_interactable() is HidingAlcove or node.is_hiding(), "Group cover assigned")
@@ -146,6 +152,8 @@ func _run() -> void:
 	check(not strip.buttons[&"evade"].disabled, "Push offered in reach")
 	_tap(strip.buttons[&"evade"])
 	check(hunter.stagger > 0, "Touch order makes it stumble")
+	check(AudioManager._sfx_last_played_msec.has(&"evade") and AudioManager._sfx_last_take.has(&"infected_call"),
+			"Call and push cues")
 	hunter.is_visible_in_fog = false
 	bubble._process(0)
 	strip._process(0)

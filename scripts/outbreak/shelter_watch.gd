@@ -82,6 +82,7 @@ func _warn() -> void:
 	_set_flags()
 	front.suspend_work()
 	_slow_down()
+	AudioManager.play_sfx(&"street_warning", -1.0, 0.04, 0.5, Vector3(CURB, 0, 0))
 	warning.emit()
 	GameState.emit_toast(front.get_bubble_world_pos(), "街口有人往这栋楼来了！", true)
 
@@ -151,7 +152,7 @@ func _batter(delta: float) -> void:
 		return
 	seconds = hunter.hit_interval
 	front.take_impact()
-	GameState.emit_noise(hunter.position.lerp(front.position, 0.5), 8.0, &"impact", hunter.npc_id, 1.0)
+	hunter.sound_impact(hunter.position.lerp(front.position, 0.5), front.integrity.remaining <= 0)
 	hits += 1
 	if front.integrity.remaining <= 0:
 		stage = Stage.ENTER

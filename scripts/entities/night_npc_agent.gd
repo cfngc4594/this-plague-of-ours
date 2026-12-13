@@ -586,17 +586,21 @@ func _emit_npc_footstep(delta: float, chasing: bool) -> void:
 		_footstep_noise_timer = 0.0
 		var rad: float = ShelterConstants.NOISE_RADIUS_NPC_MOVE * (1.35 if chasing else 1.0)
 		GameState.emit_noise(global_position, rad, &"npc", npc_id, 0.82 if chasing else 0.65)
-		var player: SurvivorAgent = _get_active_scavenger()
-		if player != null:
-			var dist: float = global_position.distance_to(player.global_position)
-			if dist <= 11.5:
-				var sfx_id: StringName = &"step_run" if chasing else &"step_walk"
-				if current_edge_type == NavGraph.EdgeType.STAIR:
-					sfx_id = &"step_stair"
-				elif current_edge_type == NavGraph.EdgeType.LADDER:
-					sfx_id = &"step_ladder"
-				var atten_db: float = lerpf(-8.5, -20.0, clampf(dist / 11.5, 0.0, 1.0))
-				AudioManager.play_sfx(sfx_id, atten_db, 0.06, 0.16, global_position)
+		_play_npc_step(chasing)
+
+
+func _play_npc_step(chasing: bool) -> void:
+	var player: SurvivorAgent = _get_active_scavenger()
+	if player != null:
+		var dist: float = global_position.distance_to(player.global_position)
+		if dist <= 11.5:
+			var sfx_id: StringName = &"step_run" if chasing else &"step_walk"
+			if current_edge_type == NavGraph.EdgeType.STAIR:
+				sfx_id = &"step_stair"
+			elif current_edge_type == NavGraph.EdgeType.LADDER:
+				sfx_id = &"step_ladder"
+			var atten_db: float = lerpf(-8.5, -20.0, clampf(dist / 11.5, 0.0, 1.0))
+			AudioManager.play_sfx(sfx_id, atten_db, 0.06, 0.16, global_position)
 
 
 func _plot_path_to(target_pos: Vector3) -> bool:

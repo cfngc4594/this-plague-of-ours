@@ -191,6 +191,7 @@ func _think(delta: float) -> void:
 		if _last_seen == &"" and _call_timer <= 0.0:
 			_call_timer = 9.0
 			GameState.emit_noise(position, 12.5, &"call", npc_id, 0.95)
+			_sound(&"infected_call", -3.0, 0.4)
 			called.emit()
 		_last_seen = target.survivor_id
 		mind.see(target.position)
@@ -342,8 +343,29 @@ func _batter(door: InteriorDoor, delta: float) -> void:
 		return
 	_strike_time = hit_interval
 	if door.take_impact(facing_x > 0.0):
-		GameState.emit_noise(door.position, 8.0, &"impact", npc_id, 1.0)
+		sound_impact(door.position, door.is_broken())
 		impact.emit(door)
+
+
+func sound_impact(at: Vector3, broken: bool) -> void:
+	GameState.emit_noise(at, 8.0, &"impact", npc_id, 1.0)
+	_sound(&"door_breach" if broken else &"door_batter", -1.0, 0.08)
+
+
+func _sound(id: StringName, db: float, interval: float) -> void:
+	if GameState.is_night_scavenge_active():
+		var actor := _get_active_scavenger()
+		if not actor:
+			return
+		db -= minf(18, actor.global_position.distance_to(global_position) * 1.35)
+	AudioManager.play_sfx(id, db, 0.065, interval, global_position)
+
+
+func _play_npc_step(chasing: bool) -> void:
+	if current_edge_type == NavGraph.EdgeType.STAIR and not outside:
+		_sound(&"step_stair", -6.0, 0.13)
+	else:
+		_sound(&"step_run" if chasing else &"step_drag", -5.0 if chasing else -7.0, 0.13)
 
 
 func _animation() -> StringName:

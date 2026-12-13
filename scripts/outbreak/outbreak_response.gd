@@ -25,6 +25,7 @@ func set_clock(actor: SurvivorAgent) -> bool:
 		GameState.emit_toast(tip, "先回到平地再放闹钟", false)
 		return false
 	clock_position = actor.position
+	AudioManager.play_sfx(&"clock_set", 0, 0.03, 0.1, clock_position)
 	clock_cooldown = CLOCK_REUSE
 	next_ring = ARM_TIME
 	rings = RINGS
@@ -44,7 +45,7 @@ func tick(delta: float) -> void:
 		if rings == RINGS:
 			GameState.emit_toast(clock_position + Vector3.UP * 1.05, "铃铃铃！", true)
 		GameState.emit_noise(clock_position, 14.0, &"lure", &"wind_up_clock", 1.0)
-		AudioManager.play_sfx(&"radio_static", -3.0, 0.05, 0.1, clock_position)
+		AudioManager.play_sfx(&"clock_ring", -3.0, 0.015, 0.1, clock_position)
 		rings -= 1
 		next_ring += 1.35
 
@@ -77,6 +78,7 @@ func evade(actor: SurvivorAgent, hunter: InfectedAgent = null) -> bool:
 		return false
 	actor.interrupt_current_task()
 	hunter.stumble()
+	AudioManager.play_sfx(&"evade", -1.0, 0.06, 0.15, actor.position)
 	escape_cooldown = ESCAPE_REUSE
 	GameState.run_state.outbreak.escapes += 1
 	GameState.emit_noise(actor.position, 5.8, &"player", actor.survivor_id, 0.65)

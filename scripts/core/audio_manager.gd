@@ -37,6 +37,14 @@ const SFX_IDS: Array[StringName] = [
 	&"build_hammer",
 	&"cook_sizzle",
 	&"front_door_knock",
+	&"street_warning",
+	&"step_drag",
+	&"door_batter",
+	&"door_breach",
+	&"infected_call",
+	&"clock_set",
+	&"clock_ring",
+	&"evade",
 	&"radio_static",
 	&"barter_deal",
 	&"hide_shadow",
@@ -67,6 +75,7 @@ const SFX_POOL_SIZE: int = 12
 const FOOTSTEP_POOL_SIZE: int = 6
 # The first take keeps its original ID. Additional files use _2, _3, etc.
 const SFX_TAKES: Dictionary = {
+	&"step_drag": 3, &"door_batter": 3, &"infected_call": 2,
 	&"step_walk": 4, &"step_run": 4, &"step_stair": 4, &"step_ladder": 4,
 	&"build_hammer": 3, &"rubble_hand": 3, &"cabinet_search": 3, &"ui_paper": 3,
 }
