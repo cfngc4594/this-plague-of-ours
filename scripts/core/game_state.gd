@@ -91,6 +91,7 @@ signal campaign_ended(outcome: String)
 # They retain neither scene nodes nor a previous save after a reload.
 var facilities := FacilitySystem.new(self)
 var survival := SurvivalSystem.new(self)
+var infection := InfectionSystem.new(self)
 var visitors := VisitorEvents.new(self)
 var _expedition_inventory := ExpeditionInventory.new(self)
 var _overnight := OvernightSettlement.new(self)
@@ -396,6 +397,7 @@ func advance_daytime_clock(real_delta: float) -> void:
 		facilities.advance_daytime(actual_hours)
 		survival.advance_daytime(actual_hours)
 		visitors.advance_daytime()
+		infection.advance(BiteClock.at(run_state.day, prev_mins))
 
 	emit_time_update()
 
@@ -414,7 +416,11 @@ func advance_night_clock(real_delta: float) -> void:
 	var game_mins: float = real_delta * ShelterConstants.NIGHT_MINUTES_PER_REAL_SEC * time_scale
 	if game_mins <= 0.0:
 		return
+	var before := campaign_minutes()
 	night_minutes = minf(night_minutes + game_mins, ShelterConstants.NIGHT_END_MINUTES)
+	infection.advance(before)
+	if not is_night_scavenge_active():
+		return
 	emit_time_update()
 
 	if night_minutes >= ShelterConstants.NIGHT_END_MINUTES and not _night_dawn_emitted:
@@ -608,13 +614,15 @@ func get_all_npcs() -> Array[Node]:
 	return out
 
 
-func apply_damage_to_night_scavenger(dmg: float, attacker_name: String = "敌人") -> bool:
+func apply_damage_to_night_scavenger(dmg: float, attacker_name: String = "敌人", is_bite := false) -> bool:
 	if not is_night_scavenge_active() or run_state == null or night_scavenger_id == &"":
 		return false
 	var st: SurvivorSurvivalState = run_state.get_survivor_state(night_scavenger_id)
 	if st == null or not st.is_alive:
 		return true
 	var died: bool = st.apply_combat_damage(dmg)
+	if is_bite and dmg > 0 and not died:
+		infection.bite(night_scavenger_id)
 	AudioManager.play_sfx(&"player_hurt", -0.5, 0.05, 0.12)
 	survival_stats_changed.emit(night_scavenger_id)
 	var scav: Node = get_survivor(night_scavenger_id)

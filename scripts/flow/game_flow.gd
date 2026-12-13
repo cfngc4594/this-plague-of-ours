@@ -447,6 +447,8 @@ func _on_resident_caught(actor: SurvivorAgent, amount: float) -> void:
 	AudioManager.play_sfx(&"player_hurt", -0.5, 0.05, 0.12)
 	var who := ShelterLayoutConfig.get_survivor_display_name(id)
 	if not died:
+		if amount > 0:
+			GameState.infection.bite(id)
 		GameState.emit_toast(actor.position + Vector3.UP * 2, "%s受伤 · 生命 -%d" % [who, int(amount)], true)
 		return
 	st.history["died_day"] = rs.day

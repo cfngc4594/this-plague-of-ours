@@ -316,7 +316,7 @@ func _contact(delta: float, target: Node3D) -> void:
 			if target.escape_contact(position, damage):
 				stumble()
 		elif GameState.is_night_scavenge_active():
-			GameState.apply_damage_to_night_scavenger(damage, display_name)
+			GameState.apply_damage_to_night_scavenger(damage, display_name, true)
 		else:
 			caught.emit(target, damage)
 

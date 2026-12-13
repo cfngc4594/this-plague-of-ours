@@ -117,6 +117,8 @@ func _first_morning() -> void:
 	_advance(1.05)
 	check(rider.get_survival_state().injury > before, "Visible resident can be injured at home in daylight")
 	check(neighbor.get_survival_state().injury == 0, "Another storey is not hit")
+	check(run.outbreak.bites.keys() == [&"pavle"] and run.outbreak.bites[&"pavle"].count == 1,
+			"One landed contact, one bite to the visible resident only")
 	rider.visible = false
 	neighbor.visible = false
 	check(_until(Stage.CLEAR, 58.0), "An empty search physically walks back outside")
@@ -339,6 +341,7 @@ func _counterplay() -> void:
 	_advance(1.0)
 	check(rider.get_survival_state().injury == before and not tools.evade(rider), "No immediate hit or repeat shove")
 	check(hunter.hp == hunter.max_hp, "Escape does not damage the infected")
+	check(run.outbreak.bites.is_empty(), "No bite when the attack is interrupted")
 	_new_day()
 	var roles := {&"katia": &"scavenge", &"pavle": &"guard"}
 	check(game.enter_night_scavenge(&"katia", &"abandoned_house", roles,
