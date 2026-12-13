@@ -116,6 +116,8 @@ func _landmark(loc: Dictionary) -> void:
 	var landmarks := {
 		&"boiler_house": [Vector3(-2.1, 0, 0), Vector3(-1.05, 2.47, 14.2)],
 		&"canteen": [Vector3(-3.45, 0, 0), Vector3(-2.56, 2.28, 14.5)],
+		&"textile_depot": [Vector3(6.32, 6.4, 0), Vector3(4.12, 6.52, 16.5)],
+		&"bus_station": [Vector3(-13.74, 0, 0), Vector3(-13.48, 2.32, 14.5)],
 	}
 	if not landmarks.has(loc.id):
 		return

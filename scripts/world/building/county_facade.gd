@@ -33,6 +33,17 @@ func build(loc: Dictionary) -> void:
 	match style:
 		&"industrial":
 			_sawtooth(half, top)
+		&"depot":
+			for x in [-7.2, -3.7, -0.15, 3.42, 7.11]:
+				_add_box(self, "Vent", Vector3(2.14, 0.79, 1.58), Vector3(x, top + 0.73, -0.45), materials.roof_dark)
+				_add_box(self, "Slit", Vector3(1.45, 0.32, 0.06), Vector3(x, top + 0.86, 0.395), _paint(BLUE))
+				_add_box(self, "SnowCap", Vector3(2.34, 0.11, 1.92), Vector3(x, top + 1.17, -0.45), _paint(SNOW))
+			_plate("纺  织  二  厂", Vector3(-4.9, top + 1.04, 1.64), 4.58, 1.16, tint)
+		&"terminal":
+			_add_box(self, "Awning", Vector3(span + 1.62, 0.275, 5.1), Vector3(0, top + 0.36, 0.3), _paint(BLUE))
+			_add_box(self, "AwningSnow", Vector3(span + 1.65, 0.087, 5.18), Vector3(0, top + 0.54, 0.3), _paint(SNOW))
+			_plate("北 岭 汽 车 客 运 站", Vector3(0.35, top + 1.21, 1.86), 8.21, 1.31, tint)
+			_plate("2 站台", Vector3(-15.68, 2.65, -1.65), 1.49, 0.48, tint)
 		&"canteen":
 			for x in [-6.2, -4.68, 2.52, 4.16, 6.32]:
 				_add_cylinder(self, "Extractor", 0.31, 1.28, Vector3(x, top + 0.925, -0.42), materials.metal_ladder)

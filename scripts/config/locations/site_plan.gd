@@ -126,6 +126,18 @@ func signboard(text: String, level: int, x: float, color := Color("235d64")) -> 
 	data.signs.append({"text": text, "pos": Vector3(x, level * 3.2 + 2.25, -1.89), "color": color})
 
 
+func west_yard(edge: float, exit_name: String) -> void:
+	data.exterior_x_min = edge
+	data.floor_x_bounds[0] = Vector2(edge + 0.44, data.floor_x_bounds[0].y)
+	data.camera_bounds.min_x = edge - 0.65
+	data.camera_bounds.overview_z = 31.0
+	var west: Dictionary = data.exterior_zones[0]
+	west.x_min = edge
+	west.exit_x = edge + 0.61
+	west.lamp_x = edge + 1.47
+	west.name = exit_name
+
+
 func finish() -> Dictionary:
 	for edge in _left:
 		assert(is_equal_approx(edge, _edge), "Every floor must span the building")

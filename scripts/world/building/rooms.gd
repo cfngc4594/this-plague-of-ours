@@ -255,7 +255,11 @@ func _build_night_interior_decor(parent: Node3D, loc: Dictionary, floor_levels: 
 	visual.name = "InteriorDecorVisual"
 	parent.add_child(visual)
 	for prop in loc.get("fixtures", []):
-		var folder := "architecture" if prop.asset == "heat_main" else "county"
+		var folder := "county"
+		if prop.asset == "heat_main":
+			folder = "architecture"
+		elif prop.asset in ["sewing", "reading", "planter", "crock"]:
+			folder = "facilities"
 		var path := "res://assets/models/%s/%s.glb" % [folder, prop.asset]
 		var piece := ModelLibrary.instantiate_model(path, false, {}, false, 0.82)
 		if piece:

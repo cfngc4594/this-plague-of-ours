@@ -13,6 +13,8 @@ const LOCATION_ORDER: Array[StringName] = [
 	&"occupied_clinic",
 	&"boiler_house",
 	&"canteen",
+	&"textile_depot",
+	&"bus_station",
 ]
 
 # Each builder returns a fresh dictionary. Runtime mutations must never
@@ -23,6 +25,8 @@ const _MAPS := {
 	&"occupied_clinic": preload("res://scripts/config/locations/occupied_clinic.gd"),
 	&"boiler_house": preload("res://scripts/config/locations/boiler_house.gd"),
 	&"canteen": preload("res://scripts/config/locations/canteen.gd"),
+	&"textile_depot": preload("res://scripts/config/locations/textile_depot.gd"),
+	&"bus_station": preload("res://scripts/config/locations/bus_station.gd"),
 }
 
 

@@ -112,8 +112,92 @@ def canteen():
     save(m, "flour_sacks")
 
 
+def cloth():
+    m, p = begin("RollShelves")
+    for x in (-.938,.938):
+        for y in (-.263,.263):
+            m.add_box((.062,.079,2.098), (x,y,1.049), mat=p["green"])
+    for row in range(4):
+        z = .099 + .597*row
+        m.add_box((1.937, .654, .067), (0,0,z), mat=p["metal_iron"])
+        if row == 3:
+            continue
+        for col in range(4):
+            color = ("sky","fabric_sack","blue","red","fabric_mattress")[(col+row*3)%5]
+            x = -.674+col*.445
+            m.add_cylinder(.2,.2,.824,8,(x,-.026,z+.248),FACE,mat=p[color])
+            m.add_cylinder(.068,.068,.064,6,(x,-.443,z+.248),FACE,mat=p["sill"])
+    save(m, "rolls")
+    m, p = begin("CottonBales")
+    for i in range(4):
+        x = -.54 if i%2 else .54
+        h = .325 + (i//2)*.61
+        m.add_tapered_box((1.04,.694), (.988,.631), .59, (x,0,h), mat=p["fabric_sack" if i%3 else "sill"])
+        for dx in (-.29,.29):
+            m.add_box((.063,.693,.603), (x+dx,0,h), mat=p["fabric_tarp"])
+        m.add_box((.311,.029,.188), (x,-.344,h), mat=p["med_white"])
+        m.add_box((.17,.013,.034), (x,-.369,h), mat=p["blue"])
+    save(m, "bales")
+
+
+def station():
+    m, p = begin("Coach")
+    m.add_box((6.52,1.975,1.769), (0,0,1.47), mat=p["sill"])
+    m.add_tapered_box((6.746,2.202), (6.679,2.135), .819, (0,0,.937), mat=p["blue"])
+    m.add_box((6.775,2.176,.106), (0,0,1.365), mat=p["ochre"])
+    m.add_box((6.663,2.096,.142), (0,0,2.402), mat=p["med_white"])
+    m.add_tapered_box((6.68,2.101), (6.21,1.984), .105, (0,0,2.536), mat=p["snow_dust"])
+    for x in [-2.142,1.857]:
+        m.add_cylinder(.462,.462,.382,12,(x,-1.061,.453),FACE,mat=p["metal_dark"])
+        m.add_cylinder(.218,.218,.041,10,(x,-1.259,.453),FACE,mat=p["metal_steel"])
+        m.add_cylinder(.104,.104,.047,8,(x,-1.28,.453),FACE,mat=p["metal_iron"])
+    for col in range(7):
+        x = -2.821 + col*.813
+        m.add_box((.736,.084,.792), (x,-.996,1.876), mat=p["pane" if col%3 == 0 else "metal_dark"])
+        m.add_box((.731,.094,.024), (x,-1.024,2.032), mat=p["sky"])
+    for x in (2.678, 3.055):
+        m.add_box((.343,.111,1.738), (x,-1.055,1.413), mat=p["metal_dark"])
+        m.add_box((.284,.033,.815), (x,-1.119,1.844), mat=p["pane"])
+    for x in [-3.2, 3.2]:
+        m.add_box((.467,2.23,.152), (x,0,.538), mat=p["metal_iron"])
+        m.add_box((.158,.033,.167), (x,-1.117,.948), mat=p["red" if x < 0 else "ochre"])
+    for x in [-1.12,-.344,.437]:
+        m.add_box((.741,.018,.539), (x,-1.101,.948), mat=p["green"])
+        m.add_box((.119,.019,.043), (x,-1.115,1.117), mat=p["metal_steel"])
+    save(m, "bus")
+
+    m,p = begin("WaitingBench")
+    m.add_box((2.092,.073,.079), (0,0,.349), mat=p["metal_steel"])
+    for x in (-.741,.741):
+        m.add_box((.076,.146,.413), (x,0,.21), mat=p["metal_iron"])
+        m.add_box((.076,.557,.045), (x,0,.046), mat=p["metal_iron"])
+    for x in (-.681,0,.681):
+        m.add_box((.643,.544,.105), (x,0,.45), mat=p["blue"])
+        m.add_box((.639,.108,.655), (x,.228,.745), rot=(-.241,0,0),mat=p["blue"])
+        m.add_box((.594,.124,.079), (x,.288,1.056), mat=p["sky"])
+    for x in (-1.013,-.341,.341,1.013):
+        m.add_box((.034,.444,.053), (x,0,.649), mat=p["metal_steel"])
+        m.add_box((.037,.038,.307), (x,-.196,.524), mat=p["metal_steel"])
+    save(m, "bench")
+
+    m,p = begin("TicketOffice")
+    m.add_box((2.017,.514,1.052), (0,0,.533), mat=p["blue"])
+    m.add_box((2.13,.75,.078), (0,-.102,1.086), mat=p["sill"])
+    m.add_box((1.978,.147,1.117), (0,.164,1.618), mat=p["pane"])
+    for i in range(11):
+        x = (i-5)*.196
+        h = .69 if i in [2,3,7,8] else .887
+        m.add_box((.026,.031,h), (x,-.095,2.023-h*.5), mat=p["metal_steel"])
+    for x in (-1.012,0,1.012):
+        m.add_box((.073,.37,.914), (x,0,1.572), mat=p["green"])
+    m.add_box((2.154,.454,.082), (0,0,1.996), mat=p["green"])
+    save(m, "ticket")
+
+
 if __name__ == "__main__":
     boiler()
     meter_case()
     clock()
     canteen()
+    cloth()
+    station()
