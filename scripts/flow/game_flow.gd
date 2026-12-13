@@ -294,7 +294,8 @@ func _show_exploration(loc: Dictionary, resume: Dictionary = {}) -> void:
 
 func finish_exploration(
 	forced_by_dawn: bool, dead_survivor_id: StringName,
-	auto_save: bool, save_path: String, show_report_modal: bool
+	auto_save: bool, save_path: String, show_report_modal: bool,
+	patients: Array[StringName] = []
 ) -> Array[String]:
 	if not GameState.is_night_scavenge_active() or _transitioning:
 		return []
@@ -317,7 +318,7 @@ func finish_exploration(
 			dead_survivor_id, death_floor, death_x, auto_save, save_path
 		)
 	else:
-		report = GameState.settle_night_scavenge_and_advance_day(forced_by_dawn, auto_save, save_path)
+		report = GameState.settle_night_scavenge_and_advance_day(forced_by_dawn, auto_save, save_path, patients)
 	_enter_shelter(show_report_modal)
 	_transitioning = false
 	return report

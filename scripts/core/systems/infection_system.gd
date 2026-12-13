@@ -147,6 +147,29 @@ func clock_for(id: StringName) -> BiteClock:
 	return run.outbreak.bites.get(id) if run and run.outbreak else null
 
 
+func return_risks() -> Array[StringName]:
+	var result: Array[StringName] = []
+	if run and run.outbreak:
+		for id in run.outbreak.bites:
+			if due_by_dawn(id):
+				result.append(id)
+		result.sort_custom(func(a: StringName, b: StringName) -> bool:
+			return clock_for(a).due < clock_for(b).due)
+	return result
+
+
+## Called only after the backpack is deposited and before the clock jumps
+## to dawn. A dose found tonight can still save a resident waiting at home.
+func treat_on_arrival(patients: Array[StringName], report: Array[String]) -> void:
+	for id in patients:
+		if not due_by_dawn(id) or due(id, session.campaign_minutes()):
+			continue
+		if not run.get_alive_survivor_ids().has(id) or not run.remove_item(&"blocker", 1):
+			continue
+		_stop_infection(id)
+		report.push_front("【阻断剂】回家后给%s用了一支，感染已阻断。" % ShelterLayoutConfig.get_survivor_display_name(id))
+
+
 func doses() -> int:
 	if not run or not run.outbreak:
 		return 0
@@ -169,14 +192,18 @@ func treat(id: StringName) -> Dictionary:
 			return {"ok": false, "summary": "背包里没有阻断剂。"}
 	elif not run.remove_item(&"blocker", 1):
 		return {"ok": false, "summary": "仓库里没有阻断剂。"}
-	run.outbreak.bites.erase(id)
-	var st := run.get_survivor_state(id)
-	st.record_stat("infections_stopped")
-	st.add_journal_entry(run.day, "我把手背上的时间擦掉了。阻断剂管用了，咬伤还在疼。")
+	_stop_infection(id)
 	if night:
 		session.backpack_changed.emit()
 	else:
 		session.inventory_changed.emit()
-	session.survival_stats_changed.emit(id)
 	_tell(id, "的感染已阻断", &"blocker_open")
 	return {"ok": true, "summary": "感染已阻断，外伤仍需处理。"}
+
+
+func _stop_infection(id: StringName) -> void:
+	run.outbreak.bites.erase(id)
+	var st := run.get_survivor_state(id)
+	st.record_stat("infections_stopped")
+	st.add_journal_entry(run.day, "我把手背上的时间擦掉了。阻断剂管用了，咬伤还在疼。")
+	session.survival_stats_changed.emit(id)

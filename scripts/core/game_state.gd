@@ -773,12 +773,13 @@ func resolve_night_home_defense(assignments: Dictionary, exclude_scavenger_id: S
 func settle_night_scavenge_and_advance_day(
 	forced_late_return: bool,
 	auto_save: bool = true,
-	save_path: String = SaveManager.DEFAULT_SAVE_PATH
+	save_path: String = SaveManager.DEFAULT_SAVE_PATH,
+	patients: Array[StringName] = []
 ) -> Array[String]:
 	if run_state == null:
 		return []
 
-	return _start_dawn(_overnight.settle_return(forced_late_return), true, auto_save, save_path)
+	return _start_dawn(_overnight.settle_return(forced_late_return, patients), true, auto_save, save_path)
 
 
 func settle_night_scavenger_death_and_advance_day(

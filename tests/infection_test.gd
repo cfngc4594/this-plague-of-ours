@@ -44,6 +44,8 @@ func _run() -> void:
 	_round_trip()
 	await get_tree().process_frame
 	_medicine()
+	_rescue_on_return()
+	await get_tree().process_frame
 	_lure_outside()
 	game.queue_free()
 	await get_tree().process_frame
@@ -372,6 +374,36 @@ func _medicine() -> void:
 	check(system.treat(RIDER).ok and system.doses() == 0 and not system.clock_for(RIDER), "Scavenger uses the pack")
 	system.bite(RIDER)
 	check(system.clock_for(RIDER).remaining(GameState.campaign_minutes()) == 360, "A survivor can be bitten again")
+
+
+func _rescue_on_return() -> void:
+	_new_day()
+	var run := GameState.run_state
+	var system := GameState.infection
+	run.day_minutes = 1180
+	system.bite(NEIGHBOR)
+	run.remove_item(&"blocker", 1)
+	_enter_station()
+	system.bite(RIDER)
+	var risks := system.return_risks()
+	check(risks == [NEIGHBOR, RIDER], "Rank the two people at risk by time")
+	GameState.night_backpack.add_item(&"blocker", 1)
+	var report := game.game_flow.finish_exploration(false, &"", true, slot, false, [NEIGHBOR, NEIGHBOR, RIDER])
+	check(run.get_alive_survivor_ids() == [NEIGHBOR] and run.outbreak.turned.has(RIDER), "Only one rescue with a single dose")
+	check(run.get_item_count(&"blocker") == 0 and not system.clock_for(NEIGHBOR), "New supplies can reach the person at home")
+	check("林岚用了一支" in "".join(report) and "周远没撑到天亮" in "".join(report), "The report explains both outcomes")
+	check(game.reload_from_save() and GameState.run_state.get_survivor_state(NEIGHBOR).get_stat("infections_stopped") == 1, "Rescue saved exactly once")
+	_new_day()
+	run = GameState.run_state
+	run.day_minutes = 1180
+	system.bite(NEIGHBOR)
+	_enter_station()
+	GameState.advance_night_clock(280.0 / ShelterConstants.NIGHT_MINUTES_PER_REAL_SEC)
+	system.bite(RIDER)
+	check(system.return_risks() == [NEIGHBOR], "Late bite survives beyond dawn without spending a dose")
+	game.game_flow.finish_exploration(false, &"", false, slot, false, [NEIGHBOR, RIDER])
+	check(run.outbreak.turned.has(NEIGHBOR) and system.clock_for(RIDER) != null, "No treatment at or after the exact deadline")
+	check(run.get_item_count(&"blocker") == 1, "Invalid or premature allocations never spend a dose")
 
 
 func _ring(seconds: float) -> void:

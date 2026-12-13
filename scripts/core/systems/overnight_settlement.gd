@@ -12,7 +12,7 @@ func _init(runtime: GameSession) -> void:
 	session = runtime
 
 
-func settle_return(forced_late_return: bool) -> Array[String]:
+func settle_return(forced_late_return: bool, patients: Array[StringName] = []) -> Array[String]:
 	var loc_cfg: Dictionary = ScavengeLocationDatabase.get_location(session.active_location_id)
 	var loc_name: String = loc_cfg.get("name", String(session.active_location_id))
 	var carried: Dictionary = session.night_backpack.to_item_counts()
@@ -70,6 +70,7 @@ func settle_return(forced_late_return: bool) -> Array[String]:
 	else:
 		report.append("【拾荒收获】本次空手而归。")
 
+	session.infection.treat_on_arrival(patients, report)
 	return _settle_home(report, session.night_assignments, true, session.night_scavenger_id)
 
 
