@@ -27,6 +27,8 @@ func _tick() -> void:
 	if GameState.is_night_scavenge_active():
 		game.room_fog_manager.recompute_visibility()
 		for npc in GameState.get_all_npcs():
+			if npc is InfectedAgent and GameState.active_location_id == &"occupied_clinic":
+				_defend_pharmacy_search(npc)
 			npc.step_simulation(STEP)
 			if not GameState.is_night_scavenge_active():
 				return
@@ -113,7 +115,41 @@ func _trip(site: StringName, cabinets: Array, choice: String) -> void:
 	var before := run.outbreak.intrusions
 	check(visits <= 2, "A noisy afternoon cannot lock the family in cover forever")
 	check(before >= run.day, "Broken gate was still broken at dawn")
+	if site == &"occupied_clinic":
+		cabinets = [&"oc_cab_f0_lobby", &"oc_cab_f0_pharmacy"]
 	super._trip(site, cabinets, choice)
+	if site == &"occupied_clinic":
+		check(run.get_item_count(&"blocker") >= 1, "Restock at the hospital pharmacy")
 	check(run.outbreak and run.outbreak.intrusions == before, "Threat record survived the night and reload")
 	check("【守楼】" in "".join(run.last_morning_report), "The person left home stood watch")
 	check(not run.outbreak.active and run.outbreak.street.level == 0, "Fresh street at dawn")
+
+
+func _pack(site: StringName) -> BackpackInventory:
+	var pack := super._pack(site)
+	if site == &"workers_hall" or (site == &"boiler_house" and run.has_visited_location(site)):
+		check(run.remove_item(&"blocker", 1) and pack.add_item(&"blocker", 1) == 1, "Reserve one dose for the trip")
+	return pack
+
+
+func _return_to_exit(start: Vector3) -> void:
+	super._return_to_exit(start)
+	if GameState.infection.clock_for(RIDER):
+		check(game.game_flow.commands.outbreak_action(&"treat"), "Use the carried dose before going home")
+
+
+func _loot(id: StringName) -> void:
+	if id == &"oc_cab_f0_pharmacy":
+		_use(&"oc_door_f0_east", &"unlock_lockpick")
+	super._loot(id)
+
+
+func _defend_pharmacy_search(hunter: InfectedAgent) -> void:
+	if not hunter.in_reach(worker) or game.world_root.area.response.escape_cooldown > 0.0:
+		return
+	var action: InteractableBase = worker.get_active_interactable()
+	if not action:
+		action = worker.get_pending_interactable()
+	if action and action.interactable_id == &"oc_cab_f0_pharmacy":
+		check(game.game_flow.commands.outbreak_action(&"evade"), "Push away the intruder in the pharmacy")
+		check(worker.command_interact_with(action, true), "Resume the interrupted search")

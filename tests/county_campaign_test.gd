@@ -247,12 +247,16 @@ func _to_dusk() -> void:
 		check(state.hunger < 85.0 and state.fatigue < 85.0, "Fit at dusk %s (%d/%d)" % [id, state.hunger, state.fatigue])
 
 
-func _trip(site: StringName, cabinets: Array, choice: String) -> void:
-	var roles := {RIDER: &"scavenge", NEIGHBOR: &"guard"}
+func _pack(site: StringName) -> BackpackInventory:
 	var pack := BackpackInventory.new(run.get_backpack_capacity(RIDER))
 	if site == &"workers_hall":
 		check(run.remove_item(&"wire", 1) and pack.add_item(&"wire", 1) == 1, "Bring wire for the film")
-	check(game.enter_night_scavenge(RIDER, site, roles, pack), "Depart for " + site)
+	return pack
+
+
+func _trip(site: StringName, cabinets: Array, choice: String) -> void:
+	var roles := {RIDER: &"scavenge", NEIGHBOR: &"guard"}
+	check(game.enter_night_scavenge(RIDER, site, roles, _pack(site)), "Depart for " + site)
 	_select(RIDER)
 	var start := worker.position
 	for id in cabinets:
@@ -266,10 +270,7 @@ func _trip(site: StringName, cabinets: Array, choice: String) -> void:
 			if index >= 0:
 				panel._decide(index)
 		check(CountyErrands.result(run, site) == choice, "On-site choice " + site)
-	check(worker.command_move_to(start, true), "Return route " + site)
-	_wait_for_work()
-	check(GameState.is_night_scavenge_active() and worker.position.distance_to(start) < 0.1
-			and GameState.night_minutes < ShelterConstants.NIGHT_END_MINUTES, "Back before dawn")
+	_return_to_exit(start)
 	var today := run.day
 	game.complete_night_evacuation(false, true, game.active_save_path, false)
 	check(run.day == today + 1 and run.last_morning_report.size() > 0, "One settlement")
@@ -277,3 +278,10 @@ func _trip(site: StringName, cabinets: Array, choice: String) -> void:
 		check(game.reload_from_save(), "Continue from dawn save")
 		run = GameState.run_state
 		check(run.day == today + 1 and run.visited_locations.size() == mini(today, 9), "Progress after reload")
+
+
+func _return_to_exit(start: Vector3) -> void:
+	check(worker.command_move_to(start, true), "Return route " + GameState.active_location_id)
+	_wait_for_work()
+	check(GameState.is_night_scavenge_active() and worker.position.distance_to(start) < 0.1
+			and GameState.night_minutes < ShelterConstants.NIGHT_END_MINUTES, "Back before dawn")
