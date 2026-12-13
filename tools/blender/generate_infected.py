@@ -215,7 +215,8 @@ def clips(style):
         }
         for side, sign in (("Left", 1), ("Right", -1)):
             plant_foot(pose, side, height, .145*sign-hip)
-            lift = .96 + .14*sign - .39*load + .40*grip - .85*snap
+            # Keep the forearms up against the sleeve as the spine pitches.
+            lift = .96 + .14*sign - .39*load + .40*grip + .46*snap
             bend = .68 + .38*load - .44*grip + .60*snap
             pose[side+"UpperArm"] = (lift, .08*sign, sign*(.15+.14*load-.25*grip))
             pose[side+"LowerArm"] = (bend, .14*sign*grip, 0)
