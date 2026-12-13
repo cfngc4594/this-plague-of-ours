@@ -142,9 +142,11 @@ func _frame() -> void:
 
 func _finish() -> void:
 	over = true
+	# Allow the offline mixer to retire both looping streams before exit.
+	AudioManager.stop_all_audio()
 	game.queue_free()
-	await get_tree().process_frame
-	await get_tree().process_frame
+	for i in 5:
+		await get_tree().process_frame
 	GameState.reset_runtime(true)
 	SaveManager.delete_save(slot)
 	AudioManager.delete_settings(AudioManager.settings_path)
