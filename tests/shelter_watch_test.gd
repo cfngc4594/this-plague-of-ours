@@ -38,6 +38,7 @@ func _run() -> void:
 	_first_morning()
 	_fortified()
 	_cover()
+	_counterplay()
 	_loud()
 	_losses()
 	game.queue_free()
@@ -172,7 +173,7 @@ func _cover() -> void:
 	_new_day()
 	run.day_minutes = 651
 	_advance(0.1)
-	check(watch.seek_cover() == 2 and not rider.is_hiding(), "Order cover, no teleporting")
+	check(game.game_flow.commands.outbreak_action(&"cover") and not rider.is_hiding(), "Order cover, no teleporting")
 	check(watch.seek_cover() == 0, "Two residents do not select the same recess")
 	for i in 60:
 		rider.step_simulation(0.1)
@@ -194,3 +195,59 @@ func _cover() -> void:
 	hunter.facing_x = 1.0
 	rider.command_interact_with(alcove)
 	check(rider.is_hiding() and not rider.is_hiding_undetected(), "No invisibility when watched entering a recess")
+
+
+func _key(code: Key) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.pressed = true
+	game.game_flow.commands.handle_key(event)
+
+
+func _counterplay() -> void:
+	_new_day()
+	run.day_minutes = 655
+	gate.integrity.remaining = 0
+	neighbor.position = Vector3(5, 6.4, 0)
+	rider.position = Vector3(0, 3.2, 0)
+	GameState.select_survivor(rider.survivor_id)
+	var tools := game.world_root.area.response
+	check(_until(Stage.SEARCH, 16), "Counterplay before contact")
+	var hunter := watch.hunter
+	var source := rider.position
+	_key(KEY_R)
+	check(tools.rings == 3 and tools.clock_position == source, "Drop clock on this floor")
+	rider.position = Vector3(4.8, 6.4, 0)
+	_advance(3.6)
+	check(tools.rings == 3 and hunter.mind.lead == InfectedMemory.Lead.NONE, "No early ring")
+	GameState.push_modal_pause()
+	_advance(1.0)
+	GameState.pop_modal_pause()
+	check(tools.rings == 3, "Pause freezes fuse")
+	_advance(0.5)
+	check(tools.rings == 2 and hunter.mind.point == source, "Search the clock, not the owner's new location")
+	check(not tools.set_clock(rider), "Cannot spam clock")
+	var before := rider.get_survival_state().injury
+	var door := GameState.get_interactable(&"door_g_west") as InteriorDoor
+	rider.position = Vector3(-2.8, 0, 0)
+	hunter.position = Vector3(-3.4, 0, 0)
+	check(not tools.evade(rider, hunter) and not door.is_open, "No push through a door")
+	rider.position = Vector3(-4.2, 0, 0)
+	hunter.facing_x = -1
+	_advance(0.4)
+	_key(KEY_X)
+	check(hunter.stagger > 2 and run.outbreak.escapes == 1, "Escape cancels the wind-up")
+	_advance(1.0)
+	check(rider.get_survival_state().injury == before and not tools.evade(rider), "No immediate hit or repeat shove")
+	check(hunter.hp == hunter.max_hp, "Escape does not damage the infected")
+	_new_day()
+	var roles := {&"katia": &"scavenge", &"pavle": &"guard"}
+	check(game.enter_night_scavenge(&"katia", &"abandoned_house", roles,
+			BackpackInventory.new(10)), "Night counterplay")
+	_key(KEY_R)
+	_advance(1.0)
+	check(game.game_flow.save_night_progress() and game.reload_from_save(), "Night clock reload")
+	tools = game.world_root.area.response
+	check(tools.rings == 3 and is_equal_approx(tools.next_ring, 3.0), "Clock continues on the same second")
+	_advance(3.15)
+	check(tools.rings == 2 and tools.clock_cooldown > 0, "Outing clock heard after reload")

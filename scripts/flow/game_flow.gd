@@ -102,6 +102,8 @@ func _helper_changed(info: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	if _world and _world.area and _world.area.response:
+		_world.area.response.tick(delta * GameState.time_scale)
 	if GameState.is_night_scavenge_active():
 		GameState.advance_night_clock(delta)
 		_night_save_in -= delta

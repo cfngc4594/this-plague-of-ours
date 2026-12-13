@@ -381,3 +381,21 @@ func restore_presence(data: Dictionary) -> void:
 	_windup = float(data.get("windup", 0))
 	_path.clear()
 	refresh_fog_visibility()
+
+
+func in_reach(actor: SurvivorAgent) -> bool:
+	if is_downed() or outside or stagger > 0.0 or not is_visible_in_fog or not actor:
+		return false
+	if not actor.visible or actor.is_hiding_undetected() or not actor.get_survival_state().is_alive:
+		return false
+	return absf(actor.position.y - position.y) <= 0.35 and position.distance_to(actor.position) < 1.38 \
+			and not _door_between(position, actor.position)
+
+
+func stumble() -> void:
+	_cancel_contact()
+	stagger = 3.1
+	_pause = 0
+	_last_door = null
+	_set_activity(Activity.STAGGER)
+	_visual.trigger_hit_flash()

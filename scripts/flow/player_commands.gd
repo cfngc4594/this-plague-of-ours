@@ -156,6 +156,9 @@ func _on_npc_attack_activated(npc: NightNpcAgent) -> void:
 	if not is_instance_valid(selected) or not (selected is SurvivorAgent):
 		return
 	var agent := selected as SurvivorAgent
+	if npc is InfectedAgent and not GameState.is_combat_mode() and _world.area.response:
+		_world.area.response.evade(agent, npc)
+		return
 	if agent.command_attack_npc(npc):
 		if GameState.is_night_scavenge_active() and shelter_camera != null:
 			shelter_camera.focus_on_node(agent)
@@ -251,6 +254,14 @@ func handle_key(event: InputEvent) -> void:
 	if GameState.is_modal_open():
 		return
 
+	if _world.area and _world.area.response and key.keycode in [KEY_G, KEY_X, KEY_R]:
+		match key.keycode:
+			KEY_G: outbreak_action(&"cover")
+			KEY_X: outbreak_action(&"evade")
+			KEY_R: outbreak_action(&"clock")
+		get_viewport().set_input_as_handled()
+		return
+
 	match key.keycode:
 		KEY_Q:
 			if GameState.is_night_scavenge_active():
@@ -292,3 +303,27 @@ func handle_key(event: InputEvent) -> void:
 		KEY_H, KEY_F1:
 			if is_instance_valid(shelter_hud):
 				shelter_hud.toggle_controls_hint()
+
+
+func outbreak_action(action: StringName) -> bool:
+	var area := _world.area
+	if GameState.is_modal_open() or not area or not area.response:
+		return false
+	var actor := GameState.get_selected_survivor() as SurvivorAgent
+	if not actor or not actor.visible:
+		return false
+	shelter_hud.close_action_popup()
+	match action:
+		&"cover":
+			if area is ShelterArea and area.watch:
+				var count := (area as ShelterArea).watch.seek_cover()
+				if count > 0:
+					actors.announce("分头隐蔽", "%d 人正在前往暗处" % count)
+				else:
+					GameState.emit_toast(actor.position + Vector3.UP * 2, "已在躲藏或附近没有空位", false)
+				return count > 0
+		&"evade":
+			return area.response.evade(actor)
+		&"clock":
+			return area.response.set_clock(actor)
+	return false

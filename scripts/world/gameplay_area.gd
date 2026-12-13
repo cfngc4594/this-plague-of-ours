@@ -7,6 +7,7 @@ extends Node3D
 @onready var nav_debug: NavDebugVisualizer = $NavDebugVisualizer
 @onready var _props: PropLayout = $Interactables
 @onready var _survivors_root: Node3D = $Survivors
+var response: OutbreakResponse
 var nav_graph := NavGraph.new()
 var _location: Dictionary = {}
 

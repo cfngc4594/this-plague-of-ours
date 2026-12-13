@@ -12,12 +12,15 @@ func capture_progress(scavenger: SurvivorAgent) -> Dictionary:
 	for npc in GameState.get_all_npcs():
 		if npc is NightNpcAgent and not npc.is_downed():
 			people[String(npc.npc_id)] = npc.capture_presence()
-	return {
+	var snapshot := {
 		"x": scavenger.position.x, "y": scavenger.position.y, "facing": scavenger.facing_x,
 		"alcove": String(scavenger.get_active_interactable().interactable_id) if scavenger.is_hiding() else "",
 		"hidden": scavenger.is_hiding_undetected(),
 		"explored": fog.explored_rooms(), "people": people,
 	}
+	if response:
+		snapshot.response = response.snapshot()
+	return snapshot
 
 
 func populate(loc: Dictionary, resume: Dictionary = {}) -> SurvivorAgent:
@@ -89,6 +92,9 @@ func populate(loc: Dictionary, resume: Dictionary = {}) -> SurvivorAgent:
 	GameState.active_fog_manager = fog
 	_spawn_npcs(loc.get("npcs", []), resume.get("people", {}))
 	if rs.outbreak:
+		response = OutbreakResponse.new()
+		if resume.get("response") is Dictionary:
+			response.restore(resume.response, nav_graph)
 		_spawn_infected(loc, resume.get("people", {}))
 	var alcove := GameState.get_interactable(StringName(resume.get("alcove", ""))) as HidingAlcove
 	if alcove:
