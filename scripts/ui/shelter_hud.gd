@@ -62,6 +62,7 @@ var _build_slot_manager: BuildSlotManager
 @onready var visitor_event_panel: VisitorEventPanel = $HudRoot/ModalsRoot/VisitorEventPanel
 @onready var radio_panel: RadioPanel = $HudRoot/ModalsRoot/RadioPanel
 @onready var epilogue_panel: EpiloguePanel = $HudRoot/ModalsRoot/EpiloguePanel
+@onready var return_care: ReturnCarePanel = $HudRoot/ModalsRoot/ReturnCarePanel
 @onready var new_run_dialog: NewRunDialog = $HudRoot/ModalsRoot/NewRunDialog
 @onready var audio_settings_panel: AudioSettingsPanel = $HudRoot/ModalsRoot/AudioSettingsPanel
 @onready var story: StoryInterlude = $StoryInterlude

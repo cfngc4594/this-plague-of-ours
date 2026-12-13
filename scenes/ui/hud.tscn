@@ -20,6 +20,7 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/visitor_event_panel.tscn" id="visitor_event_panel"]
 [ext_resource type="PackedScene" path="res://scenes/ui/radio_panel.tscn" id="radio_panel"]
 [ext_resource type="PackedScene" path="res://scenes/ui/epilogue_panel.tscn" id="epilogue_panel"]
+[ext_resource type="PackedScene" path="res://scenes/ui/return_care_panel.tscn" id="return_care"]
 [ext_resource type="PackedScene" path="res://scenes/ui/new_run_dialog.tscn" id="new_run_dialog"]
 [ext_resource type="PackedScene" path="res://scenes/ui/audio_settings_panel.tscn" id="audio_settings_panel"]
 [ext_resource type="PackedScene" path="res://scenes/ui/story_interlude.tscn" id="story"]
@@ -184,6 +185,9 @@ visible = false
 visible = false
 
 [node name="EpiloguePanel" parent="HudRoot/ModalsRoot" instance=ExtResource("epilogue_panel")]
+visible = false
+
+[node name="ReturnCarePanel" parent="HudRoot/ModalsRoot" instance=ExtResource("return_care")]
 visible = false
 
 [node name="NewRunDialog" parent="HudRoot/ModalsRoot" instance=ExtResource("new_run_dialog")]

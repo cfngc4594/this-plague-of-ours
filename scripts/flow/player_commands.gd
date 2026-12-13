@@ -207,6 +207,12 @@ func handle_key(event: InputEvent) -> void:
 	if not key.pressed or key.echo:
 		return
 
+	if shelter_hud and shelter_hud.return_care.is_panel_open() and key.keycode != KEY_M:
+		if key.keycode == KEY_ESCAPE:
+			shelter_hud.return_care.cancel()
+		get_viewport().set_input_as_handled()
+		return
+
 	if key.keycode == KEY_ESCAPE:
 		if shelter_hud != null and shelter_hud.close_non_overnight_modals():
 			get_viewport().set_input_as_handled()

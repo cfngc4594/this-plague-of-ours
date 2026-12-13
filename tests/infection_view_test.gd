@@ -83,6 +83,7 @@ func _run() -> void:
 	check(not alert.get_global_rect().intersects(hud._night_top_bar.get_node("Exit").get_global_rect()), "Night exit reachable")
 	_tap(alert.use)
 	check(GameState.night_backpack.get_item_count(&"blocker") == 0 and not system.clock_for(RIDER), "Night touch treatment")
+	await _rescue_choices()
 	await _indoor_alert()
 	await _former_neighbors()
 	game.queue_free()
@@ -121,6 +122,70 @@ func _dusk_choice() -> void:
 	game.start_new_run()
 	game.shelter_hud.story.skip()
 	game.shelter_camera.set_process(false)
+
+
+func _leave_for_station() -> void:
+	game.start_new_run()
+	game.shelter_hud.story.skip()
+	game.shelter_camera.set_process(false)
+	GameState.run_state.day_minutes = 1195
+	GameState.infection.bite(NEIGHBOR)
+	game.enter_night_scavenge(RIDER, &"bus_station", {RIDER: &"scavenge", NEIGHBOR: &"guard"}, BackpackInventory.new(12))
+	for actor in GameState.get_all_npcs() + GameState.get_all_survivors():
+		actor.set_process(false)
+
+
+func _reach_exit() -> void:
+	var actor := GameState.get_survivor(RIDER) as SurvivorAgent
+	check(game.game_flow.commands.command_run_to_exit(), "Use the normal exit order")
+	for i in 120:
+		actor.step_simulation(1.0 / 30)
+		if GameState.is_modal_open():
+			break
+
+
+func _rescue_choices() -> void:
+	_leave_for_station()
+	var panel := game.shelter_hud.return_care
+	var run := GameState.run_state
+	GameState.infection.bite(RIDER)
+	_reach_exit()
+	await picture("rescue", Vector3.ZERO, 5)
+	check(panel.is_panel_open() and not panel.forced and GameState.is_modal_open(), "Exit pauses for a decision")
+	var now := GameState.campaign_minutes()
+	GameState.advance_night_clock(20.0)
+	check(now == GameState.campaign_minutes(), "No time lost deciding")
+	_tap(panel._choices[RIDER])
+	check(panel._choices[NEIGHBOR].disabled and run.get_item_count(&"blocker") == 1, "Reserve only, no overbooking")
+	_key(KEY_ESCAPE)
+	check(not GameState.is_modal_open() and run.outbreak.bites.size() == 2, "Return to the map without spending")
+	_reach_exit()
+	await picture("second_exit", Vector3.ZERO, 4)
+	check(panel._patients.is_empty() and not panel._choices[NEIGHBOR].disabled, "Fresh decision on the next exit")
+	_tap(panel._choices[NEIGHBOR])
+	await picture("reserved", Vector3.ZERO, 4)
+	check(panel._choices[RIDER].disabled and panel._patients == [NEIGHBOR], "Choose the one at home")
+	_tap(panel.get_node("%Return"))
+	panel._confirm()
+	check(run.day == 2 and run.get_alive_survivor_ids() == [NEIGHBOR] and run.outbreak.turned.has(RIDER), "One return, named resident rescued")
+	check(game.reload_from_save() and GameState.run_state.get_item_count(&"blocker") == 0, "Spent once on return")
+	_leave_for_station()
+	GameState.advance_night_clock(150.0 / ShelterConstants.NIGHT_MINUTES_PER_REAL_SEC)
+	GameState.infection.bite(RIDER)
+	GameState.advance_night_clock(350.0 / ShelterConstants.NIGHT_MINUTES_PER_REAL_SEC)
+	await picture("last_return", Vector3.ZERO, 5)
+	check(panel.forced and panel.is_panel_open() and not panel.get_node("%GoBack").visible, "Dawn requires an explicit choice")
+	check(not panel._choices.has(NEIGHBOR) and panel._choices.has(RIDER), "No treatment offered after expiry")
+	_key(KEY_ESCAPE)
+	_key(KEY_B)
+	check(panel.is_panel_open() and not game.shelter_hud.night_loot_panel.is_panel_open(), "Shortcuts never strand the clock past dawn")
+	check(game.game_flow.save_night_progress() and game.reload_from_save(), "Reload mid-decision")
+	GameState.advance_night_clock(0.1)
+	await picture("resumed_return", Vector3.ZERO, 4)
+	check(panel.is_panel_open() and panel.forced, "Re-open at dawn after loading")
+	_tap(panel._choices[RIDER])
+	_tap(panel.get_node("%Return"))
+	check(GameState.run_state.day == 2 and GameState.run_state.get_alive_survivor_ids() == [RIDER], "Last-minute help at the cutoff")
 
 
 func _former_neighbors() -> void:

@@ -66,6 +66,7 @@ func start(
 	GameState.night_scavenger_died.connect(_on_night_scavenger_died)
 	if _outbreak_campaign:
 		GameState.infection.resident_turned.connect(_on_resident_turned)
+		_hud.return_care.confirmed.connect(_return_with_care)
 	if loaded and _resume_exploration():
 		return
 	_enter_shelter()
@@ -325,7 +326,18 @@ func finish_exploration(
 
 
 func _on_night_evacuation_triggered(forced_by_dawn: bool) -> void:
-	finish_exploration(forced_by_dawn, &"", true, active_save_path, true)
+	if not GameState.is_night_scavenge_active() or _transitioning:
+		return
+	var risks := GameState.infection.return_risks()
+	if not risks.is_empty():
+		_hud.close_action_popup()
+		_hud.return_care.open_panel(risks, forced_by_dawn)
+		return
+	_return_with_care(forced_by_dawn, [])
+
+
+func _return_with_care(forced_by_dawn: bool, patients: Array[StringName]) -> void:
+	finish_exploration(forced_by_dawn, &"", true, active_save_path, true, patients)
 
 
 func _on_night_scavenger_died(survivor_id: StringName) -> void:

@@ -1,0 +1,132 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/components/modal_shell.gd" id="shell"]
+[ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="1_hhyxa"]
+[ext_resource type="Script" path="res://scripts/ui/return_care_panel.gd" id="2_omtei"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="3_awrq8"]
+[ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="4_msvia"]
+
+[ext_resource type="Script" path="res://scripts/ui/components/dotted_divider.gd" id="divider"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_18wg2"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 20.0
+
+[node name="ReturnCarePanel" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_hhyxa")
+script = ExtResource("2_omtei")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.015, 0.018, 0.024, 0.48)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ModalShell" type="VBoxContainer" parent="Center"]
+custom_minimum_size = Vector2(680, 240)
+script = ExtResource("shell")
+min_extent = Vector2(680, 240)
+max_extent = Vector2(680, 240)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+
+[node name="Card" type="PanelContainer" parent="Center/ModalShell"]
+clip_contents = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxEmpty_18wg2")
+script = ExtResource("3_awrq8")
+
+[node name="Content" type="VBoxContainer" parent="Center/ModalShell/Card"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/ModalShell/Card/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"PanelTitle"
+text = "回家前的决定"
+
+[node name="Description" type="Label" parent="Center/ModalShell/Card/Content"]
+layout_mode = 2
+theme_type_variation = &"Body"
+text = "撤离后会直接过夜到早上六点。现在选好给谁用药，到家后才会消耗阻断剂。"
+autowrap_mode = 3
+
+[node name="Divider" type="Control" parent="Center/ModalShell/Card/Content"]
+custom_minimum_size = Vector2(0, 5)
+layout_mode = 2
+script = ExtResource("divider")
+
+[node name="People" type="VBoxContainer" parent="Center/ModalShell/Card/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Footer" type="HBoxContainer" parent="Center/ModalShell/Card/Content"]
+layout_mode = 2
+
+[node name="Supply" type="Label" parent="Center/ModalShell/Card/Content/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Body"
+
+[node name="Balance" type="Label" parent="Center/ModalShell/Card/Content/Footer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"SectionTitle"
+
+[node name="Consequence" type="Label" parent="Center/ModalShell/Card/Content"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Body"
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="Center/ModalShell"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 20
+
+[node name="GoBack" type="Button" parent="Center/ModalShell/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"PaperButton"
+text = "继续搜索"
+script = ExtResource("4_msvia")
+
+[node name="Return" type="Button" parent="Center/ModalShell/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 48)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"AccentButton"
+text = "确认回家"
+script = ExtResource("4_msvia")
