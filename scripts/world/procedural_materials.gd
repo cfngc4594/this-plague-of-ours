@@ -176,7 +176,7 @@ func make_room_wall_material(base_color: Color) -> Material:
 
 func make_bay_material(bay: Dictionary, floor_y: float, is_floor: bool) -> Material:
 	var room := String(bay["id"])
-	var tiled := room == "g_right" or room.begins_with("oc_") or room in ["rg_f0_shop", "rg_f0_counter"]
+	var tiled := room in ["g_right", "t_right"] or room.begins_with("oc_") or room in ["rg_f0_shop", "rg_f0_counter"]
 	var paper := room in ["u_left", "u_hall_east", "ah_f0_hall", "ah_f1_west", "rg_f1_office"]
 	var finish := 3 if tiled else (2 if paper else 1)
 	var color: Color = bay["floor_color"] if is_floor else bay["wall_color"]
@@ -187,7 +187,7 @@ func make_bay_material(bay: Dictionary, floor_y: float, is_floor: bool) -> Mater
 	if mat is ShaderMaterial:
 		var left := float(bay["x_min"])
 		mat.set_shader_parameter("u_bay", Vector4(left, floor_y, float(bay["x_max"]) - left, finish))
-		if is_floor and bay.get("has_window", false) and (room.begins_with("g_") or room.begins_with("u_")):
+		if is_floor and bay.get("has_window", false) and (room.begins_with("g_") or room.begins_with("u_") or room.begins_with("t_")):
 			mat.set_shader_parameter("u_window_x", float(bay["window_x"]))
 		mat.set_shader_parameter("u_variation", float(room.hash() % 101) / 100.0)
 		mat.set_shader_parameter("u_masonry", preload("res://assets/textures/scarred_plaster.png"))

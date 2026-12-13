@@ -83,7 +83,7 @@ func _run_all_tests() -> void:
 	var day_pack := GameState.get_selected_survivor().find_child("TravelPack", true, false) as MeshInstance3D
 	_assert(day_pack != null and not day_pack.visible, "The survivor leaves their pack at home during the day")
 	_assert(main.shelter_builder.find_child("WinterDistrict", true, false) != null, "City backdrop loaded behind the shelter")
-	_assert(GameState.get_all_interactables().size() == 13, "All 13 initial interactables registered (3 doors + 3 rubble + 3 cabinets + 1 workshop + 1 front door + 2 wall breaches)")
+	_assert(GameState.get_all_interactables().size() == 17, "All 17 initial interactables registered (5 doors + 4 rubble + 4 cabinets + 1 workshop + 1 front door + 2 wall breaches)")
 	_assert(GameState.get_interactable(ShelterLayoutConfig.FRONT_DOOR_ID) is FrontDoorVisitor, "FrontDoorVisitor interactable spawned at shelter entrance")
 	_assert(GameState.get_interactable(&"breach_g_east") is WallBreach and GameState.get_interactable(&"breach_u_west") is WallBreach, "Both exterior WallBreach interactables spawned on Floor 0 and Floor 1")
 	_assert(is_equal_approx(ShelterConstants.CHARACTER_HEIGHT, 1.75), "1:1 scale: character height = 1.75m")
@@ -1645,7 +1645,7 @@ func _run_all_tests() -> void:
 			card_layout_ok = false
 			push_error("SurvivorCard %s vertical overflow: min_h=%.1f > avail_h=%.1f" % [String(cid), min_h, avail_h])
 	_assert(card_layout_ok, "All SurvivorCard Polaroid layouts fit 3 warning tags + status with ZERO vertical overflow and clip_contents enabled")
-	_assert(not main.shelter_hud.controls._hint_panel.visible, "Top-right controls hint starts collapsed so sky & attic roof stay unobstructed")
+	_assert(not main.shelter_hud.controls._hint_panel.visible, "Top-right controls hint starts collapsed so sky & roof stay unobstructed")
 
 	# Verify clean teardown produces ZERO orphan nodes after repeated Day <-> Night transitions
 	main.queue_free()

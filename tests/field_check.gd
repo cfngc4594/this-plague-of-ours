@@ -61,6 +61,7 @@ func _run() -> void:
 	await _day()
 	_check_balloon_turns()
 	_restore()
+	_third_floor()
 	await _cough_overlay()
 	await _facilities()
 	await _night()
@@ -166,6 +167,38 @@ func _restore() -> void:
 	_check(restored.has_world_container_loot(LOCKER, HOUSE), "new locker added on migration")
 	loc.searched_containers.append(String(LOCKER))
 	_check(restored.from_json(original.to_json()) and not restored.has_world_container_loot(LOCKER, HOUSE), "empty locker stays empty")
+
+
+func _third_floor() -> void:
+	var legacy := RunStateCodec.encode(RunState.create_new_run())
+	legacy.erase("shelter_floors")
+	legacy.container_loot.erase("cabinet_t_left")
+	legacy.container_loot.erase("rubble_t_landing")
+	var run := RunState.new()
+	_check(RunStateCodec.restore(run, legacy) and run.has_container_loot(&"cabinet_t_left")
+			and run.has_container_loot(&"rubble_t_landing"), "Two-storey saves gain upstairs supplies")
+	run.take_all_from_container(&"cabinet_t_left")
+	run.add_item(&"wood", 6)
+	_game.rebuild_world_from_run_state(run)
+	var actor := GameState.get_survivor(&"pavle") as SurvivorAgent
+	_check(_game.build_slot_manager.get_available_slots().size() == 12, "Five new construction slots")
+	_check(_game.place_facility_on_slot(&"slot_t_window", &"bed", actor) != null, "Start upstairs build from street level")
+	for i in 520:
+		actor.step_simulation(0.05)
+	_check(GameState.get_interactable(&"bed_slot_t_window") is BedFacility and is_equal_approx(actor.position.y, 6.4),
+			"Builder takes both flights and finishes work")
+	GameState.sync_survivor_positions_to_run_state()
+	var restored := RunState.new()
+	_check(restored.from_json(run.to_json()) and not restored.has_container_loot(&"cabinet_t_left"), "No loot respawn")
+	_game.rebuild_world_from_run_state(restored)
+	actor = GameState.get_survivor(&"pavle") as SurvivorAgent
+	_check(is_equal_approx(actor.position.y, 6.4) and GameState.get_interactable(&"bed_slot_t_window") is BedFacility,
+			"Position and bed survive the reload")
+	var goal := Vector3(0, 0, 0)
+	_check(actor.command_move_to(goal, true), "Return route")
+	for i in 320:
+		actor.step_simulation(0.05)
+	_check(actor.position.distance_to(goal) < 0.06, "Return downstairs after reload")
 
 
 func _cough_overlay() -> void:

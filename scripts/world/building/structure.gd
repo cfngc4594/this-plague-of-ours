@@ -38,51 +38,24 @@ func _build_outer_shell_and_roof(parent: Node3D) -> void:
 	var x_min: float = ShelterLayoutConfig.HOUSE_X_MIN
 	var x_max: float = ShelterLayoutConfig.HOUSE_X_MAX
 	var t_out: float = ShelterConstants.OUTER_WALL_THICKNESS
-	var total_h: float = ShelterConstants.FLOOR_HEIGHT * 2.0 + ShelterConstants.SLAB_THICKNESS * 2.0
+	var total_h: float = ShelterLayoutConfig.ROOF_Y + ShelterConstants.SLAB_THICKNESS
 	var depth_total: float = ShelterConstants.ROOM_DEPTH + ShelterConstants.BACK_WALL_THICKNESS
 	var z_mid: float = -ShelterConstants.BACK_WALL_THICKNESS * 0.5
 
 	_add_box(visual, "OuterWall_Left", Vector3(t_out, total_h, depth_total), Vector3(x_min - t_out * 0.5, total_h * 0.5 - ShelterConstants.SLAB_THICKNESS, z_mid), materials.exterior_wall)
 	_add_box(visual, "OuterWall_Right", Vector3(t_out, total_h, depth_total), Vector3(x_max + t_out * 0.5, total_h * 0.5 - ShelterConstants.SLAB_THICKNESS, z_mid), materials.exterior_wall)
 
-	var roof_base_y: float = ShelterConstants.FLOOR_HEIGHT * 2.0 + ShelterConstants.SLAB_THICKNESS
-	var attic_inst: Node3D = ModelLibrary.instantiate_model(
-		ShelterBuilder.GLB_ATTIC_ROOF,
-		false,
-		{"Window_Glass": Color(0.66, 0.72, 0.78, 0.55), "Snow_Dust": Color(0.38, 0.41, 0.45)},
-		true,
-		0.55
-	)
-	if attic_inst != null:
-		attic_inst.name = "ShelterAtticRoofModel"
-		attic_inst.position = Vector3(0.0, roof_base_y, 0.0)
-		visual.add_child(attic_inst)
-		_detail_attic(attic_inst)
-
-		# Restrict the fill to the rafters. With shadows off, an unrestricted
-		# light would also shine through the ceiling into both storeys.
-		var attic_light := OmniLight3D.new()
-		attic_light.name = "AtticAtmosphereLight"
-		attic_light.position = Vector3(-1.5, roof_base_y + 1.15, 3.7)
-		attic_light.light_color = Color(0.86, 0.90, 0.94)
-		attic_light.light_cull_mask = 2
-		attic_light.light_energy = 5.8
-		attic_light.omni_range = 13.5
-		attic_light.omni_attenuation = 1.30
-		attic_light.shadow_enabled = false
-		visual.add_child(attic_light)
-	else:
-		var roof_h: float = 2.65
-		var roof_w: float = (x_max - x_min) + t_out * 2.0 + 1.9
-		var prism := PrismMesh.new()
-		prism.size = Vector3(roof_w, roof_h, depth_total + 0.5)
-		var roof_mesh := MeshInstance3D.new()
-		roof_mesh.name = "PitchedRoof"
-		roof_mesh.mesh = prism
-		roof_mesh.material_override = materials.roof_dark
-		roof_mesh.position = Vector3(0.0, roof_base_y + roof_h * 0.5, z_mid)
-		visual.add_child(roof_mesh)
-		_add_box(visual, "Chimney", Vector3(0.95, 2.2, 0.95), Vector3(-5.2, roof_base_y + 1.85, -0.8), materials.roof_dark)
+	# Precast roof, snow lip, vent stacks and a short stairwell head.
+	var roof := ShelterLayoutConfig.ROOF_Y
+	var width := x_max - x_min + t_out * 2.0
+	_add_box(visual, "Parapet", Vector3(width, 0.32, depth_total), Vector3(0.0, roof + 0.15, z_mid), materials.exterior_wall)
+	_add_box(visual, "Coping", Vector3(width + 0.31, 0.10, depth_total + 0.20), Vector3(0, roof + 0.36, z_mid), materials.roof_dark)
+	_add_box(visual, "StairHead", Vector3(2.28, 0.91, 1.95), Vector3(-0.32, roof + 0.65, -0.57), materials.exterior_wall)
+	_add_box(visual, "StairCap", Vector3(2.55, 0.14, 2.28), Vector3(-0.34, roof + 1.13, -0.57), materials.roof_dark)
+	for x: float in [-7.36, -4.38, 3.59, 7.78]:
+		_add_box(visual, "Vent", Vector3(0.61, 0.78, 0.69), Vector3(x, roof + 0.66, 0.14), materials.exterior_wall)
+		_add_box(visual, "Hood", Vector3(0.79, 0.09, 0.88), Vector3(x, roof + 1.03, 0.14), materials.roof_dark)
+		_add_box(visual, "VentSlit", Vector3(0.48, 0.125, 0.04), Vector3(x, roof + 0.84, 0.50), materials.cut_black, false)
 
 
 func _detail_attic(attic: Node3D) -> void:
@@ -168,6 +141,9 @@ func _build_staircase(parent: Node3D) -> void:
 		ShelterLayoutConfig.STAIR_BOTTOM_Y,
 		ShelterLayoutConfig.STAIR_TOP_Y
 	)
+	_build_staircase_parametric(parent, ShelterLayoutConfig.STAIR_TOP_X,
+		ShelterLayoutConfig.STAIR_BOTTOM_X, ShelterLayoutConfig.FLOOR_LEVELS[1],
+		ShelterLayoutConfig.FLOOR_LEVELS[2])
 
 
 func _build_staircase_parametric(parent: Node3D, x0: float, x1: float, y0: float, y1: float) -> void:
@@ -285,7 +261,7 @@ func _build_cutaway_black_frame(parent: Node3D) -> void:
 	var slab_t: float = ShelterConstants.SLAB_THICKNESS
 	var z_cut: float = ShelterConstants.ROOM_Z_FRONT + 0.025
 	var full_w: float = (x_max - x_min) + t_out * 2.0
-	var total_h: float = ShelterConstants.FLOOR_HEIGHT * 2.0 + slab_t * 2.0
+	var total_h: float = ShelterLayoutConfig.ROOF_Y + slab_t
 
 	# Pitch-black earth/foundation cutaway skirt spanning bottom of screen (ref_01 & ref_02)
 	_add_box(visual, "GroundEarthCut", Vector3(72.0, 14.0, 0.16), Vector3(0.0, -7.0, z_cut), materials.cut_black, false)
@@ -299,9 +275,10 @@ func _build_cutaway_black_frame(parent: Node3D) -> void:
 		var emi := _add_box(visual, "GroundEdge_%d" % idx, Vector3(float(er[1]), float(er[2]), 0.18), Vector3(float(er[0]), float(er[2]) * 0.25, z_cut), materials.cut_black, false)
 		emi.rotation.z = float(er[3])
 
-	_build_floor_cut(visual, ShelterLayoutConfig.get_room_bays(), 1,
-		ShelterLayoutConfig.FLOOR_LEVELS[1], x_min - t_out - 0.03, x_max + t_out + 0.03)
-	var top_y: float = ShelterConstants.FLOOR_HEIGHT * 2.0
+	for floor_idx in range(1, ShelterLayoutConfig.FLOOR_LEVELS.size()):
+		_build_floor_cut(visual, ShelterLayoutConfig.get_room_bays(), floor_idx,
+			ShelterLayoutConfig.FLOOR_LEVELS[floor_idx], x_min - t_out - 0.03, x_max + t_out + 0.03)
+	var top_y := ShelterLayoutConfig.ROOF_Y - slab_t
 	_add_box(visual, "TopSlabCut", Vector3(full_w + 0.10, slab_t + 0.06, 0.08), Vector3(0.0, top_y + slab_t * 0.5, z_cut), materials.cut_black, false)
 	_add_box(visual, "OuterLeftCut", Vector3(t_out + 0.06, total_h + 0.06, 0.08), Vector3(x_min - t_out * 0.5, total_h * 0.5 - slab_t, z_cut), materials.cut_black, false)
 	_add_box(visual, "OuterRightCut", Vector3(t_out + 0.06, total_h + 0.06, 0.08), Vector3(x_max + t_out * 0.5, total_h * 0.5 - slab_t, z_cut), materials.cut_black, false)

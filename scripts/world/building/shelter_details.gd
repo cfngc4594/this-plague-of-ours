@@ -28,16 +28,15 @@ func build(mats: ProceduralMaterials) -> void:
 func _rooftop() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 38517
-	# Broken tiles and a loose beam on the far eave, above the cut plane.
-	for i in 14:
-		var x := rng.randf_range(5.1, 9.5)
-		var top := 9.31 - x * 0.27
-		var tile := _add_box(self, "LooseSlate", Vector3(rng.randf_range(0.32, 1.15), 0.075, 0.52), Vector3(x, top + rng.randf_range(0.08, 0.32), 1.78), materials.roof_dark, false)
-		tile.rotation = Vector3(rng.randf_range(-0.24, 0.16), 0.0, rng.randf_range(-0.45, 0.29))
-	var strut := _add_box(self, "Rafter", Vector3(2.67, 0.17, 0.2), Vector3(8.9, 6.86, 1.87), materials.wood_dark, false)
-	strut.rotation.z = -0.09
-	# The remains of the aerial on a crooked mast, tied to the old chimney.
-	var base := Vector3(5.42, 7.78, 0.78)
+	var roof := ShelterLayoutConfig.ROOF_Y
+	var snow := materials.make_room_wall_material(Color("afb6c2"))
+	ProceduralMaterials.set_material_emission(snow, Color("ccd6df"), 0.28)
+	for i in 26:
+		var drift := _add_box(self, "SnowLip", Vector3(rng.randf_range(0.48, 1.29), rng.randf_range(0.06, 0.14), 0.63),
+			Vector3(-8.63 + i * 0.69, roof + 0.43, 1.84), snow, false)
+		drift.rotation.z = rng.randf_range(-0.057, 0.046)
+	# Old television aerial above the heating riser.
+	var base := Vector3(5.42, roof + 0.28, 0.78)
 	var mast := _add_cylinder(self, "BentAerial", 0.032, 2.43, base + Vector3(0.29, 0.92, 0), materials.cut_black, false)
 	mast.rotation.z = -0.29
 	var tip := base + Vector3(0.59, 1.96, 0)
@@ -46,8 +45,8 @@ func _rooftop() -> void:
 	for i in [-2, -1, 0, 1, 2]:
 		var bar := _add_box(self, "Receiver", Vector3(0.03, 0.59 - i * 0.08, 0.04), tip + Vector3(i * 0.33, i * 0.084, 0), materials.cut_black, false)
 		bar.rotation.z = rng.randf_range(-0.73, -0.56) if i != 2 else 0.43
-	_hang_cable(self, tip - Vector3(0.03, 0.16, 0.0), Vector3(3.7, 8.36, 1.66), 0.84)
-	_hang_cable(self, base, Vector3(9.42, 6.58, 1.71), 1.08)
+	_hang_cable(self, tip - Vector3(0.03, 0.16, 0.0), Vector3(3.7, roof + 0.86, 0.42), 0.58)
+	_hang_cable(self, base, Vector3(8.94, roof + 0.28, 1.71), 0.15)
 	# Jagged clods visible where the floor slab cuts into the earth.
 	for i in 36:
 		var x := rng.randf_range(-11.3, 11.0)

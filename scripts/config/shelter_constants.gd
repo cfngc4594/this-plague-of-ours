@@ -45,7 +45,7 @@ const CAMERA_KEY_PAN_SPEED: float = 10.0
 const WORLD_MIN_X: float = -10.5
 const WORLD_MAX_X: float = 10.5
 const WORLD_MIN_Y: float = 0.8
-const WORLD_MAX_Y: float = 6.8
+const WORLD_MAX_Y: float = 9.6
 
 ## Interaction durations (seconds)
 const RUBBLE_CLEAR_DURATION: float = 3.2

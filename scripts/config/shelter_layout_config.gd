@@ -2,15 +2,16 @@
 class_name ShelterLayoutConfig
 extends RefCounted
 
-## Static layout specification for the 2-story shelter with 6 room bays.
-## Total interior span: X in [-8.6, +8.6] (17.2m wide), 2 floors (Y = 0.0 and Y = 3.2).
+## Three floors of the factory apartments. The old ground and first landing
+## coordinates, object IDs and existing construction slots stay intact.
 
 const HOUSE_X_MIN: float = -8.6
 const HOUSE_X_MAX: float = 8.6
 const WALKABLE_X_MIN: float = -8.15
 const WALKABLE_X_MAX: float = 8.15
 
-const FLOOR_LEVELS: Array[float] = [0.0, 3.2]
+const FLOOR_LEVELS: Array[float] = [0.0, 3.2, 6.4]
+const ROOF_Y := FLOOR_LEVELS[2] + ShelterConstants.FLOOR_HEIGHT + ShelterConstants.SLAB_THICKNESS
 
 ## Staircase connects Floor 0 G_Center to Floor 1 U_Hall
 const STAIR_BOTTOM_X: float = -1.6
@@ -55,6 +56,16 @@ static func get_navigation_points() -> Array[Array]:
 			{"x": 3.0, "tag": &"arch"},
 			{"x": LADDER_X, "tag": &"ladder_top"},
 			{"x": 7.4, "tag": &"poi"},
+			{"x": WALKABLE_X_MAX, "tag": &"floor_end"},
+		],
+		[
+			{"x": WALKABLE_X_MIN, "tag": &"floor_end"},
+			{"x": -7.6, "tag": &"poi"},
+			{"x": -3.0, "tag": &"door"},
+			{"x": STAIR_BOTTOM_X, "tag": &"stair_return"},
+			{"x": 0.0, "tag": &"floor"},
+			{"x": 3.0, "tag": &"door"},
+			{"x": 7.55, "tag": &"poi"},
 			{"x": WALKABLE_X_MAX, "tag": &"floor_end"},
 		],
 	]
@@ -156,10 +167,30 @@ static func get_room_bays() -> Array[Dictionary]:
 			"window_x": 0.0,
 			"ladder_cutout": Vector2(LADDER_X - 0.52, LADDER_X + 0.52),
 		},
+		{
+			"id": "t_left", "name": "三楼西屋", "floor": 2, "x_min": -8.6, "x_max": -3.0,
+			"wall_color": Color("827663"), "floor_color": Color("433e37"),
+			"light_pos": Vector3(-5.35, 9.08, -0.5), "light_color": Color("ffcf94"),
+			"light_energy": 2.05, "light_range": 5.9,
+			"has_window": true, "window_x": -5.55,
+		},
+		{
+			"id": "t_landing", "name": "三楼楼道", "floor": 2, "x_min": -3.0, "x_max": 3.0,
+			"wall_color": Color("716f64"), "floor_color": Color("494641"),
+			"light_pos": Vector3(-0.75, 9.21, -0.22), "light_color": Color("ffc992"),
+			"light_energy": 2.8, "light_range": 6.5,
+			"has_window": false, "stair_cutout": Vector2(STAIR_BOTTOM_X, STAIR_TOP_X),
+		},
+		{
+			"id": "t_right", "name": "三楼水房", "floor": 2, "x_min": 3.0, "x_max": 8.6,
+			"wall_color": Color("626355"), "floor_color": Color("474340"),
+			"light_pos": Vector3(5.7, 9.06, -0.3), "light_color": Color("cedde0"),
+			"light_energy": 1.65, "light_range": 6.0,
+			"has_window": true, "window_x": 6.0,
+		},
 	]
 
-## Interior partition walls with doorways (3 enclosed partitions -> 5 rooms total:
-## Floor 0 has 3 rooms; Floor 1 has 2 rooms, with an open structural arch at X = +3.0).
+## The east passage on the second storey is open.
 static func get_partition_walls() -> Array[Dictionary]:
 	return [
 		{
@@ -188,6 +219,14 @@ static func get_partition_walls() -> Array[Dictionary]:
 			"door_id": "door_u_west",
 			"door_label": "二楼西室门",
 			"starts_open": false,
+		},
+		{
+			"id": "wall_t_west", "floor": 2, "x": -3.0, "has_door": true,
+			"door_id": "door_t_west", "door_label": "三楼西屋门", "starts_open": true,
+		},
+		{
+			"id": "wall_t_east", "floor": 2, "x": 3.0, "has_door": true,
+			"door_id": "door_t_east", "door_label": "三楼水房门", "starts_open": false,
 		},
 	]
 
@@ -238,7 +277,7 @@ static func get_wall_breaches() -> Array[Dictionary]:
 		},
 	]
 
-## Valid floor build slots for placeable large facilities (Bed / Stove / Heater / Rainwater Collector / Radio)
+## Keep the landings and the access to the water room clear.
 static func get_build_slots() -> Array[Dictionary]:
 	return [
 		{
@@ -290,6 +329,11 @@ static func get_build_slots() -> Array[Dictionary]:
 			"x": 6.55,
 			"z": -1.25,
 		},
+		{"id": "slot_t_window", "label": "三楼西窗", "floor": 2, "x": -5.8, "z": -1.18},
+		{"id": "slot_t_west", "label": "三楼西屋", "floor": 2, "x": -3.98, "z": -1.18},
+		{"id": "slot_t_basin", "label": "三楼水房", "floor": 2, "x": 4.03, "z": -1.18},
+		{"id": "slot_t_east", "label": "三楼东窗", "floor": 2, "x": 5.83, "z": -1.18},
+		{"id": "slot_t_corner", "label": "三楼东墙", "floor": 2, "x": 7.64, "z": -1.18},
 	]
 
 ## Non-door interactables (rubble piles & scavengeable cabinets with deterministic Day 1 loot)
@@ -348,6 +392,14 @@ static func get_prop_interactables() -> Array[Dictionary]:
 			"x": 7.45,
 			"z": -0.55,
 			"loot": {"wood": 6, "parts": 3, "raw_food": 1},
+		},
+		{
+			"id": "cabinet_t_left", "type": "cabinet", "label": "退休工人的更衣柜",
+			"floor": 2, "x": -7.62, "z": -1.38, "loot": {"wood": 2, "parts": 2},
+		},
+		{
+			"id": "rubble_t_landing", "type": "rubble", "label": "堆在楼道的旧门窗",
+			"floor": 2, "x": 2.02, "z": -0.92, "loot": {"wood": 4, "parts": 1},
 		},
 	]
 

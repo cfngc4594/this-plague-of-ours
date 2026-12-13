@@ -40,7 +40,7 @@ var _right_down_pos := Vector2.ZERO
 var _is_mid_dragging: bool = false
 var _last_drag_pos := Vector2.ZERO
 
-## Dynamic per-scene world clamp bounds (supports both 2-story shelter and 2/3-story night maps)
+## Dynamic per-scene world clamp bounds
 var _world_min_x: float = ShelterConstants.WORLD_MIN_X
 var _world_max_x: float = ShelterConstants.WORLD_MAX_X
 var _world_min_y: float = ShelterConstants.WORLD_MIN_Y

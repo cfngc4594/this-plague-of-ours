@@ -32,6 +32,7 @@ static func encode(run: RunState) -> Dictionary:
 		"survivor_roster": run.survivor_roster.duplicate(),
 		"cleared_rubble_ids": run.cleared_rubble_ids.duplicate(),
 		"searched_containers": run.searched_containers.duplicate(),
+		"shelter_floors": ShelterLayoutConfig.FLOOR_LEVELS.size(),
 		"container_loot": run.container_loot.duplicate(true),
 		"door_states": run.door_states.duplicate(true),
 		"built_facilities": run.built_facilities.duplicate(true),
@@ -146,6 +147,16 @@ static func _restore_shelter(run: RunState, data: Dictionary) -> void:
 				var cleaned: Dictionary = ItemDatabase.clean_counts(inner as Dictionary)
 				if not cleaned.is_empty():
 					run.container_loot[String(cid)] = cleaned
+
+	# Saves from the two-storey shelter predate the new props. A fully
+	# looted cabinet has no entry, but does have a persistent search mark.
+	var old_floors := maxi(2, int(data.get("shelter_floors", 2)))
+	if old_floors < ShelterLayoutConfig.FLOOR_LEVELS.size():
+		for prop in ShelterLayoutConfig.get_prop_interactables():
+			if prop.floor < old_floors or run.container_loot.has(prop.id):
+				continue
+			if not prop.id in run.searched_containers and not prop.id in run.cleared_rubble_ids:
+				run.container_loot[prop.id] = ItemDatabase.clean_counts(prop.loot)
 
 	run.door_states.clear()
 	var ds_raw: Variant = data.get("door_states", {})

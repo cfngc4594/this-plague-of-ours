@@ -92,6 +92,9 @@ func build_default_shelter_graph() -> void:
 	ladder_bottom_id = connectors["ladder_bottom"]
 	ladder_top_id = connectors["ladder_top"]
 	add_edge(stair_bottom_id, stair_top_id, EdgeType.STAIR, 1.15)
+	# Both flights meet at a single landing. A duplicate waypoint here
+	# would cause a zero-length step when switching direction.
+	add_edge(stair_top_id, connectors["stair_return"], EdgeType.STAIR, 1.15)
 	add_edge(ladder_bottom_id, ladder_top_id, EdgeType.LADDER, 1.35)
 
 

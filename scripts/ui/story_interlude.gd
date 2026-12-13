@@ -171,7 +171,7 @@ func _process(delta: float) -> void:
 func _refresh() -> void:
 	var remaining: float = DURATIONS[moment] - _seconds
 	if moment == Moment.OPENING:
-		# A slow track along the telephone wires, then pull back to reveal both floors.
+		# A slow track along the telephone wires, then pull back to reveal all three floors.
 		var street := Vector3(-17.8 + 0.21 * _seconds, 5.5, 14.6)
 		_camera.position = street.lerp(_home, smoothstep(12.3, DURATIONS[moment], _seconds))
 		_wash.set_shader_parameter("blackout", 1.0 - smoothstep(0.15, 1.65, _seconds))

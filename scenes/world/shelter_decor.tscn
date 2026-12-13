@@ -123,3 +123,25 @@ scale = Vector3(0.76, 0.80, 1.0)
 script = ExtResource("1")
 model_path = "res://assets/models/props/prop_tilted_frame.glb"
 load_on_ready = true
+
+[node name="TopFloor" type="Node3D" parent="."]
+
+[node name="Radiator" type="Node3D" parent="TopFloor"]
+position = Vector3(-5.55, 6.4, -1.86)
+script = ExtResource("1")
+model_path = "res://assets/models/props/prop_radiator.glb"
+load_on_ready = true
+
+[node name="Notices" type="Node3D" parent="TopFloor"]
+position = Vector3(1.77, 8.21, -1.88)
+rotation = Vector3(0, 0, -0.08)
+script = ExtResource("1")
+model_path = "res://assets/models/architecture/notices.glb"
+load_on_ready = true
+
+[node name="Laundry" type="Node3D" parent="TopFloor"]
+position = Vector3(4.86, 9.07, -1.38)
+scale = Vector3(0.69, 0.73, 0.75)
+script = ExtResource("1")
+model_path = "res://assets/models/architecture/clothesline.glb"
+load_on_ready = true
