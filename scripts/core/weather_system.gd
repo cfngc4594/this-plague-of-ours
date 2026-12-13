@@ -240,6 +240,10 @@ static func generate_radio_broadcast(run_state: RunState) -> Dictionary:
 	else:
 		sec_note = "庇护所外墙破洞已全部封堵，防卫条件明显改善，但夜间仍有零星盗贼出没。"
 
+	if run_state.outbreak:
+		sec_note = OutbreakSites.street_report(day)
+		if run_state.entrance().remaining == 0:
+			sec_note += " 守夜的人记得叫醒同伴。"
 	var market_title: String = "集市快报 · %s" % String(mev["title"])
 	var market_body: String = "%s %s" % [String(mev["summary"]), sec_note]
 
@@ -267,6 +271,14 @@ static func generate_radio_broadcast(run_state: RunState) -> Dictionary:
 		else:
 			war_title = "北岭交通台 · 北桥中断"
 			war_body = "河冰撞塌了北桥。老厂区供水吃紧，手机时通时断。抢修队正在南岸搭便桥。"
+
+	if run_state.outbreak:
+		if endless:
+			war_body = "便桥限时放行。接驳车上一次经过老厂区，还看见感染者在路两边的楼里徘徊。"
+		elif day == target:
+			war_body = "桥面已清空。明早六点，接驳车停靠机修厂正门。司机不会鸣笛，请在窗口留意车灯。"
+		else:
+			war_body += " 感染者还会循声搜楼，请留意楼道里的脚步。"
 
 	if CountyErrands.district_heat(run_state) > 0:
 		weather_body += " 三号楼已接回暖气，室温最多提高 2°C。"

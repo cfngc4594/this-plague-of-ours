@@ -78,7 +78,7 @@ func _warn() -> void:
 	stage = Stage.WARNING
 	seconds = ENTRY_WARNING
 	alarmed = _state.street.level >= StreetNoise.NOTICE
-	_kind = [&"listener", &"runner", &"heavy"][(_day - 1) % 3]
+	_kind = OutbreakSites.street_kind(_day)
 	_set_flags()
 	front.suspend_work()
 	_slow_down()

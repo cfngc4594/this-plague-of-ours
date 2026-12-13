@@ -124,6 +124,13 @@ func set_night_mode(is_night: bool) -> void:
 		else:
 			_hint_lbl.text = "单击步行    双击奔跑    拖拽 / WASD 平移\n滚轮 / = / - / Z 缩放    1 / 2 / 3 / Tab 切人\nF / 空格 / 双击头像切换跟随\nI 公共仓库    P 暂停    M 静音"
 
+		if GameState.run_state and GameState.run_state.outbreak:
+			if not is_night:
+				_hint_lbl.text += "\n白天也会搜楼。点左侧单元门修补、加固。"
+				_hint_lbl.text += "\n全员躲藏，分头走到暗处。" if _touch else "\nG 全员躲藏，分头走到暗处。"
+			_hint_lbl.text += "\n被看见时躲不住。闹钟留在原地，4 秒后响。"
+			_hint_lbl.text += "\n点靠近的感染者推开它，赶快离开。" if _touch else "\nR 放闹钟    X 推开身边的感染者"
+
 
 func _on_camera_focus_changed(focused_node: Node3D) -> void:
 	if _focus_badge != null:

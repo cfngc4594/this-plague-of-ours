@@ -106,6 +106,8 @@ static func create_new_run(target_days: int = ShelterConstants.DEFAULT_CEASEFIRE
 	rs.last_morning_report = [
 		"北岭县，机修厂家属院三号楼。北桥断了，先清出能睡觉的地方，备足 %d 天的吃食和柴火。" % rs.ceasefire_target_day,
 	]
+	if rs.outbreak:
+		rs.last_morning_report.append("白天也会有感染者搜楼。点左侧单元门加固，听见脚步就去暗处躲藏。")
 	return rs
 
 

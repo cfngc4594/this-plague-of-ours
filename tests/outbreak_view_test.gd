@@ -84,12 +84,25 @@ func _run() -> void:
 	game.active_save_path = slot
 	add_child(game)
 	game.game_flow.set_process(false)
-	game.shelter_hud.story.skip()
+	var hud := game.shelter_hud
+	hud.story._process(10.2)
+	await picture("opening", Vector3.ZERO, 5)
+	check(hud.story.is_panel_open() and not hud.outbreak_strip.is_visible_in_tree(), "Opening hides orders")
+	hud.story.skip()
+	check("躲藏" in hud.controls._hint_lbl.text and "闹钟" in hud.controls._hint_lbl.text, "Watch controls in help")
+	hud.new_run_dialog.open_panel()
+	await picture("duration", Vector3.ZERO, 4)
+	check(not hud.outbreak_strip.is_visible_in_tree(), "No orders over the new run dialog")
+	hud.new_run_dialog.close_panel()
 	game.shelter_camera.set_process(false)
 	watch = (game.world_root.area as ShelterArea).watch
 	var home := game.shelter_camera.position
 	await picture("morning", home, 52)
 	_layout(false)
+	hud.toggle_controls_hint()
+	await picture("help", Vector3.ZERO, 4)
+	check(hud.controls._hint_panel.get_global_rect().end.y <= hud.controls.size.y, "Help fits")
+	hud.controls.close_menu()
 	var strip := game.shelter_hud.outbreak_strip
 	GameState.run_state.day_minutes = 650
 	until(STAGE.WARNING)

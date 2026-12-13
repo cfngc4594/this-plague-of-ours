@@ -18,6 +18,13 @@ const MEMORIES := {
 	&"katia": "她画过这扇窗。本子后面，还有几页空白。",
 	&"bruno": "厨房里，那把缺了口的长柄勺还挂在原处。",
 }
+const OUTBREAK_LINES := [
+	"送饺子到机修厂家属院，北桥断了。",
+	"林岚把我拉进三号楼，关了我的手机。",
+	"隔壁的闹钟一响，楼道里的脚步全停了。",
+	"那些感染者挨家推门，推不开就撞。",
+	"她凑到我耳边说，别出声。它们在听。",
+]
 const OPENING_LINES := [
 	"北岭县断了桥。手机也没了信号。",
 	"送到机修厂家属院，车在冰上摔了。",
@@ -158,7 +165,10 @@ func _process(delta: float) -> void:
 			if before < beat and _seconds >= beat:
 				AudioManager.play_sfx(&"ui_paper", -7.0)
 		if before < 8.6 and _seconds >= 8.6:
-			AudioManager.play_sfx(&"door_close", -11.0)
+			if GameState.run_state.outbreak:
+				AudioManager.play_sfx(&"door_batter", -6.0)
+			else:
+				AudioManager.play_sfx(&"door_close", -11.0)
 	if _seconds >= DURATIONS[moment]:
 		if not _losses.is_empty() or moment != _ending:
 			_next()
@@ -211,14 +221,17 @@ func _draw_opening() -> void:
 		return
 	var title := out * smoothstep(0.52, 1.55, _seconds)
 	_at(Vector2(-516, -180))
-	draw_string(_headline, Vector2.ZERO, "第 1 天    ·    周远的手记", HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "SectionTitle"), Color(AMBER, title))
+	var outbreak := GameState.run_state.outbreak != null
+	var lines := OUTBREAK_LINES if outbreak else OPENING_LINES
+	var caption := "北岭县 · 失序     /     周远的手记" if outbreak else "第 1 天    ·    周远的手记"
+	draw_string(_headline, Vector2.ZERO, caption, HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "SectionTitle"), Color(AMBER, title))
 	draw_string(_headline, Vector2(0, 74), "最后一单", HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "StoryTitle"), Color(PAPER, title))
 	_line(Vector2(0, 97), 108 * title, Color(AMBER, title))
-	for i in OPENING_LINES.size():
+	for i in lines.size():
 		var beat: float = [1.7, 3.3, 3.95, 6.3, 7.4][i]
 		var a := smoothstep(beat, beat + 0.85, _seconds)
 		var y := 149.0 + i * 38 + (16 if i > 0 else 0) + (16 if i > 2 else 0)
-		draw_string(_font, Vector2(0, y + (1.0 - a) * 6), OPENING_LINES[i], HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "CompactTitle"), Color(PAPER, a * out))
+		draw_string(_font, Vector2(0, y + (1.0 - a) * 6), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size", "CompactTitle"), Color(PAPER, a * out))
 	_photo(&"pavle", Vector2(158, -68), -8, smoothstep(1.25, 2.6, _seconds), out)
 	_photo(&"katia", Vector2(355, 64), 6, smoothstep(3.5, 4.85, _seconds), out)
 
@@ -268,7 +281,8 @@ func _draw_dawn() -> void:
 	var origin := Vector2.ZERO
 	match moment:
 		Moment.LOSS:
-			title = ShelterLayoutConfig.get_survivor_display_name(_remembered) + "没有回来"
+			var name_text := ShelterLayoutConfig.get_survivor_display_name(_remembered)
+			title = name_text + ("离开了我们" if run.outbreak else "没有回来")
 			text = MEMORIES.get(_remembered, "今早，餐桌旁多了一把空椅子。")
 			_photo(_remembered, Vector2(-316, 0), -5, 1.0, alpha)
 			origin = Vector2(135, 0)
@@ -286,6 +300,9 @@ func _draw_dawn() -> void:
 		Moment.PEACE:
 			title = "北桥通车了"
 			text = "第一辆班车开过铁道口，司机按了三声喇叭。"
+			if run.outbreak:
+				title = "接驳车来了"
+				text = "车停在厂门口，没按喇叭。司机朝三号楼挥了挥手。"
 		Moment.DEFEAT:
 			title = "最后一页"
 			text = "风翻过了手记，今天这一页没有人写。"

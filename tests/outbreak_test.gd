@@ -38,6 +38,7 @@ func _run() -> void:
 	seed(628)
 	AudioManager.settings_path = _slot + ".cfg"
 	ShelterMain.skip_autoload_on_boot = false
+	_check_broadcasts()
 	await _check_save_isolation()
 	await _check_noise()
 	await _check_repairs()
@@ -47,6 +48,18 @@ func _run() -> void:
 	AudioManager.delete_settings(AudioManager.settings_path)
 	print("=== Outbreak: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
+
+
+func _check_broadcasts() -> void:
+	var rs := RunState.create_new_run(6, true)
+	for day in range(1, 7):
+		rs.day = day
+		var news := WeatherSystem.generate_radio_broadcast(rs)
+		_check(OutbreakSites.street_report(day) in news.market_body, "Radio and incoming profile agree")
+		_check("窃贼" not in news.market_body, "The old burglary hint is replaced")
+	_check("不会鸣笛" in WeatherSystem.generate_radio_broadcast(rs).war_body, "Quiet evacuation")
+	rs.endless_mode = true
+	_check("感染者" in WeatherSystem.generate_radio_broadcast(rs).war_body, "Endless patrols")
 
 
 func _check_save_isolation() -> void:

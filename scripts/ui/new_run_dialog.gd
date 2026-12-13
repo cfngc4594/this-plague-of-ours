@@ -21,4 +21,10 @@ func _start(days: int) -> void:
 
 
 func open_panel() -> void:
+	if GameState.run_state and GameState.run_state.outbreak:
+		var page := $Center/ModalShell/Card/Content
+		page.get_node("Title").text = "北岭县 · 失序"
+		page.get_node("Description").text = "守住三号楼，等北桥通车。白天也有感染者搜楼，奔跑和施工会把它们引来。"
+		page.get_node("Standard/Description/Details").text = "寒潮在第 5 到第 9 天。白天加固单元门，入夜安排人放哨，再去老厂区找吃的。"
+		page.get_node("Quick/Description/Details").text = "第 3 天就有邻居来敲门。别把访客和撞门的感染者弄混了。"
 	_open_modal()

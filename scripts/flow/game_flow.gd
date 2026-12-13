@@ -79,7 +79,9 @@ func start(
 func _on_story_finished(last: int) -> void:
 	if last == Moment.OPENING:
 		var selected := GameState.get_selected_survivor() as SurvivorAgent
-		if selected:
+		if selected and GameState.run_state.outbreak:
+			voices.speak(selected, "大白天也来搜楼。趁早把左边的单元门加固吧。", &"thought")
+		elif selected:
 			voices.speak(selected, "先找些木头吧。天黑前，得想办法搭张床。", &"thought")
 	elif last in [Moment.PEACE, Moment.DEFEAT]:
 		var rs := GameState.run_state
@@ -278,7 +280,10 @@ func _show_exploration(loc: Dictionary, resume: Dictionary = {}) -> void:
 	GameState.emit_time_update()
 	GameState.backpack_changed.emit()
 	var title := "第 %d 夜   ·   %s" % [GameState.run_state.day, loc["name"]]
-	voices.announce(title, "天亮前撤离    05:00" if resume.is_empty() else "继续上次的拾荒")
+	var line := "天亮前撤离    05:00" if resume.is_empty() else "继续上次的拾荒"
+	if GameState.run_state.outbreak and resume.is_empty():
+		line = "放闹钟引开感染者    ·    05:00 前撤离"
+	voices.announce(title, line)
 	if resume.is_empty() and loc.has("walkway"):
 		voices.speak(scavenger, loc.get("arrival_hint", "左边断台上好像有个柜子。我应该能跳过去。"), &"thought")
 
@@ -416,7 +421,8 @@ func _on_warning() -> void:
 	life.reset()
 	voices.clear()
 	_hud.close_action_popup()
-	voices.announce("单元门外有脚步", "停下手里的活，离开门边")
+	var hint := "点「躲藏」，让大家走进暗处" if DisplayServer.is_touchscreen_available() else "按 G 全员躲藏，别再弄出声响"
+	voices.announce("单元门外有脚步", hint)
 
 
 func _on_passed() -> void:

@@ -34,6 +34,17 @@ const TYPES := {
 }
 
 
+static func street_kind(day: int) -> StringName:
+	return [&"listener", &"runner", &"heavy"][maxi(0, day - 1) % 3]
+
+
+static func street_report(day: int) -> String:
+	match street_kind(day):
+		&"listener": return "三号楼的街坊说，今天有个影子贴着门听，连楼上拖椅子的声音都听得见。"
+		&"runner": return "厂门口有人报信，今天有个跑得特别快的。别等它看见你才往暗处躲。"
+		_: return "听见连着几下重响就离门远点，昨儿六号楼的木门没撑多久。"
+
+
 static func profile(id: StringName, kind: StringName, floor_id: int, x: float) -> Dictionary:
 	var spec: Dictionary = TYPES[kind].duplicate()
 	spec.merge({"id": id, "kind": kind, "floor": floor_id, "x": x, "facing": -signf(x)})

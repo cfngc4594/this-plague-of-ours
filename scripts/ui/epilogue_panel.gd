@@ -73,6 +73,14 @@ func show_epilogue(is_victory: bool, run_state: RunState, extra_report: Array[St
 		intro.text = "第 %d 天黎明，班车又停在了机修厂门口。沿街的窗子一扇接一扇打开了。" % run_state.day
 	else:
 		intro.text = "第 %d 天黎明，屋里没有人醒来。墙上的粉笔印停在了昨天。" % run_state.day
+	if run_state.outbreak:
+		_headline_lbl.text = "北桥以北" if is_victory else "三号楼的最后一页"
+		if is_victory:
+			intro.text = "第 %d 天，接驳车开过了北桥。隔着一层白霜，能看见厂区的烟囱慢慢矮下去。" % run_state.day
+		else:
+			intro.text = "第 %d 天，三号楼里只剩下挂钟的声音。再没有人给它上弦了。" % run_state.day
+		intro.text += "\n白天被闯入 %d 次    ·    推开感染者脱身 %d 次" % [
+			run_state.outbreak.intrusions, run_state.outbreak.escapes]
 	_story_box.add_child(intro)
 
 	for sid in run_state.get_roster_ids():
@@ -94,7 +102,7 @@ func show_epilogue(is_victory: bool, run_state: RunState, extra_report: Array[St
 
 	if not extra_report.is_empty():
 		var report := Label.new()
-		report.text = "最后一夜\n" + "\n".join(extra_report)
+		report.text = ("最后的记录\n" if run_state.outbreak else "最后一夜\n") + "\n".join(extra_report)
 		report.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		report.theme_type_variation = &"Caption"
 		_story_box.add_child(report)
