@@ -65,7 +65,7 @@ func build(coat_color: Color, accent_color: Color, survivor_id: StringName = &""
 	var overrides: Dictionary = {
 		"Char_Coat": coat_color,
 		"Char_Accent": accent_color,
-		"Char_Pants": coat_color.darkened(0.38),
+		"Char_Pants": Color("252931") if survivor_id == &"pavle" else coat_color.darkened(0.38),
 	}
 	if _rig_adapter.load_character_glb(glb_path, overrides):
 		_use_skeletal_rig = true

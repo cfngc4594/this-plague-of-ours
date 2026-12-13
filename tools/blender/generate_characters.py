@@ -219,14 +219,33 @@ def sculpt_head(cb, style, skin, hair, hat, accent, dark):
     cb.loft([(1611, 0, 22, 83, 110), (1670, 0, -3, 90, 109),
              (1727, -6, 0, 72, 91), (1750, -11, -7, 35, 45)], 12, hair, "Head",
             warp=hairline)
-    if female:
-        for s in (-1, 1):
-            cb.loft([(1418+s*15, 74*s, 48, 21, 34, -s*16), (1490, 66*s, 45, 48, 68),
-                     (1590, 59*s, 38, 44, 92), (1686, 49*s, 13, 44, 81)], 7, hair,
-                    lambda i, *_: blend("Neck", "Head", (.5, .8, 1, 1)[i]))
+    if style == "rider":
+        # The skirt drops behind the ears, leaving the face open. The brow,
+        # piping and straps all follow the same head joint as the helmet.
+        def shell(p, i, x, y):
+            if i <= 1:
+                p.z -= (47 + 22*y) * min(1.0, max(0.0, 1.1 + y*1.4))
+        cb.loft([(1640, 0, 4, 106, 130), (1657, 0, 4, 113, 139),
+                 (1695, 0, 3, 116, 136), (1708, 0, 1, 111, 130),
+                 (1761, 0, 2, 75, 89), (1779, 0, 0, 31, 32)],
+                12, hat, "Head", bands={1: dark, 3: accent}, warp=shell)
+        cb.loft([(1633, 0, -134, 83, 53), (1645, 0, -128, 85, 58)],
+                7, dark, "Head", warp=lambda p, i, x, y: setattr(p, "z", p.z + 12*y))
+        for side in (-1, 1):
+            cb.loft([(1518, 22*side, -62, 18, 10), (1549, 63*side, -58, 6, 13),
+                     (1622, 93*side, -18, 7, 17)], 4, dark, "Head", caps=False)
+    elif female:
+        # Low ponytail, wool hair tie and loose wisps at the temples.
+        cb.loft([(1410, -28, 172, 21, 22), (1490, -23, 156, 42, 43),
+                 (1575, -12, 116, 27, 28), (1591, -9, 104, 30, 31),
+                 (1635, 0, 69, 62, 60)], 8, hair,
+                lambda i, *_: blend("Neck", "Head", (.42, .78, 1, 1, 1)[i]),
+                bands={3: accent})
     elif style == "beard_glasses":
-        cb.loft([(1492, 0, -77, 28, 29), (1539, 0, -60, 62, 62),
-                 (1572, 0, -49, 70, 61), (1606, 0, -10, 77, 30)], 9, hair, "Head")
+        cb.loft([(1553, 0, -101, 35, 11), (1569, 0, -104, 29, 10)],
+                6, hair, "Head")
+        cb.loft([(1606, 0, -104, 12, 4), (1613, 0, -107, 13, 5)],
+                4, dark, "Head")
     elif style == "beanie":
         cb.loft([(1642, 0, 5, 96, 117, 5), (1678, 0, 2, 101, 122, 4),
                  (1684, 0, 1, 95, 115), (1731, -2, 12, 86, 89),
@@ -278,7 +297,9 @@ def build_outerwear(cb, spec, coat, lining, accent, dark):
         (1215, -1, -2, 176, 130, -25), (1309, 0, -8, 190, 135, -4),
         (1387, 0, 0, 207, 112, 2), (1445, 0, 4, 174, 98),
         (1469, 0, 4, 83, 72),
-    ], 12, coat, drape, warp=wrinkles, bands={1: lining, 5: dark}, caps=False)
+    ], 12, coat, drape, warp=wrinkles,
+        bands={1: dark, 5: accent, 10: dark} if spec["head_style"] == "rider" else {1: lining, 5: dark},
+        caps=False)
 
     # Open lapels, pocket slits, and a raised collar.
     for s in (-1, 1):
@@ -299,12 +320,34 @@ def build_outerwear(cb, spec, coat, lining, accent, dark):
                 6, accent, lambda i, *_: blend("Spine", "Spine1", (.4, .77, 1, 1)[i]))
 
 
-def build_pack(arm_obj, spec, canvas, lining, leather):
+def build_delivery_box(cb, load, shell, piping, tape):
+    # An insulated box with a raised lid, square sides and clipped corners.
+    def corners(p, i, x, y):
+        index = round(math.atan2(x, -y) * 4 / math.pi) % 8
+        width, depth = [(184, 132), (192, 140), (192, 140), (192, 140),
+                        (192, 140), (198, 146), (198, 146), (181, 130)][i]
+        p.x = width * (-.91, .91, 1, 1, .91, -.91, -1, -1)[index]
+        p.y = 259 + depth * (-1, -1, -.89, .89, 1, 1, .89, -.89)[index]
+
+    cb.loft([(z, 0, 0, 1, 1) for z in (979, 1002, 1093, 1124, 1323, 1342, 1398, 1411)],
+            8, shell, load, bands={1: piping, 3: tape, 5: piping, 7: piping}, warp=corners)
+    for s in (-1, 1):
+        cb.loft([(1085, 140*s, 132, 19, 12), (1190, 179*s, 4, 19, 27),
+                 (1310, 127*s, -113, 22, 18), (1439, 124*s, -72, 21, 23),
+                 (1448, 129*s, 23, 23, 22), (1358, 118*s, 148, 22, 23)],
+                4, piping, lambda i, *_: load if i in (0, 5) else "Spine1", caps=False)
+
+
+def build_pack(arm_obj, spec, canvas, lining, leather, accent):
     # Its own skinned object so survivors can leave it off indoors.
     cb = SkinnedCharBuilder("TravelPack")
+    load = {"Spine1": .64, "Spine": .36}
+    if spec["head_style"] == "rider":
+        build_delivery_box(cb, load, canvas, leather, accent)
+        cb.finalize_skinned_mesh(arm_obj)
+        return
     w, d, h = [round(v * 500) for v in spec["pack_size"]]
     y = 107 + d
-    load = {"Spine1": .64, "Spine": .36}
     cb.loft([(1190-h, 0, y, w-28, d-22, -4), (1230-h, 0, y+8, w, d, 5),
              (1170, 0, y+14, w+10, d+10, -9), (1160+h, 0, y, w, d, -5),
              (1200+h, 0, y-10, w-20, d-20, -8)], 9, canvas, load)
@@ -322,7 +365,7 @@ def build_pack(arm_obj, spec, canvas, lining, leather):
     cb.finalize_skinned_mesh(arm_obj)
 
 
-def build_limbs(cb, side, sign, width, coat, pants, boots, skin):
+def build_limbs(cb, side, sign, width, coat, pants, boots, skin, tape=None):
     upper, lower, hand = (side + part for part in ("UpperArm", "LowerArm", "Hand"))
 
     def sleeve_weights(i, *_):
@@ -344,7 +387,8 @@ def build_limbs(cb, side, sign, width, coat, pants, boots, skin):
         (1143, 216, 6, 62, 66, 12), (1173, 214, 6, 56, 60, -14),
         (1262, 203, 1, 64, 73, 12), (1351, 197, 3, 71, 79, -11),
         (1406, 180, 4, 68, 64, -11), (1434, 169, 3, 44, 42, -12)
-    ], 7, coat, sleeve_weights, warp=sleeve, bands={1: boots, 5: pants})
+    ], 7, coat, sleeve_weights, warp=sleeve,
+        bands={1: boots, 5: pants, 7: tape, 10: boots} if tape else {1: boots, 5: pants})
 
     # Wrist, flattened palm, curled knuckles and a separate thumb.
     wrist = 225 * sign * (.5 + width * .5)
@@ -387,25 +431,26 @@ def add_layers(cb, spec, coat, lining, dark, hair, canvas):
     # At game scale these broad folds and asymmetric accents read more clearly
     # than small surface details, especially when the figures are backlit.
     style = spec["head_style"]
-    if style in ("short_hair", "beanie"):
+    if style in ("rider", "beanie"):
         # Collapsed hood gathered at the nape.
         cb.loft([(1299, -11, 133, 62, 36, -16), (1377, 1, 108, 131, 70, 9),
                  (1428, -5, 71, 145, 87, -20), (1477, 0, 49, 113, 88, 11)],
                 9, coat, "Spine1", bands={3: lining})
-        if style == "short_hair":
-            cb.loft([(1514, 0, -71, 33, 35), (1543, 0, -54, 59, 56),
-                     (1570, 0, -32, 64, 48)], 9, canvas, "Head")
     if style == "long_hair":
         # Two flyaways, one tucked behind the ear.
         for s in (-1, 1):
             cb.loft([(1461 + s*31, 85*s, -28, 4, 6), (1544, 84*s, -44, 13, 19),
                      (1631, 72*s, -36, 17, 22)], 5, hair, "Head")
     if style == "beard_glasses":
-        # Dark apron, folded down and tied at the waist.
+        # Scuffed work apron, tied at the waist.
         cb.loft([(774, 0, -136, 161, 44, 20), (936, -1, -112, 171, 42, 9),
                  (1009, 0, -83, 152, 37, -21)], 8, canvas,
                 lambda i, x, y: blend("Hips", "LeftUpperLeg" if x > 0 else "RightUpperLeg",
                                       (.68, .03, 0)[i]), bands={2: dark})
+        cb.loft([(991, 0, -113, 148, 32), (1154, 0, -115, 123, 29),
+                 (1284, 0, -132, 88, 26), (1308, 0, -135, 92, 26)], 6, canvas,
+                lambda i, *_: blend("Spine", "Spine1", (0, .36, .94, 1)[i]),
+                bands={3: lining})
         for s in (-1, 1):
             cb.loft([(1610, 69*s, -43, 6, 52), (1616, 69*s, -42, 7, 55)],
                     5, dark, "Head")
@@ -440,8 +485,9 @@ def build_character_mesh(arm_obj, spec: dict):
     sculpt_head(cb, spec["head_style"], m_skin, m_hair, m_hat, m_accent, m_boots)
     add_layers(cb, spec, m_coat, m_lining, m_boots, m_hair, m_gear)
     for side, sign in (("Left", 1), ("Right", -1)):
-        build_limbs(cb, side, sign, spec["body_width"], m_coat, m_pants, m_boots, m_skin)
-    build_pack(arm_obj, spec, m_gear, m_lining, m_boots)
+        tape = m_accent if spec["head_style"] == "rider" else None
+        build_limbs(cb, side, sign, spec["body_width"], m_coat, m_pants, m_boots, m_skin, tape)
+    build_pack(arm_obj, spec, m_gear, m_lining, m_boots, m_accent)
     return cb.finalize_skinned_mesh(arm_obj)
 
 
@@ -850,21 +896,22 @@ CHARACTER_SPECS = [
     {
         "rel_path": "characters/survivor_pavle.glb",
         "mesh_name": "SurvivorPavle",
-        "coat_color": (0.24, 0.26, 0.29),
-        "accent_color": (0.68, 0.64, 0.56),
-        "hair_color": (0.16, 0.14, 0.12),
-        "head_style": "short_hair",
+        "coat_color": (0.81, 0.51, 0.08),
+        "accent_color": (0.91, 0.85, 0.64),
+        "hair_color": (0.07, 0.06, 0.05),
+        "hat_color": (0.94, 0.62, 0.09),
+        "gear_color": (0.91, 0.57, 0.05),
+        "head_style": "rider",
         "body_width": 0.98,
         "coat_hem_z": 0.773,
-        "pack_size": (0.25, 0.14, 0.36),
-        "has_scarf_tail": True,
+        "has_scarf_tail": False,
     },
     {
         "rel_path": "characters/survivor_katia.glb",
         "mesh_name": "SurvivorKatia",
         "coat_color": (0.32, 0.28, 0.27),
         "accent_color": (0.76, 0.44, 0.24),
-        "hair_color": (0.12, 0.10, 0.10),
+        "hair_color": (0.065, 0.060, 0.065),
         "head_style": "long_hair",
         "body_width": 0.90,
         "coat_hem_z": 0.629,
@@ -876,7 +923,8 @@ CHARACTER_SPECS = [
         "mesh_name": "SurvivorBruno",
         "coat_color": (0.27, 0.30, 0.25),
         "accent_color": (0.76, 0.68, 0.42),
-        "hair_color": (0.13, 0.11, 0.10),
+        "hair_color": (0.22, 0.21, 0.20),
+        "gear_color": (0.50, 0.48, 0.40),
         "head_style": "beard_glasses",
         "body_width": 1.08,
         "coat_hem_z": 0.747,
