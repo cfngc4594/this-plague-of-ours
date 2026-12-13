@@ -152,7 +152,8 @@ func _notification(what: int) -> void:
 func _save_exposure() -> void:
 	if _drill:
 		if GameState.run_state.outbreak.bites.is_empty():
-			voices.announce("感染已阻断", "左上角返回本局，也可以在菜单里再试一次")
+			voices.clear()
+			voices.announce("感染已阻断", "点「返回本局」或在菜单里重试演练")
 		return
 	if GameState.is_night_scavenge_active():
 		save_night_progress()

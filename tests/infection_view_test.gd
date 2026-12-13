@@ -324,8 +324,22 @@ func _practice_controls() -> void:
 	check(game.game_flow.save_home_progress(), "Write a normal campaign before the trial")
 	var disk := FileAccess.get_file_as_string(slot)
 	await _open_drill()
-	_tap(hud.outbreak_strip.alert.use)
+	var alert := hud.outbreak_strip.alert
+	var anchor := alert.position
+	_tap(hud.controls._menu)
+	await picture("drill_alert_menu", Vector3.ZERO, 4)
+	check(not hud.controls._actions.get_global_rect().intersects(alert.get_global_rect()), "Expanded menu clears the countdown")
+	hud.controls.toggle_hint()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_tap(alert.use)
+	check(GameState.infection.doses() == 1, "A tap on help cannot spend a hidden dose")
+	hud.controls.toggle_hint()
+	_tap(alert.use)
 	await picture("drill_rescue", Vector3.ZERO, 10)
+	var notices := game.game_flow.voices._events
+	check(notices.size() == 1 and notices.front().title == "感染已阻断", "Replace the old question immediately")
+	hud.controls.close_menu()
 	check(GameState.infection.doses() == 0 and GameState.run_state.outbreak.bites.is_empty(), "Practice cure by tapping")
 	_tap(hud.controls._menu)
 	await picture("drill_menu", Vector3.ZERO, 4)
@@ -333,6 +347,8 @@ func _practice_controls() -> void:
 	_tap(hud.controls._new_btn)
 	await get_tree().process_frame
 	check(GameState.infection.doses() == 1 and GameState.infection.clock_for(RIDER) != null, "Practice retry")
+	await get_tree().process_frame
+	check(alert.position.is_equal_approx(anchor), "Restore the normal alert position after closing the menu")
 	GameState.advance_daytime_clock(91.0 / GameState.daytime_rate())
 	await picture("drill_turned", Vector3.ZERO, 4)
 	var leave := hud._day_top_bar.get_node("EndDay") as Control

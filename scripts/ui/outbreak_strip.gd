@@ -22,6 +22,8 @@ var buttons: Dictionary[StringName, BaseButton] = {}
 var headline := ""
 var _world: WorldRoot
 var _camera: ShelterCamera
+var _actions: Control
+var _alert_top := 0.0
 var _night := false
 var _noise := 0.0
 var _danger := false
@@ -48,7 +50,8 @@ func _button(id: StringName, tip: String) -> BaseButton:
 	return button
 
 
-func setup(world: WorldRoot, camera: ShelterCamera) -> void:
+func setup(world: WorldRoot, camera: ShelterCamera, actions: Control) -> void:
+	_actions = actions
 	name = "OutbreakStrip"
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_world = world
@@ -76,7 +79,8 @@ func fit_layout() -> void:
 	size = Vector2(width, 52)
 	position = Vector2(extent.x - width - 109, 5)
 	# Short displays use the second row for the location and event notices.
-	alert.position = Vector2(extent.x - position.x - alert.size.x - 10, 146 if extent.x < 1110 else 56)
+	_alert_top = 146.0 if extent.x < 1110 else 56.0
+	alert.position = Vector2(extent.x - position.x - alert.size.x - 10, _alert_top)
 	buttons[&"cover"].visible = not _night
 	var count := 2 if _night else 3
 	var w := floorf(clampf(width / (count + 2.1), 51, 123))
@@ -187,6 +191,10 @@ func _process(delta: float) -> void:
 	else:
 		_outside(actor, delta)
 	alert.refresh()
+	if alert.visible:
+		# Keep both menu rows and the dose clickable, even mid-chase.
+		var below_menu := _actions.get_global_rect().end.y + 6 - global_position.y if _actions.visible else 0.0
+		alert.position.y = maxf(_alert_top, below_menu)
 	status.disabled = not is_instance_valid(_target)
 	_near = area.response.nearest(actor) != null
 	_yard = area.response.at_exit(actor)

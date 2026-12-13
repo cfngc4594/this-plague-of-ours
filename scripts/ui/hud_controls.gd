@@ -95,8 +95,9 @@ func _input(event: InputEvent) -> void:
 	if not (_actions.visible or _hint_panel.visible):
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		for target in [_menu, _actions, _hint_panel]:
-			if target.visible and target.get_global_rect().has_point(event.position):
+		# Keep a relocated treatment button still between press and release.
+		for target in [_menu, _actions, _hint_panel, bite_alert]:
+			if is_instance_valid(target) and target.is_visible_in_tree() and target.get_global_rect().has_point(event.position):
 				return
 		close_menu()
 
