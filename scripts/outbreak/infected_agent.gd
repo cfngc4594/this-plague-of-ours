@@ -243,7 +243,7 @@ func _think(delta: float) -> void:
 		_destination = goal
 		_reroute = 0.25
 		if not _plot_path_to(goal):
-			_search_here()
+			_search_here(false)
 			return
 	var speed := walking_speed
 	if target or (mind.lead == LEAD.SIGHT and mind.age < 3.0):
@@ -279,11 +279,11 @@ func _check_shadow() -> void:
 		break
 
 
-func _search_here() -> void:
+func _search_here(arrived := true) -> void:
 	# Check a hiding place only at a strong, exact sound source. During
 	# an ordinary sweep an unseen occupant can safely let it pass.
-	_inspect_shadow = mind.lead == LEAD.SOUND and mind.strength >= 0.40
-	mind.finish_room()
+	_inspect_shadow = arrived and mind.lead == LEAD.SOUND and mind.strength >= 0.40
+	mind.finish_room(position if arrived else Vector3.INF)
 	mind.forget_lead(true)
 	_path.clear()
 	_pause = 1.65

@@ -98,7 +98,16 @@ func forget_lead(after_inspection := false) -> void:
 	strength = 0.0
 
 
-func finish_room() -> void:
+func finish_room(at := Vector3.INF) -> void:
+	# Inspecting a sound near a room centre also covers the regular stop.
+	# It is the actual arrival, not hearing a distant sound, that counts.
+	if room.is_empty() and lead != Lead.NONE and at.is_finite():
+		var nearest := 1.15
+		for id in rooms:
+			var distance := rooms[id].distance_to(at)
+			if distance < nearest:
+				room = id
+				nearest = distance
 	if not room.is_empty() and not checked.has(room):
 		checked.append(room)
 	room = ""

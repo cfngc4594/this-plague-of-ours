@@ -23,6 +23,7 @@ func _run() -> void:
 	var graph := NavGraph.new()
 	graph.build_default_shelter_graph()
 	_test_rounds(graph, ShelterLayoutConfig.get_room_bays(), "home")
+	_test_stop_at_sound(graph)
 	for loc in ScavengeLocationDatabase.get_all_locations():
 		graph.build_from_location_config(loc)
 		_test_rounds(graph, loc.room_bays, loc.id)
@@ -64,6 +65,18 @@ func _test_memory() -> void:
 	check(not resumed.revisit_sighting(), "No endless cycle between two rooms")
 	mind.tick(InfectedMemory.LEAD_LIFETIME - 4)
 	check(not mind.revisit_sighting(), "A long diversion gives the survivor time to disappear")
+
+
+func _test_stop_at_sound(graph: NavGraph) -> void:
+	var mind := InfectedMemory.new()
+	mind.map_rooms(ShelterLayoutConfig.get_room_bays(), graph)
+	var alarm := Vector3(-5.4, 3.2, 0)
+	check(mind.listen(Vector3.ZERO, alarm, 14, 1, 0), "Heard the clock upstairs")
+	check(mind.checked.is_empty(), "No remote visit credit")
+	mind.finish_room(alarm)
+	mind.forget_lead(true)
+	check(mind.checked.size() == 1 and mind.inspected_storeys(graph).has(3.2), "One real stop upstairs")
+	check(mind.choose_room(alarm, graph, []) and mind.point.distance_to(alarm) > 1.15, "No second stop at the same clock")
 
 
 func _test_rounds(graph: NavGraph, bays: Array, label: String) -> void:
