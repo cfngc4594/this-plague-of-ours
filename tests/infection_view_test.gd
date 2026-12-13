@@ -85,6 +85,7 @@ func _run() -> void:
 	check(GameState.night_backpack.get_item_count(&"blocker") == 0 and not system.clock_for(RIDER), "Night touch treatment")
 	await _rescue_choices()
 	await _indoor_alert()
+	await _stair_encounter()
 	await _former_neighbors()
 	game.queue_free()
 	await get_tree().process_frame
@@ -196,6 +197,36 @@ func _rescue_choices() -> void:
 	_tap(panel._choices[RIDER])
 	_tap(panel.get_node("%Return"))
 	check(GameState.run_state.day == 2 and GameState.run_state.get_alive_survivor_ids() == [RIDER], "Last-minute help at the cutoff")
+
+
+func _stair_encounter() -> void:
+	game.start_new_run()
+	game.shelter_hud.story.skip()
+	game.shelter_camera.set_process(false)
+	var rider := GameState.get_survivor(RIDER) as SurvivorAgent
+	var other := GameState.get_survivor(NEIGHBOR) as SurvivorAgent
+	rider.position = Vector3(0.47, 3.2, 0)
+	rider.facing_x = 1
+	other.position = Vector3(1.3, 3.2, 0)
+	other.facing_x = -1
+	var point := Vector3(-0.46, 4.42, 9.15)
+	await picture("stairs_normal", point, 5)
+	GameState.infection.bite(RIDER)
+	GameState.infection.turn_at_home(RIDER)
+	var agent := GameState.get_npc(&"turned_pavle") as InfectedAgent
+	for i in 70:
+		agent.step_simulation(0.05)
+	await picture("stairs_contact", point, 14)
+	check(agent.in_reach(other), "Close approach behind the landing")
+	var stairs := game.world_root.area.find_children("*", "Node", true, false).filter(func(child: Node) -> bool:
+		return child.get_script() == preload("res://scripts/outbreak/stair_cutaway.gd"))
+	var active := 0
+	for stair in stairs:
+		if stair._find_encounter().w > 0 and not stair._materials.is_empty():
+			active += 1
+	check(stairs.size() == 2 and active == 1, "Only the obstructing stair softens")
+	agent.is_visible_in_fog = false
+	check(stairs.all(func(stair): return stair._find_encounter().w == 0), "An unseen figure never reveals itself through the stairs")
 
 
 func _former_neighbors() -> void:

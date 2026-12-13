@@ -186,6 +186,10 @@ func _build_staircase_parametric(parent: Node3D, x0: float, x1: float, y0: float
 		# Keep the rail on the far side of the tread so the legs remain visible.
 		stair_inst.scale = Vector3(dx / 3.2, dy / 3.2, -1.0)
 		visual.add_child(stair_inst)
+		if not Engine.is_editor_hint() and GameState.run_state and GameState.run_state.outbreak:
+			var cutaway := preload("res://scripts/outbreak/stair_cutaway.gd").new()
+			stair_root.add_child(cutaway)
+			cutaway.setup(stair_inst, x0, x1, y0)
 		return
 
 	# Safe procedural fallback
