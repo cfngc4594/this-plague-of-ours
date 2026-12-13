@@ -115,9 +115,9 @@ func set_night_mode(is_night: bool) -> void:
 		if _touch:
 			_hint_lbl.text = "轻点地面步行，双击奔跑。拖动画面移动视角。\n轻点角色卡切换角色，双击角色卡切换跟随。\n轻点时钟旁的按钮暂停或调整速度。"
 			if is_night:
-				_hint_lbl.text += "\n轻点模式栏切换行动方式，轻点门查看可选操作。"
+				_hint_lbl.text += "\n轻点模式栏切换行动方式，点门查看可选操作。\n橙色信封是街坊留言，点开后时间暂停。"
 		elif is_night:
-			_hint_lbl.text = "单击慢走    双击奔跑    I / B 背包    M 静音\nQ 切换拾荒与战斗    E 切换近战武器\n点击门选择开门、偷窥或撬锁\n阴影凹槽可隐蔽或伏击    红色声波指示动静"
+			_hint_lbl.text = "单击慢走    双击奔跑    I / B 背包    M 静音\nQ 切换拾荒与战斗    E 切换近战武器\n点门查看操作，点橙色信封读留言\n阴影凹槽可隐蔽或伏击    红色声波指示动静"
 		else:
 			_hint_lbl.text = "单击步行    双击奔跑    拖拽 / WASD 平移\n滚轮 / = / - / Z 缩放    1 / 2 / 3 / Tab 切人\nF / 空格 / 双击头像切换跟随\nI 公共仓库    P 暂停    M 静音"
 

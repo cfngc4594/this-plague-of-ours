@@ -261,7 +261,9 @@ func _enter_packing_stage() -> void:
 	var scav_id: StringName = get_selected_scavenger_id()
 	_packing_backpack.reset(_get_survivor_backpack_capacity(scav_id))
 	var bonus := "挎包已挂好，多了 2 格。 " if GameState.run_state.has_tool(&"satchel") else ""
-	_packing_feedback = bonus + "带上提灯能更快搜柜。柜里有用不上的东西，可以先留下，改天再取。"
+	_packing_feedback = bonus + "提灯能加快搜寻。物资放不下，可以下次再拿。"
+	if CountyErrands.result(GameState.run_state, _selected_location_id).is_empty():
+		_packing_feedback = bonus + "找橙色信封读留言。缺的物资也能到现场找。"
 	_stage = Stage.PACKING
 	_render_packing_stage()
 
@@ -282,14 +284,20 @@ func _render_packing_stage() -> void:
 	var scav_id: StringName = get_selected_scavenger_id()
 	var loc_cfg: Dictionary = ScavengeLocationDatabase.get_location(_selected_location_id)
 	_title_lbl.text = "整备背包"
-	_sub_lbl.text = "%s 前往「%s」　　从仓库装入物品，点击背包里的物品放回仓库。" % [_get_survivor_name(scav_id), loc_cfg.get("name", "")]
+	var outcome := CountyErrands.result(GameState.run_state, _selected_location_id)
+	var supplies := CountyStories.supplies(_selected_location_id, outcome)
+	var note := "从仓库装入物品，点背包物品放回。"
+	for item in supplies:
+		var n := _packing_backpack.get_item_count(item)
+		note = "留言可带%s（已装 %d）。点背包物品放回。" % [CountyStories.quantities(supplies), n]
+	_sub_lbl.text = "%s 前往「%s」　%s" % [_get_survivor_name(scav_id), loc_cfg.name, note]
 	_back_btn.visible = true
 	_back_btn.text = "← 返回选点"
 	_confirm_btn.text = "出发拾荒"
 	_confirm_btn.disabled = false
 
 	_show_page(%Packing)
-	%Packing.refresh(GameState.run_state, _packing_backpack, _packing_feedback)
+	%Packing.refresh(GameState.run_state, _packing_backpack, _packing_feedback, supplies)
 
 
 func _pack_item(item_id: StringName) -> void:

@@ -367,6 +367,9 @@ func _check_departure() -> void:
 	var stock := GameState.run_state.inventory.duplicate(true)
 	var packing := panel.get_node("%Packing")
 	var items := packing.get_node("%Items")
+	_check(items.get_child(0).get_node("%ItemName").text == ItemDatabase.get_item_name(&"water")
+			and items.get_child(0).get_node("%Stack").text == "留言可用"
+			and panel._packing_backpack.get_item_count(&"water") == 0, "Suggest water without auto-packing it")
 	items.get_child(0).get_node("%Add").pressed.emit()
 	_check(not panel._packing_backpack.to_item_counts().is_empty(), "Pack one item via the warehouse button")
 	packing.get_node("%Slots").get_child(0).clicked.emit(0)

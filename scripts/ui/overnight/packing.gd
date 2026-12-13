@@ -19,19 +19,21 @@ func reset_scroll() -> void:
 	$Backpack/Scroll.scroll_vertical = 0
 
 
-func refresh(run: RunState, backpack: BackpackInventory, feedback: String) -> void:
+func refresh(run: RunState, backpack: BackpackInventory, feedback: String, supplies: Dictionary) -> void:
 	var cap := backpack.capacity
 	%BackpackTitle.text = "随身背包    %d / %d 格" % [backpack.get_used_slots(), cap]
 	%Feedback.text = feedback
 	var has_stock: bool = false
 	if run != null:
 		var ordered: Array[StringName] = []
-		for iid in ItemDatabase.ITEM_ORDER:
-			if ItemDatabase.is_tool_item(iid):
-				ordered.append(iid)
-		for iid in ItemDatabase.ITEM_ORDER:
-			if not ItemDatabase.is_tool_item(iid):
-				ordered.append(iid)
+		# Put an optional errand supply first without taking it or changing
+		# scroll position on subsequent transfers.
+		for iid in supplies:
+			ordered.append(StringName(iid))
+		for tools_first in [true, false]:
+			for iid in ItemDatabase.ITEM_ORDER:
+				if not supplies.has(iid) and ItemDatabase.is_tool_item(iid) == tools_first:
+					ordered.append(iid)
 
 		for iid in ordered:
 			if ItemDatabase.get_item(iid).get("home_equipment", false):
@@ -45,6 +47,12 @@ func refresh(run: RunState, backpack: BackpackInventory, feedback: String) -> vo
 			if ItemDatabase.is_tool_item(iid):
 				row.get_node("%Icon").ink = ChalkIcons.ACCENT
 			row.show_stack(iid, cnt, pack_requested.emit.bind(iid), backpack.get_max_addable(iid) > 0, "已满")
+			if supplies.has(iid):
+				var enough := backpack.get_item_count(iid) >= int(supplies[iid])
+				var ink := ChalkIcons.GOOD if enough else ChalkIcons.ACCENT
+				row.get_node("%Icon").ink = ink
+				row.get_node("%Stack").text = "已备齐" if enough else "留言可用"
+				row.get_node("%Stack").add_theme_color_override("font_color", ink)
 
 	if not has_stock:
 		var empty_w := Label.new()

@@ -63,6 +63,8 @@ func test_outcome(id: StringName, key: String, action: Dictionary) -> void:
 	var loaded := RunState.new()
 	check(loaded.from_json(run.to_json()) and loaded.get_location_summary(id).letter_choice == key,
 			"Restore choice " + label)
+	check(CountyStories.supplies(id, key).is_empty() and CountyStories.hint(id, key).contains(action.label),
+			"No obsolete packing hints after a decision " + label)
 	check(is_equal_approx(loaded.get_indoor_temperature(), run.get_indoor_temperature()), "Restore heat " + label)
 	for other in CountyStories.get_letter(id).choices:
 		check(not CountyErrands.choose(loaded, id, who, pack, other), "Cannot repeat or switch " + label)

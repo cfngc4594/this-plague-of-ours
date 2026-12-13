@@ -25,7 +25,7 @@ const EVENTS := {
 		"cost": {"parts": 2}, "reward": {"fuel": 3, "filter": 1},
 		"accept_label": "给四号楼找两个零件", "decline_label": "还要修自家的窗",
 		"accept_mood_delta": 4.0, "decline_mood_delta": 0.0,
-		"accept_result": "老梁放下三份燃料和一个过滤器，往四号楼去了。",
+		"accept_result": "老梁放下三份燃料和一张滤网，往四号楼去了。",
 		"decline_result": "老梁拍掉帽子上的雪，说他再往仓库跑一趟。",
 	},
 	"visit_library": {

@@ -134,6 +134,14 @@ static func effects(choice: Dictionary) -> String:
 	return "   ·   ".join(parts)
 
 
+static func supplies(location: StringName, picked: String) -> Dictionary:
+	if picked.is_empty():
+		for action in get_letter(location).get("choices", {}).values():
+			if action.has("cost"):
+				return action.cost
+	return {}
+
+
 static func hint(location: StringName, picked: String) -> String:
 	var letter := get_letter(location)
 	if letter.is_empty():
@@ -142,7 +150,7 @@ static func hint(location: StringName, picked: String) -> String:
 	if not action.is_empty():
 		return "已办  ·  " + action.label
 	var line := "留言  ·  %s  ·  %s" % [letter.where, letter.title]
-	for item in letter.choices.values():
-		if item.has("cost"):
-			line += "（可带%s）" % quantities(item.cost)
+	var needed := supplies(location, picked)
+	if not needed.is_empty():
+		line += "（可带%s）" % quantities(needed)
 	return line
