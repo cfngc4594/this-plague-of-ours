@@ -54,7 +54,10 @@ func fit_layout(compact: bool) -> void:
 		button.custom_minimum_size.y = 46 if compact else 32
 	# Leave the time strip clear even in short landscape windows.
 	var badge_x := maxf(490, (size.x - _focus_badge.size.x) * 0.5)
-	_focus_badge.position = Vector2(badge_x, 12)
+	if GameState.run_state and GameState.run_state.outbreak:
+		_focus_badge.position = Vector2(size.x - 164, 148 if size.x < 980 else 62)
+	else:
+		_focus_badge.position = Vector2(badge_x, 12)
 	_placement_banner.offset_top = -218 if size.x < 1060 else -62
 	_placement_banner.offset_bottom = _placement_banner.offset_top + 42
 

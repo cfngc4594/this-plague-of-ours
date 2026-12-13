@@ -1,6 +1,8 @@
 class_name ShelterHud
 extends CanvasLayer
 
+const OutbreakStrip := preload("res://scripts/ui/outbreak_strip.gd")
+var outbreak_strip: OutbreakStrip
 const StoryInterlude := preload("res://scripts/ui/story_interlude.gd")
 
 ## Top-level crisp UI CanvasLayer (layer = 10, cleanly above the CharcoalOverlay at layer = 5).
@@ -135,6 +137,13 @@ func setup(camera: Camera3D, slot_manager: BuildSlotManager) -> void:
 		_on_interactable_registered(item)
 	for npc in GameState.get_all_npcs():
 		_on_npc_registered(npc)
+
+
+func attach_watch(world: WorldRoot, camera: ShelterCamera) -> void:
+	outbreak_strip = OutbreakStrip.new()
+	$HudRoot.add_child(outbreak_strip)
+	$HudRoot.move_child(outbreak_strip, controls.get_index())
+	outbreak_strip.setup(world, camera)
 
 
 func _layout_hud() -> void:

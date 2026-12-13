@@ -263,9 +263,9 @@ func _update_leaf(delta: float) -> void:
 	_brace.visible = integrity.remaining > DoorIntegrity.ENTRY
 	_leaf.position.x += integrity.update(delta)
 	if integrity.remaining == 0:
-		_leaf.rotate_y(1.27)
-		_leaf.rotate_z(-0.36)
-		_leaf.position.y -= 0.12
+		# Let the slab fall around its bottom edge onto the snowy step.
+		_leaf.rotate_z(1.49)
+		_leaf.position.y += 0.05
 
 
 func refresh_integrity() -> void:

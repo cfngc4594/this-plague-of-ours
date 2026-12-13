@@ -42,6 +42,9 @@ func start(
 	_hud.save_path = active_save_path
 	_hud.setup(_camera, null)
 	commands.setup(_world, _camera, _hud)
+	if _outbreak_campaign:
+		_hud.attach_watch(_world, _camera)
+		_hud.outbreak_strip.order.connect(commands.outbreak_action)
 	voices = _hud.get_node("HudRoot/WorldToastLayer/Voices")
 	voices.setup(_camera)
 	commands.actors = voices

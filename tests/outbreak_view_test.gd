@@ -14,7 +14,9 @@ var slot := "user://outbreak_view_%d.json" % OS.get_process_id()
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	if DisplayServer.get_name() != "headless" and not args.is_empty():
+	if DisplayServer.get_name() == "headless" and args.size() == 2:
+		get_window().size = Vector2i(args[0].to_int(), args[1].to_int())
+	elif DisplayServer.get_name() != "headless" and not args.is_empty():
 		folder = args[0]
 		if not folder.is_absolute_path() or DirAccess.make_dir_recursive_absolute(folder) != OK \
 				or not DirAccess.get_files_at(folder).is_empty():
@@ -51,6 +53,30 @@ func until(stage: int) -> void:
 	check(watch.stage == stage, "Reached stage %d" % stage)
 
 
+func _tap(button: Control) -> void:
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.position = button.get_global_rect().get_center()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		get_viewport().push_input(click, true)
+
+
+func _layout(night: bool) -> void:
+	var hud := game.shelter_hud
+	var strip := hud.outbreak_strip
+	var clock := (hud._night_top_bar if night else hud._day_top_bar).get_node("TimeStrip") as Control
+	var menu := hud.controls._menu
+	check(strip.is_visible_in_tree(), "Watch is visible")
+	check(not strip.get_global_rect().intersects(clock.get_global_rect()), "Watch clear of clock")
+	check(not strip.get_global_rect().intersects(menu.get_global_rect()), "Watch clear of menu")
+	check(strip.buttons[&"cover"].visible != night, "Only give a group order at home")
+	for button: BaseButton in strip.buttons.values():
+		if button.visible:
+			check(button.size.x >= 48 and button.size.y >= 48, "Tap target " + button.name)
+			check(strip.get_global_rect().encloses(button.get_global_rect()), "No overflow " + button.name)
+
+
 func _run() -> void:
 	ShelterMain.skip_autoload_on_boot = true
 	AudioManager.settings_path = slot + ".cfg"
@@ -63,9 +89,14 @@ func _run() -> void:
 	watch = (game.world_root.area as ShelterArea).watch
 	var home := game.shelter_camera.position
 	await picture("morning", home, 52)
+	_layout(false)
+	var strip := game.shelter_hud.outbreak_strip
 	GameState.run_state.day_minutes = 650
 	until(STAGE.WARNING)
 	await picture("warning", home, 20)
+	check("7秒" in strip.headline, "Visible warning countdown")
+	_tap(strip.status)
+	check(game.shelter_camera._target_pos.x < 0, "Can pan to the entry")
 	until(STAGE.APPROACH)
 	for i in 42:
 		game.game_flow._process(1.0 / 30)
@@ -87,6 +118,13 @@ func _run() -> void:
 		game.game_flow._process(1.0 / 30)
 	await picture("search", Vector3(-3.1, 2.65, 14.1), 9)
 	await picture("overview", home, 20)
+	_tap(strip.buttons[&"clock"])
+	check(game.world_root.area.response.rings == 3, "Tap to leave the alarm clock")
+	await picture("clock", home, 3)
+	check(strip.buttons[&"clock"].disabled, "Clock cannot be spammed")
+	_tap(strip.buttons[&"cover"])
+	for node in GameState.get_all_survivors():
+		check(node.get_pending_interactable() is HidingAlcove or node.is_hiding(), "Group cover assigned")
 	var roles := {&"katia": &"guard", &"pavle": &"scavenge"}
 	check(game.enter_night_scavenge(&"pavle", &"bus_station", roles, BackpackInventory.new(10)), "Night entry")
 	var actor := GameState.get_selected_survivor() as SurvivorAgent
@@ -100,11 +138,19 @@ func _run() -> void:
 	game.room_fog_manager.recompute_visibility()
 	game.room_fog_manager.snap_fog_visuals()
 	await picture("night", Vector3(-5.5, 4.88, 11), 20)
+	_layout(true)
 	bubble = game.shelter_hud._npc_bubbles[hunter.npc_id]
 	check(bubble.visible and "推开" in bubble.get_action_tooltip(), "Scavenge prompt for an infected")
+	hunter.position.x = actor.position.x + 0.75
+	await picture("reach", Vector3.ZERO, 4)
+	check(not strip.buttons[&"evade"].disabled, "Push offered in reach")
+	_tap(strip.buttons[&"evade"])
+	check(hunter.stagger > 0, "Touch order makes it stumble")
 	hunter.is_visible_in_fog = false
 	bubble._process(0)
-	check(not bubble.visible, "Never reveal a hidden infected through its tag")
+	strip._process(0)
+	check(not bubble.visible and hunter.display_name not in strip.headline and strip.status.disabled,
+			"Never reveal a hidden infected through the watch or its tag")
 	if not folder.is_empty():
 		await _profiles()
 	game.queue_free()
