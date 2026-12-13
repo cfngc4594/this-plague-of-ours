@@ -131,11 +131,12 @@ func _shutdown() -> void:
 
 func _listeners() -> Dictionary:
 	var counts := {}
-	for source in [GameState, AudioManager]:
+	for source in [GameState, AudioManager, GameState.infection]:
+		var label := "infection" if source is InfectionSystem else String(source.name)
 		for definition in source.get_signal_list():
 			var connections: Array = source.get_signal_connection_list(definition.name)
 			if not connections.is_empty():
-				counts[String(source.name) + "." + String(definition.name)] = connections.size()
+				counts[label + "." + String(definition.name)] = connections.size()
 	return counts
 
 
@@ -143,7 +144,8 @@ func _check_structure() -> void:
 	var area := _main.world_root.area
 	_check(_main.get_child_count() == 6 and area is ShelterArea, "Persistent shell opens the authored shelter")
 	_check(area.scene_file_path == "res://scenes/world/shelter.tscn", "Shelter is a PackedScene")
-	_check(_hud._modals_root.get_child_count() == 12, "All modal instances are authored in the HUD")
+	_check(_hud._modals_root.get_child_count() == 13 and _hud.return_care.get_parent() == _hud._modals_root,
+			"All modal instances including the return decision are authored in the HUD")
 	for panel in _hud._modals_root.get_children():
 		_check(panel.owner == _hud and not panel.scene_file_path.is_empty() and panel.get_child_count() > 0,
 			"Editable modal subtree for " + String(panel.name))
@@ -589,8 +591,15 @@ func _stress_transitions() -> void:
 		_check(nights[location] == _listeners() and _main.world_root.get_child_count() == 1,
 			"Stable exploration subscriptions in cycle %d" % i)
 		_remember()
-		_hud.open_night_backpack_panel()
 		var restart := i % 5 == 4
+		if restart and _main.outbreak_campaign:
+			GameState.infection.bite(&"katia")
+			GameState.night_evacuation_triggered.emit(false)
+			var panel := _hud.return_care
+			_check(panel.is_panel_open() and panel._choices.has(&"katia"), "Restart while allocating a dose")
+			_previous.append(weakref(panel._choices.get(&"katia")))
+		else:
+			_hud.open_night_backpack_panel()
 		if restart:
 			_main.start_new_run()
 		else:
@@ -635,6 +644,12 @@ func _interrupt_search(cycle: int) -> void:
 		watch.tick(watch.seconds + 0.01)
 	area.response.set_clock(GameState.get_selected_survivor() as SurvivorAgent)
 	_check(watch.hunter and area.response.rings > 0, "Retire active sound sources in cycle %d" % cycle)
+	if cycle % 5 == 4:
+		GameState.infection.bite(&"pavle")
+		GameState.infection.turn_at_home(&"pavle")
+		var former := GameState.get_npc(&"turned_pavle") as InfectedAgent
+		_check(former and former.rising > 0 and watch.hunter, "Leave during an indoor turn and street search")
+		_previous.append(weakref(former))
 
 
 func _check_cleanup() -> void:
