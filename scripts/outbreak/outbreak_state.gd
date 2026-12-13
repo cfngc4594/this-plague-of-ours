@@ -12,6 +12,7 @@ var bites: Dictionary[StringName, BiteClock] = {}
 # or maintenance should interrupt an attack in progress.
 var active := false
 var entry_busy := false
+var gate_outward := false
 var intrusions := 0
 var escapes := 0
 
@@ -33,7 +34,7 @@ func snapshot() -> Dictionary:
 		clocks[String(id)] = bites[id].snapshot()
 	return {
 		"turned": residents, "bites": clocks,
-		"street": street.snapshot(),
+		"street": street.snapshot(), "gate_outward": gate_outward,
 		"doors": doors.duplicate(true), "home": home.duplicate(true),
 		"intrusions": intrusions, "escapes": escapes,
 	}
@@ -41,6 +42,7 @@ func snapshot() -> Dictionary:
 
 static func restore(data: Dictionary) -> OutbreakState:
 	var state := OutbreakState.new()
+	state.gate_outward = data.get("gate_outward") == true
 	if data.get("turned") is Dictionary:
 		for key in data.turned:
 			if key is String and not key.is_empty():

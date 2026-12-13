@@ -136,6 +136,8 @@ func set_night_mode(is_night: bool) -> void:
 				_hint_lbl.text += "\n白天也会搜楼。点左侧单元门修补、加固。"
 				_hint_lbl.text += "\n全员躲藏，分头走到暗处。" if _touch else "\nG 全员躲藏，分头走到暗处。"
 			_hint_lbl.text += "\n被看见时躲不住。闹钟放下 4 秒后响。"
+			if not is_night:
+				_hint_lbl.text += "\n队友尸变后，去单元门放闹钟可引它撞门出去。"
 			var key := "点阻断剂" if _touch else "T 用阻断剂"
 			_hint_lbl.text += "\n咬伤 6 小时后尸变，再咬会提前。%s。" % key
 			_hint_lbl.text += "\n点靠近的感染者推开它，赶快离开。" if _touch else "\nR 放闹钟    X 推开身边的感染者"

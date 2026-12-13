@@ -3,6 +3,7 @@ extends RefCounted
 
 ## One portable clock per party. The delay gives the actor time to
 ## leave the room. All timers use game seconds, including during fast time.
+const YARD := Vector3(-11.35, 0, 0)
 const ARM_TIME := 4.0
 const RINGS := 3
 const CLOCK_REUSE := 26.0
@@ -12,6 +13,17 @@ var escape_cooldown := 0.0
 var next_ring := 0.0
 var rings := 0
 var clock_position := Vector3.ZERO
+
+
+func at_exit(actor: SurvivorAgent) -> bool:
+	if not actor or GameState.is_night_scavenge_active() or absf(actor.position.y) > 0.12:
+		return false
+	if actor.position.x > ShelterLayoutConfig.WALKABLE_X_MIN + 1.6:
+		return false
+	for node in GameState.get_all_npcs():
+		if node is InfectedAgent and node.former_id != &"" and not node.outside:
+			return true
+	return false
 
 
 func set_clock(actor: SurvivorAgent) -> bool:
@@ -24,12 +36,14 @@ func set_clock(actor: SurvivorAgent) -> bool:
 	if actor.is_hiding() or actor.current_edge_type != NavGraph.EdgeType.WALK and actor.is_busy():
 		GameState.emit_toast(tip, "先回到平地再放闹钟", false)
 		return false
-	clock_position = actor.position
+	var yard := at_exit(actor)
+	clock_position = YARD if yard else actor.position
 	AudioManager.play_sfx(&"clock_set", 0, 0.03, 0.1, clock_position)
 	clock_cooldown = CLOCK_REUSE
 	next_ring = ARM_TIME
 	rings = RINGS
-	GameState.emit_toast(tip, "闹钟放好了，4 秒后响。快走！", true)
+	var tip_text := "闹钟扔进院里了，快躲开楼门！" if yard else "闹钟放好了，4 秒后响。快走！"
+	GameState.emit_toast(tip, tip_text, true)
 	return true
 
 
@@ -90,6 +104,7 @@ func snapshot() -> Dictionary:
 	return {
 		"clock": clock_cooldown, "escape": escape_cooldown, "delay": next_ring,
 		"rings": rings, "x": clock_position.x, "y": clock_position.y,
+		"yard": clock_position == YARD and not GameState.is_night_scavenge_active(),
 	}
 
 
@@ -99,3 +114,5 @@ func restore(data: Dictionary, graph: NavGraph) -> void:
 	next_ring = clampf(float(data.get("delay", 0)), 0, ARM_TIME)
 	rings = clampi(int(data.get("rings", 0)), 0, RINGS)
 	clock_position = graph.resume_point(data.get("x", 0), data.get("y", 0))
+	if data.get("yard", false) and not GameState.is_night_scavenge_active():
+		clock_position = YARD

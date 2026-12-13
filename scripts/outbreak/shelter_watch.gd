@@ -42,6 +42,8 @@ func setup(gate: FrontDoorVisitor, graph: NavGraph) -> void:
 	_state = GameState.run_state.outbreak
 	add_child(residents)
 	residents.floorplan = graph
+	residents.gate = gate
+	residents.curb = CURB
 	residents.caught.connect(resident_caught.emit)
 	begin_day()
 
@@ -67,9 +69,17 @@ func resident_turned() -> void:
 	_slow_down()
 
 
-func _set_flags() -> void:
-	_state.active = (stage != Stage.QUIET and stage != Stage.CLEAR) or residents.alarm()
-	_state.entry_busy = stage >= Stage.BATTER and stage <= Stage.RETREAT
+func _set_flags(only_if_changed := false) -> void:
+	var danger := stage not in [Stage.QUIET, Stage.CLEAR] or residents.alarm()
+	var blocked := (stage >= Stage.BATTER and stage <= Stage.RETREAT) or residents.at_gate()
+	if only_if_changed and danger == _state.active and blocked == _state.entry_busy:
+		return
+	if blocked and not _state.entry_busy:
+		front.suspend_work()
+	if danger and not _state.active:
+		_slow_down()
+	_state.active = danger
+	_state.entry_busy = blocked
 	GameState.visitor_state_changed.emit(GameState.run_state.visitor_state)
 
 
@@ -139,10 +149,7 @@ func tick(delta: float) -> void:
 		residents.tick(delta)
 		if not GameState.is_clock_running():
 			return
-		if stage in [Stage.QUIET, Stage.CLEAR] and residents.alarm() != _state.active:
-			_set_flags()
-			if _state.active:
-				_slow_down()
+		_set_flags(true)
 	if stage == Stage.CLEAR:
 		if may_return() and _state.street.level >= StreetNoise.ALARM:
 			_warn()
@@ -168,7 +175,6 @@ func tick(delta: float) -> void:
 				stage = Stage.BATTER if front.integrity.remaining > 0 else Stage.ENTER
 				seconds = hunter.hit_interval
 				_set_flags()
-				front.suspend_work()
 				_slow_down()
 		Stage.BATTER:
 			_batter(delta)

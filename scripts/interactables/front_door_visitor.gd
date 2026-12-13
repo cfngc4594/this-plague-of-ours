@@ -37,6 +37,8 @@ func build_front_door(mats: ProceduralMaterials, floor_idx: int = ShelterLayoutC
 
 	if GameState.run_state and GameState.run_state.outbreak:
 		integrity = GameState.run_state.entrance()
+		if integrity.remaining == 0 and GameState.run_state.outbreak.gate_outward:
+			integrity.direction = -1
 		_leaf = $Visual/ModelMount
 		_closed_pose = _leaf.transform
 		# Place the outside leaf in front of the recessed porch. Otherwise
@@ -267,7 +269,7 @@ func _update_leaf(delta: float) -> void:
 		# A restored broken door starts at rest, without replaying the fall.
 		var t := 1.0 - integrity.recoil / DoorIntegrity.IMPACT_TIME
 		var angle := 1.54 * t * (0.48 + 0.52 * t)
-		_leaf.rotate_z(-angle)
+		_leaf.rotate_z(-angle * integrity.direction)
 		_leaf.position.y += 0.025 * t
 
 
@@ -276,9 +278,11 @@ func refresh_integrity() -> void:
 	GameState.interactable_state_changed.emit(interactable_id)
 
 
-func take_impact() -> bool:
-	if not integrity or not integrity.strike(true):
+func take_impact(from_left := true) -> bool:
+	if not integrity or not integrity.strike(from_left):
 		return false
+	if integrity.remaining == 0:
+		GameState.run_state.outbreak.gate_outward = not from_left
 	var chips := preload("res://scripts/outbreak/door_splinters.gd").new()
 	_visual_root.add_child(chips)
 	chips.scatter(Vector3(_closed_pose.origin.x, 0, 1.27), integrity)

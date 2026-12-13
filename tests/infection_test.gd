@@ -44,6 +44,7 @@ func _run() -> void:
 	_round_trip()
 	await get_tree().process_frame
 	_medicine()
+	_lure_outside()
 	game.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -371,3 +372,54 @@ func _medicine() -> void:
 	check(system.treat(RIDER).ok and system.doses() == 0 and not system.clock_for(RIDER), "Scavenger uses the pack")
 	system.bite(RIDER)
 	check(system.clock_for(RIDER).remaining(GameState.campaign_minutes()) == 360, "A survivor can be bitten again")
+
+
+func _ring(seconds: float) -> void:
+	for i in roundi(20 * seconds):
+		game.world_root.area.response.tick(0.05)
+		_watch().tick(0.05)
+
+
+func _lure_outside() -> void:
+	for recall in [false, true]:
+		_new_day()
+		var rider := GameState.get_survivor(RIDER) as SurvivorAgent
+		rider.position = Vector3(-5.4, 0, 0)
+		var other := GameState.get_survivor(NEIGHBOR) as SurvivorAgent
+		other.position = Vector3(-7.8, 0, 0)
+		_almost(RIDER)
+		GameState.advance_daytime_clock(0.1)
+		var response := game.world_root.area.response
+		check(response.at_exit(other) and response.set_clock(other) and response.clock_position == OutbreakResponse.YARD, "Clock placed in the yard")
+		var alcove := GameState.get_interactable(&"shadow_u") as HidingAlcove
+		other.position = alcove.get_interaction_stand_point(other.position)
+		other.command_interact_with(alcove)
+		_ring(2)
+		check(game.game_flow.save_home_progress() and game.reload_from_save(), "Save before a ring outside")
+		var agent := _watch().residents.agents[RIDER]
+		check(game.world_root.area.response.clock_position == OutbreakResponse.YARD, "Yard isn't clamped to the landing")
+		_ring(5.5)
+		var hp := _watch().front.integrity.remaining
+		check(hp in [3, 4] and GameState.run_state.outbreak.entry_busy, "Hits the gate from inside %s" % hp)
+		check(game.game_flow.save_home_progress() and game.reload_from_save(), "Save the inside breach")
+		agent = _watch().residents.agents[RIDER]
+		for i in 300:
+			_ring(0.05)
+			if agent.outside and agent.position.x < -9.6:
+				break
+		check(agent.outside and _watch().front.integrity.remaining == 0, "Leaves on foot through damaged gate")
+		var x := agent.position.x
+		check(game.game_flow.save_home_progress() and game.reload_from_save(), "Save outside the graph")
+		agent = _watch().residents.agents[RIDER]
+		check(agent.outside and is_equal_approx(agent.position.x, x), "Continues from the pavement")
+		check(_watch().front._leaf.rotation.z > 1.4, "A gate broken from inside stays outward on load")
+		if recall:
+			GameState.emit_noise(Vector3(-6, 0, 0), 9.0, &"player", NEIGHBOR, 1.0)
+			_ring(1.25)
+			check(not agent.outside and not agent.leaving and _watch().residents.agents.size() == 1, "Noise can draw them back in")
+		else:
+			_ring(6)
+			check(GameState.run_state.outbreak.turned[RIDER].departed and not GameState.get_npc(&"turned_pavle"), "Silence after lure clears the building")
+			check(not GameState.run_state.outbreak.active and not GameState.run_state.outbreak.entry_busy, "Can repair and sleep")
+			game.game_flow.confirm_overnight({NEIGHBOR: &"guard"})
+			check(game.reload_from_save() and _watch().residents.agents.is_empty(), "Departed teammate doesn't respawn")

@@ -32,7 +32,8 @@ var _pause := 0.0
 var _turned := false
 var _inspect_shadow := false
 var _strike_time := 0.0
-var _last_door: InteriorDoor
+var exit_gate: FrontDoorVisitor
+var _last_door: InteractableBase
 var _windup := 0.0
 var _victim := &""
 var _destination := Vector3.INF
@@ -178,6 +179,8 @@ func _spot() -> Node3D:
 func _on_noise_emitted(where: Vector3, radius: float, kind: StringName, id: StringName, level: float) -> void:
 	if is_downed() or id == npc_id:
 		return
+	if exit_gate and outside and where.x < ShelterLayoutConfig.WALKABLE_X_MIN:
+		return
 	var local := kind == &"npc" and GameState.get_npc(id) is OutbreakLocal
 	if not local and kind not in [&"player", &"combat", &"call", &"lure"]:
 		return
@@ -282,7 +285,11 @@ func _think(delta: float) -> void:
 		_set_activity(Activity.FOLLOW)
 	var goal := _nav_graph.resume_point(mind.point.x, mind.point.y)
 	if position.distance_to(goal) <= 0.09:
-		_search_here()
+		if exit_gate and mind.lead == LEAD.SOUND and mind.point.x < ShelterLayoutConfig.WALKABLE_X_MIN \
+				and is_zero_approx(goal.y):
+			_follow_outside(delta)
+		else:
+			_search_here()
 		return
 	var moved_goal := _destination.distance_to(goal) > 0.15
 	if _path.is_empty() or (_reroute <= 0 and moved_goal and _on_level()):
@@ -396,7 +403,23 @@ func _walk(delta: float, speed: float) -> void:
 	_emit_npc_footstep(delta, speed > 2.4)
 
 
-func _batter(door: InteriorDoor, delta: float) -> void:
+func blocks_entrance() -> bool:
+	return outside or (exit_gate and activity == Activity.BREAK and _last_door == exit_gate)
+
+
+func _follow_outside(delta: float) -> void:
+	_path.clear()
+	facing_x = -1
+	if exit_gate.integrity.remaining > 0:
+		_batter(exit_gate, delta)
+		return
+	_last_door = null
+	mind.forget_lead()
+	leaving = true
+	outside = true
+
+
+func _batter(door: InteractableBase, delta: float) -> void:
 	_set_activity(Activity.BREAK)
 	if _last_door != door:
 		_last_door = door
@@ -407,7 +430,10 @@ func _batter(door: InteriorDoor, delta: float) -> void:
 	if _strike_time > 0.0:
 		return
 	_strike_time = hit_interval
-	if door.take_impact(facing_x > 0.0):
+	if door is FrontDoorVisitor:
+		if door.take_impact(false):
+			sound_impact(door.position, door.integrity.remaining == 0)
+	elif door is InteriorDoor and door.take_impact(facing_x > 0.0):
 		sound_impact(door.position, door.is_broken())
 		impact.emit(door)
 
@@ -453,7 +479,7 @@ func capture_presence() -> Dictionary:
 	return {
 		"x": position.x, "y": position.y, "facing": facing_x,
 		"rising": rising, "inspect": _inspect_shadow, "memory": mind.snapshot(), "pause": _pause, "turned": _turned,
-		"leaving": leaving, "activity": activity, "stagger": stagger, "call": _call_timer,
+		"leaving": leaving, "outside": outside, "activity": activity, "stagger": stagger, "call": _call_timer,
 		"door": String(_last_door.interactable_id) if _last_door else "",
 		"strike": _strike_time, "cooldown": _attack_cooldown,
 		"victim": String(_victim), "windup": _windup,
@@ -476,7 +502,7 @@ func restore_presence(data: Dictionary) -> void:
 	_set_activity(clampi(int(data.get("activity", 0)), Activity.SWEEP, Activity.STAGGER) as Activity)
 	stagger = float(data.get("stagger", 0))
 	_call_timer = float(data.get("call", 0))
-	_last_door = GameState.get_interactable(StringName(data.get("door", ""))) as InteriorDoor
+	_last_door = GameState.get_interactable(StringName(data.get("door", ""))) as InteractableBase
 	_strike_time = float(data.get("strike", 0))
 	_attack_cooldown = float(data.get("cooldown", 0))
 	_victim = StringName(data.get("victim", ""))

@@ -28,6 +28,7 @@ var _danger := false
 var _gate := -1
 var _threat_note := ""
 var _near := false
+var _yard := false
 var _hidden := 0
 var _count := 0
 var _target: Node3D
@@ -139,7 +140,7 @@ func _watch(watch: ShelterWatch) -> void:
 	if pressing or watch.stage in [STAGE.QUIET, STAGE.CLEAR, STAGE.RETREAT]:
 		_target = former
 		headline = former.status_title()
-		_threat_note = "%d楼" % (roundi(former.position.y / ShelterConstants.FLOOR_HEIGHT) + 1)
+		_threat_note = "院内" if former.outside else "%d楼" % (roundi(former.position.y / ShelterConstants.FLOOR_HEIGHT) + 1)
 	else:
 		_threat_note = "楼内"
 	if total > 1:
@@ -188,6 +189,8 @@ func _process(delta: float) -> void:
 	alert.refresh()
 	status.disabled = not is_instance_valid(_target)
 	_near = area.response.nearest(actor) != null
+	_yard = area.response.at_exit(actor)
+	buttons[&"clock"].tooltip_text = "扔到院里。楼里的感染者可能撞坏单元门，离开后别再弄出动静。" if _yard else TIPS[&"clock"]
 	buttons[&"cover"].disabled = _hidden == _count
 	buttons[&"clock"].disabled = area.response.clock_cooldown > 0 or not actor or actor.is_hiding()
 	buttons[&"evade"].disabled = not _near or area.response.escape_cooldown > 0
@@ -274,7 +277,7 @@ func _action(id: StringName, button: BaseButton, response: OutbreakResponse) -> 
 			label = "躲藏" if _hidden == 0 else "躲 %d/%d" % [_hidden, _count]
 			urgent = _danger and _hidden < _count
 		&"clock":
-			label = "闹钟"
+			label = "门外响" if _yard else "闹钟"
 			if response.rings > 0:
 				label = "%d秒响" % ceili(response.next_ring) if response.rings == OutbreakResponse.RINGS else "响铃中"
 				urgent = true

@@ -482,7 +482,7 @@ func _on_resident_turned(id: StringName) -> void:
 	_remove_resident(id)
 	_world.area.watch.resident_turned()
 	if rs.has_any_alive_survivor():
-		voices.announce(who + "尸变了", "快散开！它会在楼里找人")
+		voices.announce(who + "尸变了", "快躲！在单元门旁放闹钟可引它出去")
 		_home_save_in = 0
 		return
 	GameState.is_overnight_active = true
