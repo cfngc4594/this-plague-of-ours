@@ -50,7 +50,10 @@ func profile(id: StringName) -> Dictionary:
 		&"pavle": kind = &"runner"
 		&"bruno": kind = &"heavy"
 	var spec := OutbreakSites.profile(StringName("turned_" + String(id)), kind, 0, spot.x)
-	spec.name = ShelterLayoutConfig.get_survivor_display_name(id) + "·尸变"
+	var original := ShelterLayoutConfig.get_survivor_config(id)
+	spec.name = String(original.display_name) + "·尸变"
+	spec.coat_color = (original.coat_color as Color).darkened(0.14)
+	spec.accent_color = (original.accent_color as Color).darkened(0.13)
 	spec.former_id = id
 	spec.facing = facing
 	spec.spawn_y = spot.y

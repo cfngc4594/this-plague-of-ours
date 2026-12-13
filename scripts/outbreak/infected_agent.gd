@@ -63,13 +63,33 @@ func configure(config: Dictionary, graph: NavGraph, rooms: Array, saved: Diction
 		if item is InteriorDoor:
 			_doors.append(item)
 	var rig := $Visual/RigRoot/RigAdapter as CharacterRigAdapter
-	rig.model_path = "res://assets/models/characters/infected_%s.glb" % kind_id
+	if former_id != &"":
+		rig.model_path = "res://assets/models/characters/turned_%s.glb" % former_id
+	else:
+		rig.model_path = "res://assets/models/characters/infected_%s.glb" % kind_id
 	super.setup(spec, graph, saved)
+	if former_id != &"" and not GameState.is_night_scavenge_active():
+		var pack := rig.find_child("TravelPack", true, false) as MeshInstance3D
+		if pack:
+			pack.hide()
 	name = "Infected_%s" % npc_id
 
 
 func begin_rising() -> void:
 	rising = TurnedResident.RISE_SECONDS
+	_play_turn()
+
+
+func _play_turn() -> void:
+	# Scrub only the transformation by simulation time. Fast-forward,
+	# a pause and resuming from a checkpoint all share the AI clock.
+	var rig := _visual.get_rig_adapter()
+	if not rig or not rig.has_animation(&"Turn"):
+		return
+	rig.play_state(&"Turn", 1.0, 0.0)
+	var player := rig.get_animation_player()
+	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	player.seek(player.current_animation_length * (1.0 - rising / TurnedResident.RISE_SECONDS), true)
 
 
 func get_state_label() -> String:
@@ -196,6 +216,9 @@ func step_simulation(delta: float) -> void:
 	_moving = false
 	if rising > 0.0:
 		rising = maxf(0, rising - delta)
+		_play_turn()
+		if rising > 0:
+			return
 	elif not is_downed():
 		_think(delta)
 	if not is_inside_tree() or is_queued_for_deletion():
@@ -403,8 +426,6 @@ func _play_npc_step(chasing: bool) -> void:
 
 
 func _animation() -> StringName:
-	if rising > 0.0:
-		return &"Stagger"
 	if is_downed():
 		return &"downed"
 	if _moving and not _path.is_empty():
@@ -438,6 +459,8 @@ func restore_presence(data: Dictionary) -> void:
 	if data.get("memory") is Dictionary:
 		mind.restore(data.memory)
 	rising = clampf(float(data.get("rising", 0.0)), 0.0, TurnedResident.RISE_SECONDS)
+	if rising > 0.0:
+		_play_turn()
 	leaving = bool(data.get("leaving", false))
 	_pause = float(data.get("pause", 0))
 	_turned = bool(data.get("turned", false))

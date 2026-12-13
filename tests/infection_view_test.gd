@@ -19,9 +19,9 @@ func _run() -> void:
 	game.active_save_path = slot
 	add_child(game)
 	game.game_flow.set_process(false)
-	game.shelter_camera.set_process(false)
 	var hud := game.shelter_hud
 	hud.story.skip()
+	game.shelter_camera.set_process(false)
 	var strip := hud.outbreak_strip
 	var alert := strip.alert
 	var run := GameState.run_state
@@ -79,6 +79,7 @@ func _run() -> void:
 	check(not alert.get_global_rect().intersects(hud._night_top_bar.get_node("Exit").get_global_rect()), "Night exit reachable")
 	_tap(alert.use)
 	check(GameState.night_backpack.get_item_count(&"blocker") == 0 and not system.clock_for(RIDER), "Night touch treatment")
+	await _former_neighbors()
 	game.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -87,3 +88,35 @@ func _run() -> void:
 	AudioManager.delete_settings(AudioManager.settings_path)
 	print("=== Infection views: %d passed, %d failed ===" % [passed, failed])
 	get_tree().quit(1 if failed else 0)
+
+
+func _former_neighbors() -> void:
+	game.start_new_run()
+	game.shelter_hud.story.skip()
+	game.shelter_camera.set_process(false)
+	game.shelter_hud.hide()
+	for resident in GameState.get_all_survivors():
+		resident.hide()
+	var cast: Array[InfectedAgent] = []
+	for i in 3:
+		var id: StringName = [RIDER, NEIGHBOR, &"bruno"][i]
+		var origin := Vector3(4.1 + 1.5*i, 6.4, 0)
+		var role := TurnedResident.new(&"", origin, -1 if i > 0 else 1)
+		var npc := load("res://scenes/characters/infected.tscn").instantiate() as InfectedAgent
+		game.world_root.area.add_child(npc)
+		npc.set_process(false)
+		npc.configure(role.profile(id), game.nav_graph, ShelterLayoutConfig.get_room_bays())
+		npc.begin_rising()
+		var rig := npc.get_visual_node().get_rig_adapter()
+		check(rig.get_loaded_path().ends_with("turned_%s.glb" % id), "Former identity " + String(id))
+		check(ModelLibrary.count_triangles_in_subtree(rig) < 2500 and rig.get_skeleton().get_bone_count() == 17, "Resident mesh " + String(id))
+		for clip in [&"Turn", &"Batter", &"Listen", &"Climb", &"Walk", &"Run", &"Stagger"]:
+			check(rig.has_animation(clip), "%s has %s" % [id, clip])
+		cast.append(npc)
+	for i in cast.size():
+		cast[i].step_simulation([0.15, 1.27, 2.24][i])
+	await picture("turns", Vector3(5.6, 7.25, 5.1), 8)
+	for npc in cast:
+		npc.step_simulation(npc.rising)
+		npc.get_visual_node().update_animation(0.1, &"Listen" if npc == cast[1] else &"Brace", npc.facing_x, false)
+	await picture("former", Vector3(5.6, 7.38, 5.1), 14)

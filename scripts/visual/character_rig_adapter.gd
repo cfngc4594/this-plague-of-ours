@@ -30,10 +30,11 @@ const STANDARD_ANIMS: Array[StringName] = [
 	&"Downed",
 ]
 
-const OPTIONAL_ANIMS: Array[StringName] = [&"Listen", &"Brace", &"Batter", &"Stagger"]
+const OPTIONAL_ANIMS: Array[StringName] = [&"Listen", &"Brace", &"Batter", &"Stagger", &"Turn"]
 
 const LOOPING_ANIMS: Dictionary = {
 	&"Batter": false,
+	&"Turn": false,
 	&"Idle": true,
 	&"Walk": true,
 	&"Run": true,

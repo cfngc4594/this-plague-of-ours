@@ -185,15 +185,20 @@ func _indoor_hunt() -> void:
 	check(not GameState.is_overnight_active, "Can't skip a fresh turn")
 	_tick(1.4)
 	var rising := agent.rising
+	var player := agent.get_visual_node().get_rig_adapter().get_animation_player()
+	check(player.current_animation == "Turn" and is_equal_approx(player.current_animation_position, 1.4), "Skeletal turn follows simulation")
 	GameState.push_modal_pause()
 	_tick(3.0)
 	GameState.pop_modal_pause()
-	check(is_equal_approx(agent.rising, rising), "Pause during transformation")
+	check(is_equal_approx(agent.rising, rising) and is_equal_approx(player.current_animation_position, 1.4), "Pause during transformation")
 	check(game.game_flow.save_home_progress() and game.reload_from_save(), "Save a half-finished turn")
 	agent = GameState.get_npc(&"turned_pavle") as InfectedAgent
 	other = GameState.get_survivor(NEIGHBOR) as SurvivorAgent
 	check(agent and is_equal_approx(agent.rising, rising) and GameState.get_all_survivors() == [other], "Only the former teammate gets up")
+	var rig := agent.get_visual_node().get_rig_adapter()
+	check(rig.get_current_state() == &"Turn" and is_equal_approx(rig.get_animation_player().current_animation_position, 1.4), "Resume the same pose")
 	_tick(1.85)
+	check(rig.get_current_state() != &"Turn", "Normal search animation resumes")
 	check(not agent.can_detect_player(other), "Does not see through a closed door")
 	GameState.emit_noise(other.position, 10, &"player", NEIGHBOR, 1)
 	_tick(0.5)
