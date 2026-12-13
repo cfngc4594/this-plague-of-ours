@@ -37,7 +37,7 @@ func _build_exterior_backdrop(parent: Node3D) -> void:
 	var wings := preload("res://scripts/world/building/factory_housing.gd").new()
 	visual.add_child(wings)
 	wings.begin(materials)
-	wings.build()
+	wings.build(not Engine.is_editor_hint() and GameState.run_state != null and GameState.run_state.outbreak != null)
 
 	# The pole stays beyond the end wall, with service lines to the apartments.
 	var pole_inst: Node3D = ModelLibrary.instantiate_model(ShelterBuilder.GLB_UTILITY_POLE, false, {}, false, 0.55)

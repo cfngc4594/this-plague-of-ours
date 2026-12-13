@@ -10,7 +10,7 @@ signal warning
 signal passed
 
 const CURB := -13.5
-const STOOP := -9.02
+const STOOP := -9.91
 const INSIDE := ShelterLayoutConfig.WALKABLE_X_MIN
 const QUIET_LIMIT := 23.0
 const ENTRY_WARNING := 7.0
@@ -144,11 +144,12 @@ func _batter(delta: float) -> void:
 	hunter.street_step(delta, STOOP, true)
 	if hunter.mind.lead != InfectedMemory.Lead.NONE and hunter.mind.strength > 0.36:
 		alarmed = true
+	if seconds > InfectedAgent.DOOR_LEAD and seconds - delta <= InfectedAgent.DOOR_LEAD:
+		hunter.get_visual_node().trigger_attack_swing(true)
 	seconds -= delta
 	if seconds > 0:
 		return
 	seconds = hunter.hit_interval
-	hunter.get_visual_node().trigger_attack_swing()
 	front.take_impact()
 	hits += 1
 	if front.integrity.remaining <= 0:

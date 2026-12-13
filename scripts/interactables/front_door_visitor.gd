@@ -39,10 +39,21 @@ func build_front_door(mats: ProceduralMaterials, floor_idx: int = ShelterLayoutC
 		integrity = GameState.run_state.entrance()
 		_leaf = $Visual/ModelMount
 		_closed_pose = _leaf.transform
+		# Place the outside leaf in front of the recessed porch. Otherwise
+		# the cutaway wall and drainpipe cover the entire point of contact.
+		_closed_pose.origin.x = -0.71
+		var edge := StandardMaterial3D.new()
+		edge.albedo_color = Color("813f29")
+		edge.emission_enabled = true
+		edge.emission = Color("773821")
+		# In side view only the jamb and the ends of the boards are visible.
+		_add_box(_leaf, "PaintedEdge", Vector3(0.17, 2.12, 0.16), Vector3(-0.06, 1.23, 2.32), edge)
+		for y in [0.34, 1.09, 2.02]:
+			_add_box(_leaf, "Strap", Vector3(0.2, 0.12, 0.22), Vector3(-0.06, y, 2.32), mats.metal_ladder)
 		_brace = Node3D.new()
 		_leaf.add_child(_brace)
 		for h in [0.65, 1.62]:
-			_add_box(_brace, "Brace", Vector3(0.12, 0.16, 1.56), Vector3(0.1, h, 0.61), mats.wood_stairs)
+			_add_box(_brace, "Brace", Vector3(0.33, 0.16, 2.60), Vector3(0.05, h, 1.18), mats.wood_stairs)
 		_update_leaf(0.0)
 	_visitor_visual = $Visual/VisitorVisual
 	_visitor_rig = $Visual/VisitorVisual/VisitorRig

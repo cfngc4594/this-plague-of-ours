@@ -137,6 +137,11 @@ func _check_night_locations() -> void:
 			_check(hunter.position.distance_to(actor.position) > 6.0 and not hunter.can_detect_player(actor),
 					loc.name + " safe arrival")
 			_check(hunter.get_visual_node().visible == hunter.is_visible_in_fog, loc.name + " fog")
+			var rig := hunter.get_visual_node().get_rig_adapter()
+			_check(rig != null and rig.get_loaded_path().ends_with("infected_%s.glb" % spec.kind),
+					loc.name + " independent character rig")
+			for clip in [&"Batter", &"Listen", &"Brace", &"Stagger", &"Run", &"Walk"]:
+				_check(rig.has_animation(clip), loc.name + " " + clip)
 			_check(hunter.position.is_equal_approx(Vector3(spec.x, GameState.get_floor_y(spec.floor), 0)),
 					loc.name + " valid floor and coordinates")
 		var first := GameState.get_npc(specs[0].id) as InfectedAgent

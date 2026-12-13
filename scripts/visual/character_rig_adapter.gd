@@ -30,7 +30,10 @@ const STANDARD_ANIMS: Array[StringName] = [
 	&"Downed",
 ]
 
+const OPTIONAL_ANIMS: Array[StringName] = [&"Listen", &"Brace", &"Batter", &"Stagger"]
+
 const LOOPING_ANIMS: Dictionary = {
+	&"Batter": false,
 	&"Idle": true,
 	&"Walk": true,
 	&"Run": true,
@@ -298,7 +301,7 @@ func _index_animations() -> void:
 		return
 
 	# Match each standard logical animation name by exact match first, then lowercase alias contains
-	for std_name in STANDARD_ANIMS:
+	for std_name in STANDARD_ANIMS + OPTIONAL_ANIMS:
 		var matched: StringName = &""
 		var std_lower: String = String(std_name).to_lower()
 		for raw in raw_list:

@@ -56,6 +56,8 @@ check_godot "感染者行为" "Infected: [1-9][0-9]* passed, 0 failed" \
   --fixed-fps 60 --quit-after 900 res://tests/infected_test.tscn
 check_godot "白天搜楼与单元门" "Shelter watch: [1-9][0-9]* passed, 0 failed" \
   --fixed-fps 60 --quit-after 720 res://tests/shelter_watch_test.tscn
+check_godot "失序战役场景" "Outbreak views: [1-9][0-9]* passed, 0 failed" \
+  --fixed-fps 60 --quit-after 600 res://tests/outbreak_view_test.tscn
 check_godot "失序战役与存档隔离" "Outbreak: [1-9][0-9]* passed, 0 failed" \
   --fixed-fps 60 --quit-after 600 res://tests/outbreak_test.tscn
 check_godot "剧情过场、暂停和结局" "Story interludes: [1-9][0-9]* passed, 0 failed" \

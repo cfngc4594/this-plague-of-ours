@@ -7,7 +7,7 @@ const MODEL_ROOT := "res://assets/models/architecture/"
 const INK := Color("202934")
 
 
-func build() -> void:
+func build(outbreak := false) -> void:
 	name = "FactoryHousing"
 	for side: int in [-1, 1]:
 		var x := side * 10.6
@@ -28,7 +28,9 @@ func build() -> void:
 		_hang_cable(self, Vector3(side * 17.5, 7.8, -4.2), Vector3(side * 11.96, 6.51, 1.08), 0.99)
 		_hang_cable(self, Vector3(x - 1.53, 6.43, 1.53), Vector3(x + 1.53, 6.55, 1.53), 0.23)
 	for i in 2:
-		var drain := _add_cylinder(self, "Downpipe", 0.077, 9.92, Vector3((-1 if i == 0 else 1) * 9.27, 5.05, 1.81), materials.metal_ladder, false)
+		# Leave the porch visible when the street is playable.
+		var left := -11.95 if outbreak else -9.27
+		var drain := _add_cylinder(self, "Downpipe", 0.077, 9.92, Vector3(left if i == 0 else 9.27, 5.05, 1.81), materials.metal_ladder, false)
 		drain.rotation.z = 0.005 if i == 0 else -0.004
 	var scooter := _model("scooter", Vector3(-12.47, 0.02, 1.68))
 	if scooter:

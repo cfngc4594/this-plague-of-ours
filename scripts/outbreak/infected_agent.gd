@@ -11,6 +11,8 @@ signal called
 
 const REACH := 0.84
 const WINDUP := 0.64
+const CONTACT_LEAD := 0.34
+const DOOR_LEAD := 0.40
 const LEAD := InfectedMemory.Lead
 
 var mind := InfectedMemory.new()
@@ -53,6 +55,8 @@ func configure(config: Dictionary, graph: NavGraph, rooms: Array, saved: Diction
 	for item in GameState.get_all_interactables():
 		if item is InteriorDoor:
 			_doors.append(item)
+	var rig := $Visual/RigRoot/RigAdapter as CharacterRigAdapter
+	rig.model_path = "res://assets/models/characters/infected_%s.glb" % kind_id
 	super.setup(spec, graph, saved)
 	name = "Infected_%s" % npc_id
 
@@ -146,7 +150,7 @@ func street_step(delta: float, destination_x: float, battering: bool) -> void:
 	if not is_equal_approx(position.x, destination_x):
 		facing_x = signf(destination_x - position.x)
 	position.x = move_toward(position.x, destination_x, delta * walking_speed)
-	_visual.update_animation(delta, &"alert" if battering else &"walk", facing_x, false)
+	_visual.update_animation(delta, &"Brace" if battering else &"walk", facing_x, false)
 	if not battering:
 		_emit_npc_footstep(delta, false)
 
@@ -283,11 +287,12 @@ func _contact(delta: float, target: SurvivorAgent) -> void:
 		_victim = target.survivor_id
 		_windup = WINDUP
 		return
+	if _windup > CONTACT_LEAD and _windup - delta <= CONTACT_LEAD:
+		_visual.trigger_attack_swing()
 	_windup -= delta
 	if _windup <= 0.0:
 		_cancel_contact()
 		_attack_cooldown = 2.15
-		_visual.trigger_attack_swing()
 		if GameState.is_night_scavenge_active():
 			GameState.apply_damage_to_night_scavenger(damage, display_name)
 		else:
@@ -328,11 +333,12 @@ func _batter(door: InteriorDoor, delta: float) -> void:
 	if _last_door != door:
 		_last_door = door
 		_strike_time = hit_interval
+	if _strike_time > DOOR_LEAD and _strike_time - delta <= DOOR_LEAD:
+		_visual.trigger_attack_swing(true)
 	_strike_time -= delta
 	if _strike_time > 0.0:
 		return
 	_strike_time = hit_interval
-	_visual.trigger_attack_swing()
 	if door.take_impact(facing_x > 0.0):
 		GameState.emit_noise(door.position, 8.0, &"npc", npc_id, 1.0)
 		impact.emit(door)
@@ -347,7 +353,11 @@ func _animation() -> StringName:
 			NavGraph.EdgeType.JUMP: return &"jump"
 			NavGraph.EdgeType.DROP: return &"drop"
 		return _resolve_anim_mode()
-	return &"combat" if activity == Activity.HUNT else &"alert"
+	match activity:
+		Activity.STAGGER: return &"Stagger"
+		Activity.LISTEN: return &"Listen"
+		Activity.BREAK, Activity.HUNT: return &"Brace"
+		_: return &"idle"
 
 
 func capture_presence() -> Dictionary:

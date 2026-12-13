@@ -100,7 +100,10 @@ func setup(config: Dictionary, nav_graph: NavGraph, persisted_state: Dictionary 
 		faction,
 		weapon_id
 	)
-	CharacterRigAdapter.outline(_visual.get_node("RigRoot"))
+	var rim := CharacterRigAdapter.outline(_visual.get_node("RigRoot"))
+	if faction == &"infected":
+		rim.set_shader_parameter("infected", true)
+		rim.set_shader_parameter("focus", 0.70)
 	_visual.snap_facing(facing_x)
 
 	if not starts_alive:

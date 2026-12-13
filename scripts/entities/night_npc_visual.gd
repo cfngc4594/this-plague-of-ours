@@ -38,12 +38,13 @@ var _anim_phase: float = 0.0
 var _current_yaw: float = -PI * 0.5
 var _hit_flash_timer: float = 0.0
 var _attack_swing_timer: float = 0.0
+var _swing_clip := &"Attack"
 
 
 func build(coat_color: Color, accent_color: Color, faction: StringName, weapon_id: StringName) -> void:
 	_rig_root = $RigRoot
 	_rig_adapter = $RigRoot/RigAdapter
-	var glb_path := _rig_adapter.model_path if faction == &"hostile" else squatter_model
+	var glb_path := squatter_model if faction == &"cautious" else _rig_adapter.model_path
 	var overrides: Dictionary = {
 		"Char_Coat": coat_color,
 		"Char_Accent": accent_color,
@@ -146,10 +147,11 @@ func trigger_hit_flash() -> void:
 	_hit_flash_timer = 0.22
 
 
-func trigger_attack_swing() -> void:
-	_attack_swing_timer = 0.50
+func trigger_attack_swing(door := false) -> void:
+	_swing_clip = &"Batter" if door else &"Attack"
+	_attack_swing_timer = 0.64 if door else 0.50
 	if _use_skeletal_rig and _rig_adapter != null:
-		_rig_adapter.play_state(&"Attack", 1.10, 0.05, true)
+		_rig_adapter.play_state(_swing_clip, 1.10, 0.05, true)
 
 
 func snap_facing(facing_x: float) -> void:
@@ -214,10 +216,14 @@ func update_animation(
 		_rig_root.position.y = lerpf(_rig_root.position.y, 0.0, t_lerp)
 
 	if _use_skeletal_rig and _rig_adapter != null:
+		if mode == &"Stagger":
+			_attack_swing_timer = 0.0
 		if _attack_swing_timer > 0.0:
-			_rig_adapter.play_state(&"Attack", 1.10, 0.06)
+			_rig_adapter.play_state(_swing_clip, 1.10, 0.06)
 			return
 		match mode:
+			&"Listen", &"Brace", &"Stagger":
+				_rig_adapter.play_state(mode, 1.0, 0.1)
 			&"idle":
 				_rig_adapter.play_state(&"Idle", 0.92, 0.18)
 			&"alert", &"combat":
