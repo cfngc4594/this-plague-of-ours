@@ -34,6 +34,8 @@ func _run() -> void:
 	game.shelter_hud.story.skip()
 	_night_bite()
 	_conversion_record()
+	_indoor_hunt()
+	_concurrent()
 	game.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -137,3 +139,95 @@ func _conversion_record() -> void:
 	data.outbreak.bites[String(RIDER)] = BiteClock.new(0).snapshot()
 	data.outbreak.turned.unknown = record.snapshot()
 	check(copy.from_dict(data) and copy.outbreak.turned.keys() == [RIDER] and copy.outbreak.bites.is_empty(), "Reject conflicting records")
+
+
+func _watch() -> ShelterWatch:
+	return (game.world_root.area as ShelterArea).watch
+
+
+func _almost(id: StringName) -> void:
+	GameState.infection.bite(id)
+	GameState.run_state.outbreak.bites[id].due = GameState.campaign_minutes() + 0.2
+
+
+func _tick(seconds: float) -> void:
+	for i in roundi(20 * seconds):
+		_watch().tick(0.05)
+
+
+func _indoor_hunt() -> void:
+	_new_day()
+	var actor := GameState.get_survivor(RIDER) as SurvivorAgent
+	actor.position = Vector3(-5.2, 3.2, 0)
+	actor.facing_x = 1
+	var other := GameState.get_survivor(NEIGHBOR) as SurvivorAgent
+	other.position = Vector3(-1.8, 3.2, 0)
+	GameState.select_survivor(RIDER)
+	_almost(RIDER)
+	GameState.set_time_scale(2)
+	GameState.advance_daytime_clock(0.1)
+	check(not GameState.get_survivor(RIDER) and GameState.get_selected_survivor() == other, "Hand off control on expiry")
+	var agent := GameState.get_npc(&"turned_pavle") as InfectedAgent
+	check(agent and agent.former_id == RIDER and agent.position.is_equal_approx(actor.position), "Turn at the actual spot")
+	if not agent:
+		return
+	check(_watch().stage == ShelterWatch.Stage.QUIET and not _watch().hunter and GameState.time_scale == 1, "No street spawn or fast-forward")
+	check(GameState.run_state.outbreak.active and agent.rising > 0, "An indoor alarm before it stands up")
+	GameState.request_end_day()
+	check(not GameState.is_overnight_active, "Can't skip a fresh turn")
+	_tick(1.4)
+	var rising := agent.rising
+	GameState.push_modal_pause()
+	_tick(3.0)
+	GameState.pop_modal_pause()
+	check(is_equal_approx(agent.rising, rising), "Pause during transformation")
+	check(game.game_flow.save_home_progress() and game.reload_from_save(), "Save a half-finished turn")
+	agent = GameState.get_npc(&"turned_pavle") as InfectedAgent
+	other = GameState.get_survivor(NEIGHBOR) as SurvivorAgent
+	check(agent and is_equal_approx(agent.rising, rising) and GameState.get_all_survivors() == [other], "Only the former teammate gets up")
+	_tick(1.85)
+	check(not agent.can_detect_player(other), "Does not see through a closed door")
+	GameState.emit_noise(other.position, 10, &"player", NEIGHBOR, 1)
+	_tick(0.5)
+	check(agent.mind.lead == InfectedMemory.Lead.SOUND and agent.position.x > -5.2, "Turns toward a real sound")
+	var door := GameState.get_interactable(&"door_u_west") as InteriorDoor
+	_tick(2.3)
+	check(not door.is_open and agent.activity == InfectedAgent.Activity.BREAK and not GameState.run_state.outbreak.bites.has(NEIGHBOR), "Door protects the other resident")
+	var hp := door.integrity.remaining
+	check(game.game_flow.save_home_progress() and game.reload_from_save(), "Save an indoor chase")
+	agent = GameState.get_npc(&"turned_pavle") as InfectedAgent
+	door = GameState.get_interactable(&"door_u_west") as InteriorDoor
+	check(door.integrity.remaining == hp and agent.mind.lead == InfectedMemory.Lead.SOUND, "Keep door damage and hearing")
+	_tick(5.4)
+	check(door.is_broken() and agent.mind.lead == InfectedMemory.Lead.SIGHT, "Break through and pursue")
+	check(GameState.run_state.outbreak.bites.has(NEIGHBOR), "A former teammate can pass on infection")
+	check(_watch().front.integrity.remaining == DoorIntegrity.ENTRY, "No damage to the street entrance")
+
+
+func _concurrent() -> void:
+	_new_day()
+	var run := GameState.run_state
+	run.add_survivor_to_roster(&"bruno")
+	GameState.survivor_recruited.emit(&"bruno")
+	var cook := GameState.get_survivor(&"bruno") as SurvivorAgent
+	var alcove := GameState.get_interactable(&"shadow_t") as HidingAlcove
+	cook.position = alcove.get_interaction_stand_point(cook.position)
+	cook.command_interact_with(alcove)
+	check(cook.is_hiding_undetected(), "An unobserved hiding spot")
+	run.day_minutes = 655
+	_almost(RIDER)
+	_almost(NEIGHBOR)
+	GameState.advance_daytime_clock(0.1)
+	check(_watch().residents.agents.size() == 2 and GameState.get_selected_survivor() == cook, "Two turns in one tick")
+	var floors := {}
+	for i in 1400:
+		_watch().tick(0.05)
+		var agent := _watch().residents.agents[RIDER]
+		if agent.activity == InfectedAgent.Activity.LISTEN:
+			floors[roundi(agent.position.y / 3.2)] = true
+		if i == 360:
+			check(GameState.get_all_npcs().size() == 3, "Living alongside the outside patrol")
+	check(floors.size() == 3, "A turned resident actively sweeps all storeys, even in silence")
+	check(cook.is_hiding_undetected() and run.outbreak.bites.is_empty(), "No omniscience")
+	check(_watch().stage == ShelterWatch.Stage.CLEAR and GameState.get_all_npcs().size() == 2, "They stay after the patrol goes home")
+	check(not run.outbreak.active, "An undetected survivor can carry on")

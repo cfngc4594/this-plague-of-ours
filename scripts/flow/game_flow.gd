@@ -64,6 +64,8 @@ func start(
 	_hud.new_game_pressed.connect(start_new_run)
 	GameState.night_evacuation_triggered.connect(_on_night_evacuation_triggered)
 	GameState.night_scavenger_died.connect(_on_night_scavenger_died)
+	if _outbreak_campaign:
+		GameState.infection.resident_turned.connect(_on_resident_turned)
 	if loaded and _resume_exploration():
 		return
 	_enter_shelter()
@@ -436,28 +438,37 @@ func _on_passed() -> void:
 
 
 func _on_resident_caught(actor: SurvivorAgent, amount: float) -> void:
-	var rs := GameState.run_state
 	var st := actor.get_survival_state()
-	if not st or not st.is_alive:
+	if not st or not st.is_alive or amount <= 0:
 		return
 	var id := actor.survivor_id
 	actor.interrupt_current_task()
-	var died := st.apply_combat_damage(amount)
-	GameState.survival_stats_changed.emit(id)
 	AudioManager.play_sfx(&"player_hurt", -0.5, 0.05, 0.12)
-	var who := ShelterLayoutConfig.get_survivor_display_name(id)
-	if not died:
-		if amount > 0:
-			GameState.infection.bite(id)
-		GameState.emit_toast(actor.position + Vector3.UP * 2, "%s受伤 · 生命 -%d" % [who, int(amount)], true)
+	if st.apply_combat_damage(amount):
+		GameState.infection.turn_at_home(id, true)
+	else:
+		GameState.infection.bite(id)
+		_home_save_in = 0
+
+
+func _on_resident_turned(id: StringName) -> void:
+	if not _world.area is ShelterArea:
 		return
-	st.history["died_day"] = rs.day
-	st.death_note = "第 %d 天，%s没能躲过闯进家属楼的感染者。" % [rs.day, who]
-	GameState.unregister_survivor(id)
-	actor.hide()
-	actor.queue_free()
+	var rs := GameState.run_state
+	var st := rs.get_survivor_state(id)
+	var who := ShelterLayoutConfig.get_survivor_display_name(id)
+	var actor := GameState.get_survivor(id) as SurvivorAgent
+	life.reset()
+	voices.clear()
+	if actor:
+		actor.interrupt_current_task()
+		GameState.unregister_survivor(id)
+		actor.hide()
+		actor.queue_free()
+	_world.area.watch.resident_turned()
 	if rs.has_any_alive_survivor():
-		voices.announce(who + "没能逃出来", "楼里还有危险")
+		voices.announce(who + "尸变了", "快散开！它会在楼里找人")
+		_home_save_in = 0
 		return
 	GameState.is_overnight_active = true
 	rs.campaign_outcome = "defeat"

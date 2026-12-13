@@ -42,3 +42,16 @@ static func restore(data: Variant) -> TurnedResident:
 		record.presence = data.presence.duplicate(true)
 	record.departed = data.get("departed") == true
 	return record
+
+
+func profile(id: StringName) -> Dictionary:
+	var kind := &"listener"
+	match id:
+		&"pavle": kind = &"runner"
+		&"bruno": kind = &"heavy"
+	var spec := OutbreakSites.profile(StringName("turned_" + String(id)), kind, 0, spot.x)
+	spec.name = ShelterLayoutConfig.get_survivor_display_name(id) + "·尸变"
+	spec.former_id = id
+	spec.facing = facing
+	spec.spawn_y = spot.y
+	return spec

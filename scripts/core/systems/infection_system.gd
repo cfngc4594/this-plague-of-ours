@@ -3,6 +3,7 @@ extends RefCounted
 
 ## Infection belongs to the outbreak run, independent of injury and cold.
 ## A landed bite is explicit. Generic damage must never infect a survivor.
+signal resident_turned(id: StringName)
 var session: GameSession
 var run: RunState:
 	get:
@@ -45,6 +46,10 @@ func advance(before: float) -> void:
 	var now := session.campaign_minutes()
 	for id: StringName in run.outbreak.bites.keys():
 		var clock := run.outbreak.bites[id]
+		if clock.stage(now) == BiteClock.Stage.TURNED:
+			if not session.is_night_scavenge_active():
+				turn_at_home(id)
+			continue
 		if clock.stage(before) == clock.stage(now):
 			continue
 		var st := run.get_survivor_state(id)
@@ -56,6 +61,11 @@ func advance(before: float) -> void:
 				st.add_journal_entry(run.day, "抬手的时候，已经有点认不出那是自己的手。")
 				_tell(id, "快撑不住了 · 距尸变 " + clock.countdown(now))
 		session.survival_stats_changed.emit(id)
+
+
+func turn_at_home(id: StringName, fatal_bite := false) -> void:
+	if turn(id, &"", fatal_bite):
+		resident_turned.emit(id)
 
 
 ## Record the loss before publishing it to the world. The same roster ID

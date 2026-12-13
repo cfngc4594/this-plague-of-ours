@@ -18,6 +18,8 @@ const LEAD := InfectedMemory.Lead
 var mind := InfectedMemory.new()
 var activity := Activity.SWEEP
 var kind_id: StringName = &"listener"
+var former_id: StringName
+var rising := 0.0
 var hearing := 1.0
 var walking_speed := 1.38
 var hunting_speed := 2.96
@@ -46,6 +48,11 @@ func configure(config: Dictionary, graph: NavGraph, rooms: Array, saved: Diction
 		"name": "感染者", "faction": &"infected", "weapon_id": &"", "max_hp": 76.0,
 		"damage": 16.0, "coat_color": Color("69423c"), "accent_color": Color("eb8346"),
 	})
+	former_id = StringName(config.get("former_id", ""))
+	if former_id != &"":
+		var spawn := graph.resume_point(spec.x, spec.spawn_y)
+		spec.x = spawn.x
+		spec.floor = maxi(graph.get_floor_index(graph.snap_y_to_floor(spawn.y)), 0)
 	kind_id = StringName(config.get("kind", kind_id))
 	hearing = float(config.get("hearing", hearing))
 	walking_speed = float(config.get("walk", walking_speed))
@@ -61,7 +68,13 @@ func configure(config: Dictionary, graph: NavGraph, rooms: Array, saved: Diction
 	name = "Infected_%s" % npc_id
 
 
+func begin_rising() -> void:
+	rising = TurnedResident.RISE_SECONDS
+
+
 func get_state_label() -> String:
+	if rising > 0:
+		return "正在尸变"
 	if is_downed():
 		return "倒下"
 	if leaving:
@@ -104,7 +117,7 @@ func _door_between(a: Vector3, b: Vector3) -> InteriorDoor:
 
 
 func can_see_target_unhidden(target: Node3D) -> bool:
-	return not outside and stagger <= 0.0 and super.can_see_target_unhidden(target) \
+	return not outside and rising <= 0.0 and stagger <= 0.0 and super.can_see_target_unhidden(target) \
 			and not _door_between(position, target.global_position)
 
 
@@ -181,7 +194,9 @@ func step_simulation(delta: float) -> void:
 	if not is_inside_tree() or is_queued_for_deletion() or not GameState.run_state:
 		return
 	_moving = false
-	if not is_downed():
+	if rising > 0.0:
+		rising = maxf(0, rising - delta)
+	elif not is_downed():
 		_think(delta)
 	if not is_inside_tree() or is_queued_for_deletion():
 		return
@@ -388,6 +403,8 @@ func _play_npc_step(chasing: bool) -> void:
 
 
 func _animation() -> StringName:
+	if rising > 0.0:
+		return &"Stagger"
 	if is_downed():
 		return &"downed"
 	if _moving and not _path.is_empty():
@@ -406,7 +423,7 @@ func _animation() -> StringName:
 func capture_presence() -> Dictionary:
 	return {
 		"x": position.x, "y": position.y, "facing": facing_x,
-		"inspect": _inspect_shadow, "memory": mind.snapshot(), "pause": _pause, "turned": _turned,
+		"rising": rising, "inspect": _inspect_shadow, "memory": mind.snapshot(), "pause": _pause, "turned": _turned,
 		"leaving": leaving, "activity": activity, "stagger": stagger, "call": _call_timer,
 		"door": String(_last_door.interactable_id) if _last_door else "",
 		"strike": _strike_time, "cooldown": _attack_cooldown,
@@ -420,6 +437,7 @@ func restore_presence(data: Dictionary) -> void:
 	_visual.snap_facing(facing_x)
 	if data.get("memory") is Dictionary:
 		mind.restore(data.memory)
+	rising = clampf(float(data.get("rising", 0.0)), 0.0, TurnedResident.RISE_SECONDS)
 	leaving = bool(data.get("leaving", false))
 	_pause = float(data.get("pause", 0))
 	_turned = bool(data.get("turned", false))
@@ -437,7 +455,7 @@ func restore_presence(data: Dictionary) -> void:
 
 
 func in_reach(actor: SurvivorAgent) -> bool:
-	if is_downed() or outside or stagger > 0.0 or not is_visible_in_fog or not actor:
+	if is_downed() or rising > 0 or outside or stagger > 0.0 or not is_visible_in_fog or not actor:
 		return false
 	if not actor.visible or actor.is_hiding_undetected() or not actor.get_survival_state().is_alive:
 		return false

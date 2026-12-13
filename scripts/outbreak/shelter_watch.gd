@@ -21,6 +21,7 @@ const RETURN_GAP := 210.0
 const LAST_RETURN := ShelterConstants.DAY_END_MINUTES - 150.0
 
 var stage := Stage.QUIET
+var residents := TurnedResidents.new()
 var hunter: InfectedAgent
 var front: FrontDoorVisitor
 var seconds := 0.0
@@ -39,12 +40,16 @@ func setup(gate: FrontDoorVisitor, graph: NavGraph) -> void:
 	front = gate
 	_floorplan = graph
 	_state = GameState.run_state.outbreak
+	add_child(residents)
+	residents.floorplan = graph
+	residents.caught.connect(resident_caught.emit)
 	begin_day()
 
 
 func begin_day() -> void:
 	_remove_hunter()
 	_day = GameState.run_state.day
+	residents.sync()
 	front.refresh_integrity()
 	stage = Stage.QUIET
 	hits = 0
@@ -56,8 +61,14 @@ func begin_day() -> void:
 	_set_flags()
 
 
+func resident_turned() -> void:
+	residents.sync()
+	_set_flags()
+	_slow_down()
+
+
 func _set_flags() -> void:
-	_state.active = stage != Stage.QUIET and stage != Stage.CLEAR
+	_state.active = (stage != Stage.QUIET and stage != Stage.CLEAR) or residents.alarm()
 	_state.entry_busy = stage >= Stage.BATTER and stage <= Stage.RETREAT
 	GameState.visitor_state_changed.emit(GameState.run_state.visitor_state)
 
@@ -124,6 +135,14 @@ func tick(delta: float) -> void:
 		begin_day()
 	if not rs.has_any_alive_survivor():
 		return
+	if not residents.agents.is_empty():
+		residents.tick(delta)
+		if not GameState.is_clock_running():
+			return
+		if stage in [Stage.QUIET, Stage.CLEAR] and residents.alarm() != _state.active:
+			_set_flags()
+			if _state.active:
+				_slow_down()
 	if stage == Stage.CLEAR:
 		if may_return() and _state.street.level >= StreetNoise.ALARM:
 			_warn()
@@ -250,6 +269,9 @@ func seek_cover() -> int:
 			available.erase(actor.get_pending_interactable())
 		else:
 			actors.append(actor)
+	var threats: Array = residents.agents.values()
+	if hunter and not hunter.outside:
+		threats.append(hunter)
 	var orders := 0
 	while not available.is_empty() and not actors.is_empty():
 		var best := INF
@@ -262,10 +284,10 @@ func seek_cover() -> int:
 				if path.is_empty() and actor.position.distance_to(stand) > 0.22:
 					continue
 				var score := _floorplan.get_path_length(path) + absf(actor.position.y - stand.y)
-				if hunter and not hunter.outside:
+				for threat: InfectedAgent in threats:
 					for segment in path:
-						if absf(hunter.position.y - segment.to_pos.y) < 0.45 and \
-								(hunter.position.x - segment.from_pos.x) * (hunter.position.x - segment.to_pos.x) <= 0:
+						if absf(threat.position.y - segment.to_pos.y) < 0.45 and \
+								(threat.position.x - segment.from_pos.x) * (threat.position.x - segment.to_pos.x) <= 0:
 							score += 14.0
 							break
 				if score < best:
@@ -288,6 +310,7 @@ func capture() -> Dictionary:
 		"quiet": quiet, "alarmed": alarmed, "kind": String(_kind),
 		"returned": returned, "circle_at": _circle_at,
 	}
+	residents.capture()
 	if hunter:
 		data.actor = hunter.capture_presence()
 	return data
