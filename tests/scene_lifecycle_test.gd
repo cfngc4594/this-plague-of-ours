@@ -532,6 +532,15 @@ func _check_epilogue() -> void:
 	_check(photos.get_child(0).get_node("Status").text == "等到了通车"
 		and photos.get_child(1).get_node("Status").text == "阵亡于第 2 天",
 		"Each photo reports the corresponding character's fate")
+	for decision in ["deliver", "share"]:
+		var trip := RunState.create_new_run()
+		trip.get_or_init_location_state(&"canteen")
+		CountyErrands.choose(trip, &"canteen", &"katia", BackpackInventory.new(5), decision)
+		ending.show_epilogue(true, trip)
+		var line: String = story.get_child(1).get_node("%Fate").text
+		_check(line.contains("语音" if decision == "deliver" else "自己买的")
+				and not line.contains("退了回去") and story.get_child(-1).text.contains("厂联合食堂"),
+				"The final delivery follows the group choice " + decision)
 	var old_photo := photos.get_child(0)
 	ending.show_epilogue(false, run, ["test report"])
 	_check(not old_photo.is_inside_tree() and photos.get_child_count() == roster.size()

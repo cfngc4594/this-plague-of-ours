@@ -89,7 +89,8 @@ func show_epilogue(is_victory: bool, run_state: RunState, extra_report: Array[St
 		polaroid.configure(sid, dname, status, int(cfg.get("portrait_style", 0)), st != null and st.is_alive)
 		_polaroid_row.add_child(polaroid)
 		if st != null:
-			_add_story(st, dname, days_survived)
+			_add_story(st, dname, days_survived, CountyErrands.result(run_state, &"canteen"))
+	_add_letters(run_state)
 
 	if not extra_report.is_empty():
 		var report := Label.new()
@@ -112,13 +113,42 @@ func show_epilogue(is_victory: bool, run_state: RunState, extra_report: Array[St
 	_reveal.finished.connect(_finish_reveal)
 
 
-func _add_story(st: SurvivorSurvivalState, dname: String, days_survived: int) -> void:
+func _add_letters(run: RunState) -> void:
+	var entries: Array[Dictionary] = []
+	for site in run.visited_locations:
+		var receipt: Dictionary = run.visited_locations[site].get("letter", {})
+		if receipt.is_empty():
+			continue
+		var action := CountyStories.get_choice(site, receipt.choice)
+		if not action.is_empty():
+			entries.append({"day": receipt.day, "place": ScavengeLocationDatabase.get_location(site).name,
+				"action": action.label})
+	if entries.is_empty():
+		return
+	entries.sort_custom(func(a, b): return a.day < b.day)
+	var logbook := Label.new()
+	logbook.theme_type_variation = &"Body"
+	logbook.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	logbook.text = "街坊留言    ·    %d / %d 处" % [entries.size(), CountyStories.LETTERS.size()]
+	logbook.add_theme_color_override("font_color", ChalkIcons.ACCENT)
+	_story_box.add_child(logbook)
+	var log_lines := PackedStringArray()
+	for line in entries:
+		log_lines.append("第 %d 夜    %s    ·    %s" % [line.day, line.place, line.action])
+	var log_text := Label.new()
+	log_text.theme_type_variation = &"Body"
+	log_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	log_text.text = "\n".join(log_lines)
+	_story_box.add_child(log_text)
+
+
+func _add_story(st: SurvivorSurvivalState, dname: String, days_survived: int, order: String) -> void:
 	var entry := ENTRY.instantiate() as PanelContainer
 	if not st.is_alive:
 		var style := entry.get_theme_stylebox("panel") as StyleBoxFlat
 		style.bg_color = Color(0.31, 0.12, 0.10, 0.2)
 		style.border_color = ShelterConstants.COLOR_DANGER_RED
-	entry.get_node("%Fate").text = st.build_epilogue_fate_text(dname, days_survived, _is_victory)
+	entry.get_node("%Fate").text = st.build_epilogue_fate_text(dname, days_survived, _is_victory, order)
 	var deeds := PackedStringArray()
 	for pair in [
 		["night_scavenges", "拾荒 %d 次"], ["items_looted", "带回物资 %d 件"],

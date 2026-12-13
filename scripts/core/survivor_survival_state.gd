@@ -146,7 +146,7 @@ func _remembered_visit(final_day: int) -> String:
 	return "第 %d 天 · %s" % [get_stat(chosen), Voice.visit_note(survivor_id, chosen)]
 
 
-func build_epilogue_fate_text(display_name: String, final_day: int, is_victory: bool) -> String:
+func build_epilogue_fate_text(display_name: String, final_day: int, is_victory: bool, order := "") -> String:
 	var memory := _remembered_visit(final_day)
 	if not is_alive:
 		var cause := death_note if not death_note.is_empty() else "没能活着离开这座城。"
@@ -156,16 +156,21 @@ func build_epilogue_fate_text(display_name: String, final_day: int, is_victory: 
 	if not is_victory:
 		return "%s的下落无人知晓。" % display_name
 
-	return display_name + _after_ceasefire() + _excerpt(memory)
+	return display_name + _after_ceasefire(order) + _excerpt(memory)
 
 
 func _excerpt(memory: String) -> String:
 	return "" if memory.is_empty() else "\n「%s」" % memory
 
 
-func _after_ceasefire() -> String:
+func _after_ceasefire(order: String) -> String:
 	if get_stat("innocents_killed") > 0 or get_stat("innocents_harmed") > 0:
 		return "再也不必半夜出门了。那些受过伤害的无辜者，却总在梦里出现。"
+	if survivor_id == "pavle":
+		if order == "deliver":
+			return "过桥时手机响了。第 47 单收到一条语音，老爷子说饭盒洗好了，下回路过，进来坐坐。"
+		if order == "share":
+			return "通车后头一趟又去了三号楼。这回的两份饺子是他自己买的，轻轻挂在门把手上。"
 	var helped := get_stat("neighbors_helped")
 	if helped >= 2 or (helped > 0 and mood >= 55.0):
 		return Voice.after_ceasefire(survivor_id, true)
