@@ -308,7 +308,7 @@ func update_work(delta: float, survivor_id: StringName, speed_mult: float = 1.0)
 	elif active_action_id != &"unlock_crowbar" and active_action_id != &"unlock_lockpick" and _work_sfx_timer >= 0.88:
 		_work_sfx_timer = 0.0
 		AudioManager.play_sfx(&"cabinet_search", -3.5, 0.08, 0.25)
-	if GameState.is_night_scavenge_active():
+	if GameState.noise_enabled():
 		_work_noise_timer += delta
 		if active_action_id == &"unlock_crowbar" and _work_noise_timer >= 0.72:
 			_work_noise_timer = 0.0

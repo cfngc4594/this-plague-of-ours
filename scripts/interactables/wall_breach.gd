@@ -126,6 +126,7 @@ func begin_work(survivor_id: StringName) -> bool:
 	_paid_cost = cost.duplicate(true)
 	_reserved_worker_id = survivor_id
 	_work_sfx_timer = 0.0
+	GameState.emit_noise(global_position, 10.5, &"player", survivor_id, 0.96)
 	AudioManager.play_sfx(&"build_hammer", -2.5, 0.06, 0.20)
 	GameState.inventory_changed.emit()
 	return true
@@ -135,6 +136,7 @@ func update_work(delta: float, survivor_id: StringName, speed_mult: float = 1.0)
 	_work_sfx_timer += delta
 	if _work_sfx_timer >= 0.76:
 		_work_sfx_timer = 0.0
+		GameState.emit_noise(global_position, 10.5, &"player", survivor_id, 0.96)
 		AudioManager.play_sfx(&"build_hammer", -2.5, 0.07, 0.22)
 	return super.update_work(delta, survivor_id, speed_mult)
 

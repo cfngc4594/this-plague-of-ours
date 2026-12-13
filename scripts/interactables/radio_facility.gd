@@ -103,6 +103,7 @@ func get_icon_variant() -> StringName:
 func begin_work(survivor_id: StringName) -> bool:
 	var ok: bool = super.begin_work(survivor_id)
 	if ok:
+		GameState.emit_noise(global_position, 6.5, &"player", survivor_id, 0.68)
 		AudioManager.play_sfx(&"radio_static", -2.5, 0.05, 0.25)
 	return ok
 

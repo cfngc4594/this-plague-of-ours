@@ -39,6 +39,7 @@ func _run() -> void:
 	AudioManager.settings_path = _slot + ".cfg"
 	ShelterMain.skip_autoload_on_boot = false
 	await _check_save_isolation()
+	await _check_noise()
 	await _check_door_damage()
 	await _check_night_locations()
 	SaveManager.delete_save(_slot)
@@ -164,4 +165,41 @@ func _check_night_locations() -> void:
 		_check(first.is_downed(), loc.name + " no resurrection")
 		_game.complete_night_evacuation(false, false, _slot, false)
 		await get_tree().process_frame
+	await _shutdown()
+
+
+func _check_noise() -> void:
+	SaveManager.delete_save(_slot)
+	_boot()
+	var noise := GameState.run_state.outbreak.street
+	var actor := GameState.get_selected_survivor() as SurvivorAgent
+	actor.position = Vector3(-2.5, 0, 0)
+	actor.command_move_to(Vector3(2.5, 0, 0))
+	for i in 24:
+		actor.step_simulation(0.1)
+	_check(noise.level == 0, "Walking inside cannot summon an outdoor patrol")
+	actor.command_move_to(Vector3(-2.6, 0, 0), true)
+	for i in 12:
+		actor.step_simulation(0.1)
+	_check(noise.level > 14, "Real running steps travel outside")
+	actor.interrupt_current_task()
+	var before := noise.level
+	GameState.emit_noise(Vector3.ZERO, 9, &"npc", &"test", 1.0)
+	_check(noise.level == before, "AI footsteps do not summon more patrols")
+	var shop := GameState.get_interactable(ShelterLayoutConfig.WORKSHOP_ID) as SimpleWorkshop
+	shop.begin_work(actor.survivor_id)
+	shop.update_work(0.9, actor.survivor_id)
+	shop.cancel_work(actor.survivor_id)
+	_check(noise.level > before + 10, "Workshop raises the alarm as work progresses")
+	for i in 3:
+		GameState.emit_noise(Vector3.ZERO, 10.5, &"player", actor.survivor_id, 0.96)
+	_check(not noise.patrol_due(1, 467) and noise.patrol_due(1, 500), "Noise brings a patrol earlier after grace")
+	GameState.push_modal_pause()
+	before = noise.level
+	GameState.advance_daytime_clock(10.0)
+	_check(noise.level == before, "Paused street")
+	GameState.pop_modal_pause()
+	GameState.advance_daytime_clock(10.0)
+	_check(noise.level < before and noise.peak == before, "Street quiets when actions stop")
+	_check(not noise.patrol_due(1, 500) and noise.patrol_due(1, 650), "A patrol still checks a quiet house")
 	await _shutdown()

@@ -377,6 +377,8 @@ func advance_daytime_clock(real_delta: float) -> void:
 	var actual_hours: float = (run_state.day_minutes - prev_mins) / 60.0
 
 	if actual_hours > 0.0:
+		if run_state.outbreak:
+			run_state.outbreak.street.tick(actual_hours * 60.0 / ShelterConstants.GAME_MINUTES_PER_REAL_SEC)
 		facilities.advance_daytime(actual_hours)
 		survival.advance_daytime(actual_hours)
 		visitors.advance_daytime()
@@ -503,9 +505,15 @@ func begin_night_scavenge_session(
 
 # ---- Stealth Noise, Combat Mode, Weapons & NPC Registry ----
 
+func noise_enabled() -> bool:
+	return is_night_scavenge_active() or (run_state != null and run_state.outbreak != null)
+
+
 func emit_noise(world_pos: Vector3, radius: float, source_kind: StringName, source_id: StringName = &"", intensity: float = 1.0) -> void:
-	if radius <= 0.05 or (not is_night_scavenge_active() and not (run_state and run_state.outbreak)):
+	if radius <= 0.05 or not noise_enabled():
 		return
+	if not is_night_scavenge_active() and source_kind in [&"player", &"lure"]:
+		run_state.outbreak.street.add(radius, intensity)
 	noise_emitted.emit(world_pos, radius, source_kind, source_id, intensity)
 
 

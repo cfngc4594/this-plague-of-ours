@@ -527,7 +527,7 @@ func _emit_footstep_noise(delta: float) -> void:
 		_step_audio_timer = 0.0
 		AudioManager.play_sfx(step_sfx, step_db, 0.06, 0.12, global_position)
 
-	if not GameState.is_night_scavenge_active():
+	if not GameState.noise_enabled():
 		return
 	var interval: float = 0.34 if is_running else 0.72
 	_step_noise_timer += delta

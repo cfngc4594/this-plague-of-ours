@@ -111,6 +111,9 @@ static func create_new_run(target_days: int = ShelterConstants.DEFAULT_CEASEFIRE
 
 ## Refreshes daily market fluctuation and front-door visitor schedule for the current `day`.
 func prepare_for_new_day() -> void:
+	if outbreak:
+		outbreak.street = StreetNoise.new()
+		outbreak.home.clear()
 	night_resume.clear()
 	var cold_now: bool = is_cold_wave_day()
 	var cold_soon: bool = is_cold_wave_day(day + 1)

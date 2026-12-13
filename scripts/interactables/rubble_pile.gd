@@ -116,7 +116,7 @@ func begin_work(survivor_id: StringName) -> bool:
 			if GameState.has_active_tool(&"shovel"):
 				GameState.emit_toast(global_position + Vector3(0.0, 1.55, 0.0), "铁铲正被同伴使用，改为徒手清理。", false)
 		AudioManager.play_sfx(&"rubble_shovel" if _used_shovel else &"rubble_hand", -2.5 if _used_shovel else -3.5, 0.07, 0.18)
-		if GameState.is_night_scavenge_active():
+		if GameState.noise_enabled():
 			GameState.emit_noise(global_position, ShelterConstants.NOISE_RADIUS_RUBBLE, &"player", survivor_id, 0.78)
 	return ok
 
@@ -127,7 +127,7 @@ func update_work(delta: float, survivor_id: StringName, speed_mult: float = 1.0)
 	if _work_sfx_timer >= sfx_interval:
 		_work_sfx_timer = 0.0
 		AudioManager.play_sfx(&"rubble_shovel" if _used_shovel else &"rubble_hand", -2.5 if _used_shovel else -3.5, 0.08, 0.20)
-	if GameState.is_night_scavenge_active():
+	if GameState.noise_enabled():
 		_work_noise_timer += delta
 		if _work_noise_timer >= 0.75:
 			_work_noise_timer = 0.0

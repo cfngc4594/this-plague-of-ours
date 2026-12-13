@@ -3,6 +3,7 @@ extends RefCounted
 
 ## Only the outbreak campaign owns these records. The original campaign
 ## has no outbreak object and keeps its original file and JSON shape.
+var street := StreetNoise.new()
 var doors: Dictionary = {}
 var home: Dictionary = {}
 var intrusions := 0
@@ -11,6 +12,7 @@ var escapes := 0
 
 func snapshot() -> Dictionary:
 	return {
+		"street": street.snapshot(),
 		"doors": doors.duplicate(true), "home": home.duplicate(true),
 		"intrusions": intrusions, "escapes": escapes,
 	}
@@ -18,6 +20,8 @@ func snapshot() -> Dictionary:
 
 static func restore(data: Dictionary) -> OutbreakState:
 	var state := OutbreakState.new()
+	if data.get("street") is Dictionary:
+		state.street.restore(data.street)
 	if data.get("doors") is Dictionary:
 		state.doors = data.doors.duplicate(true)
 	if data.get("home") is Dictionary:

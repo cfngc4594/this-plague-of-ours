@@ -110,10 +110,18 @@ func get_icon_variant() -> StringName:
 	return station_type
 
 
+func _emit_work_noise(survivor_id: StringName) -> void:
+	match station_type:
+		&"stove": GameState.emit_noise(global_position, 2.4, &"player", survivor_id, 0.2)
+		&"sewing": GameState.emit_noise(global_position, 4.8, &"player", survivor_id, 0.55)
+		_: GameState.emit_noise(global_position, 8.8, &"player", survivor_id, 0.86)
+
+
 func begin_work(survivor_id: StringName) -> bool:
 	var ok: bool = super.begin_work(survivor_id)
 	if ok:
 		_work_sfx_timer = 0.0
+		_emit_work_noise(survivor_id)
 		AudioManager.play_sfx(&"build_hammer", -3.5, 0.06, 0.20)
 	return ok
 
@@ -122,6 +130,7 @@ func update_work(delta: float, survivor_id: StringName, speed_mult: float = 1.0)
 	_work_sfx_timer += delta
 	if _work_sfx_timer >= 0.82:
 		_work_sfx_timer = 0.0
+		_emit_work_noise(survivor_id)
 		AudioManager.play_sfx(&"build_hammer", -3.5, 0.07, 0.22)
 	return super.update_work(delta, survivor_id, speed_mult)
 
