@@ -265,7 +265,7 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory "$web_dir"
 
 ### 单独打包 Mac 试玩版
 
-在 macOS 安装匹配的 Godot 模板后，运行 [`./tools/build_outbreak_macos.sh`](../tools/build_outbreak_macos.sh)。脚本取当前提交的游戏文件，未提交的工作区修改不参与打包。它在临时副本里指定独立名称和应用标识，每次在 `build/outbreak` 下新建输出目录，保留之前的包。目录中有通用架构应用、压缩包、提交号和导出日志。本机签名仅用于试玩，未做 Apple 公证。
+在 macOS 安装匹配的 Godot 模板后，运行 [`./tools/build_outbreak_macos.sh`](../tools/build_outbreak_macos.sh)。脚本取当前提交的游戏文件，未提交的工作区修改不参与打包。它在临时副本里指定独立名称和应用标识，每次在 `build/turning` 下新建输出目录，保留之前的包。目录中有通用架构应用、压缩包、提交号和导出日志。本机签名仅用于试玩，未做 Apple 公证。
 
 ## 自动发布
 

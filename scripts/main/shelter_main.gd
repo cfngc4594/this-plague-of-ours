@@ -53,7 +53,7 @@ func _ready() -> void:
 	# Keep the project name stable so existing user:// saves stay in place.
 	if outbreak_campaign and active_save_path == SaveManager.DEFAULT_SAVE_PATH:
 		active_save_path = SaveManager.OUTBREAK_SAVE_PATH
-	get_window().title = "围城余生 · 北岭县" + (" · 失序" if outbreak_campaign else "")
+	get_window().title = "围城余生 · 北岭县" + (" · 失序 · 尸变" if outbreak_campaign else "")
 	if OS.has_feature("web"):
 		# A change to the letterbox alone doesn't resize Godot's viewport.
 		# Listen to the same window as the rotation prompt, even while paused.

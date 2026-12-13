@@ -33,14 +33,14 @@ script_export_mode=2
 
 binary_format/architecture="universal"
 application/bundle_identifier="io.github.cfngc4594.thisplagueofours.outbreak"
-application/short_version="1.0"
-application/version="1.0"
+application/short_version="1.1"
+application/version="1.1"
 codesign/codesign=1
 notarization/notarization=0
 PRESET
 
-mkdir -p build/outbreak
-out="$(mktemp -d "$root/build/outbreak/mac-${revision:0:7}.XXXXXX")"
+mkdir -p build/turning
+out="$(mktemp -d "$root/build/turning/mac-${revision:0:7}.XXXXXX")"
 printf '正在打包 %s\n%s\n' "$revision" "$out"
 printf '%s\n' "$revision" >"$out/revision.txt"
 app="$out/$name.app"
