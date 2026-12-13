@@ -40,6 +40,7 @@ func _run() -> void:
 	ShelterMain.skip_autoload_on_boot = false
 	await _check_save_isolation()
 	await _check_door_damage()
+	await _check_night_locations()
 	SaveManager.delete_save(_slot)
 	AudioManager.delete_settings(AudioManager.settings_path)
 	print("=== Outbreak: %d passed, %d failed ===" % [_passed, _failed])
@@ -109,4 +110,58 @@ func _check_door_damage() -> void:
 	door = GameState.get_interactable(id) as InteriorDoor
 	_check(door.is_open and door.is_broken() and not _game.nav_graph.is_door_locked(id),
 			"Broken door remains open when resuming the expedition")
+	await _shutdown()
+
+
+func _check_night_locations() -> void:
+	SaveManager.delete_save(_slot)
+	_boot()
+	var roles := {&"katia": &"scavenge", &"pavle": &"guard"}
+	GameState.night_raid_roll_override = 1.0
+	for loc in ScavengeLocationDatabase.get_all_locations():
+		var id: StringName = loc.id
+		_game.start_new_run()
+		_game.shelter_hud.story.skip()
+		var rs := GameState.run_state
+		var summary := rs.get_location_summary(id)
+		var specs := OutbreakSites.occupants(id)
+		_check(not specs.is_empty() and summary.infected.count == specs.size(), loc.name + " scouting report")
+		_check(not rs.has_visited_location(id), "Scouting does not mark a visit")
+		_check(_game.enter_night_scavenge(&"katia", id, roles, BackpackInventory.new(10)), loc.name + " entry")
+		var actor := GameState.get_selected_survivor() as SurvivorAgent
+		for spec in specs:
+			var hunter := GameState.get_npc(spec.id) as InfectedAgent
+			_check(hunter and hunter.hp == spec.max_hp and not hunter.is_downed(), loc.name + " live population")
+			_check(hunter.position.distance_to(actor.position) > 6.0 and not hunter.can_detect_player(actor),
+					loc.name + " safe arrival")
+			_check(hunter.get_visual_node().visible == hunter.is_visible_in_fog, loc.name + " fog")
+			_check(hunter.position.is_equal_approx(Vector3(spec.x, GameState.get_floor_y(spec.floor), 0)),
+					loc.name + " valid floor and coordinates")
+		var first := GameState.get_npc(specs[0].id) as InfectedAgent
+		actor.visible = false
+		for i in 1800:
+			first.step_simulation(0.08)
+			if first.mind.checked.size() == loc.room_bays.size():
+				break
+		_check(first.mind.checked.size() == loc.room_bays.size(), loc.name + " actual doors, stairs and ladders")
+		actor.visible = true
+		first.receive_player_attack(11.0, false, "测试", actor)
+		GameState.emit_noise(actor.position, 40.0, &"player", actor.survivor_id, 1.0)
+		var point := first.mind.point
+		var before := first.hp
+		_check(_game.game_flow.save_night_progress() and _game.reload_from_save(), loc.name + " resume")
+		first = GameState.get_npc(specs[0].id) as InfectedAgent
+		_check(first.mind.point.is_equal_approx(point) and first.mind.lead == InfectedMemory.Lead.SOUND,
+				loc.name + " preserves sound memory")
+		_check(first.hp == before, loc.name + " preserves health")
+		first.receive_player_attack(first.hp, false, "测试", GameState.get_selected_survivor() as SurvivorAgent)
+		_check(first.is_downed(), loc.name + " downed")
+		_game.complete_night_evacuation(false, false, _slot, false)
+		_check(GameState.run_state.get_location_summary(id).infected.count == specs.size() - 1,
+				loc.name + " map reports remaining infected")
+		_check(_game.enter_night_scavenge(&"katia", id, roles, BackpackInventory.new(10)), loc.name + " revisit")
+		first = GameState.get_npc(specs[0].id) as InfectedAgent
+		_check(first.is_downed(), loc.name + " no resurrection")
+		_game.complete_night_evacuation(false, false, _slot, false)
+		await get_tree().process_frame
 	await _shutdown()

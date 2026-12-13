@@ -43,6 +43,8 @@ func configure(loc: Dictionary, summary: Dictionary, selected: bool) -> void:
 
 	var alive_npcs := int(summary.get("alive_npcs", 0))
 	var threat_note := "  ·  还有 %d 人" % alive_npcs if alive_npcs > 0 else ("  ·  现已无人" if visited and danger_tier > 0 else "")
+	if summary.has("infected"):
+		threat_note = "  ·  另有 %d 人" % alive_npcs if alive_npcs else ""
 	var remaining := int(summary.get("remaining_items", 0))
 	var locked := int(summary.get("remaining_locked", 0))
 	var status: String

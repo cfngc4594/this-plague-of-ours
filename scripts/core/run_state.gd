@@ -277,7 +277,11 @@ func get_dynamic_loot_bundles(location_id: StringName) -> Dictionary:
 
 
 func get_location_summary(location_id: StringName) -> Dictionary:
-	return locations.get_location_summary(location_id)
+	var summary := locations.get_location_summary(location_id)
+	if outbreak and not summary.is_empty():
+		var data: Dictionary = visited_locations.get(String(location_id), {})
+		summary["infected"] = OutbreakSites.scout(location_id, data.get("npcs", {}), summary.alive_npcs)
+	return summary
 
 
 func cleanup_empty_dynamic_bundle(location_id: StringName, container_id: StringName) -> void:

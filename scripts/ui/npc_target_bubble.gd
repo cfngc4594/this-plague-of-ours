@@ -50,6 +50,8 @@ func get_action_tooltip() -> String:
 	if not is_instance_valid(npc):
 		return ""
 	var faction_tag: String = "警惕占屋者" if npc.is_cautious_faction() else "敌对掠夺者"
+	if npc.faction == &"infected":
+		faction_tag = "感染者"
 	var hp_txt: String = "%d/%d" % [int(ceil(npc.hp)), int(npc.max_hp)]
 	if not GameState.is_combat_mode():
 		return "%s（%s · %s · HP %s · 按 Q 切战斗模式可攻击）" % [npc.display_name, faction_tag, npc.get_state_label(), hp_txt]

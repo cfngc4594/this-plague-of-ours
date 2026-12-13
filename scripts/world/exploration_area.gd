@@ -88,6 +88,8 @@ func populate(loc: Dictionary, resume: Dictionary = {}) -> SurvivorAgent:
 	fog.setup(loc, scavenger, resume.get("explored", []))
 	GameState.active_fog_manager = fog
 	_spawn_npcs(loc.get("npcs", []), resume.get("people", {}))
+	if rs.outbreak:
+		_spawn_infected(loc, resume.get("people", {}))
 	var alcove := GameState.get_interactable(StringName(resume.get("alcove", ""))) as HidingAlcove
 	if alcove:
 		scavenger.resume_hiding(alcove, bool(resume.get("hidden", false)))
@@ -106,6 +108,21 @@ func _spawn_npcs(configs: Array, people: Dictionary) -> void:
 		if people.get(String(nid)) is Dictionary and not npc.is_downed():
 			npc.restore_presence(people[String(nid)])
 		npc.refresh_fog_visibility()
+
+
+func _spawn_infected(loc: Dictionary, people: Dictionary) -> void:
+	var rs := GameState.run_state
+	var search_graph := NavGraph.new()
+	search_graph.build_from_location_config(loc)
+	var residents := OutbreakSites.occupants(loc.id)
+	rs.locations.ensure_population(loc.id, residents)
+	for spec in residents:
+		var record := rs.get_location_npc_state(loc.id, spec.id)
+		var hunter := preload("res://scenes/characters/infected.tscn").instantiate() as InfectedAgent
+		_npcs_root.add_child(hunter)
+		hunter.configure(spec, search_graph, loc.room_bays, record)
+		if people.get(String(spec.id)) is Dictionary and not hunter.is_downed():
+			hunter.restore_presence(people[String(spec.id)])
 
 
 func _exit_tree() -> void:

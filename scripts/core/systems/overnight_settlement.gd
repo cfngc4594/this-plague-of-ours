@@ -57,7 +57,8 @@ func settle_return(forced_late_return: bool) -> Array[String]:
 	elif session.night_harmed_innocents > 0:
 		report.append("【良心谴责】%s在「%s」主动伤及并非掠夺者的占屋者，内心深感不安与愧疚。" % [scav_name, loc_name])
 	elif session.night_killed_hostiles > 0:
-		report.append("【夜间交锋】%s在「%s」放倒了 %d 名敌对武装人员，惊险全身而退。" % [scav_name, loc_name, session.night_killed_hostiles])
+		var foe := "追击者" if run_state.outbreak else "敌对武装人员"
+		report.append("【夜间交锋】%s在「%s」放倒了 %d 名%s，惊险全身而退。" % [scav_name, loc_name, session.night_killed_hostiles, foe])
 
 	if not gained_parts.is_empty():
 		var loot_line: String = "【拾荒收获】带回并存入仓库：%s。" % "、".join(gained_parts)

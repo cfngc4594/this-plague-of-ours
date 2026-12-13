@@ -60,6 +60,15 @@ func _ensure_location_npc_entries(location_id: StringName, loc_state: Dictionary
 			npc_map[nid] = _initial_npc(npc)
 
 
+func ensure_population(location_id: StringName, inhabitants: Array[Dictionary]) -> void:
+	var loc := get_or_init_location_state(location_id)
+	_ensure_location_npc_entries(location_id, loc)
+	for npc in inhabitants:
+		var key := String(npc.id)
+		if not loc.npcs.has(key):
+			loc.npcs[key] = _initial_npc(npc)
+
+
 static func _initial_npc(npc: Dictionary) -> Dictionary:
 	return {
 		"alive": true,

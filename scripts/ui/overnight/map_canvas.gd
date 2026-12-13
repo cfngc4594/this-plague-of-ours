@@ -30,6 +30,14 @@ func _ready() -> void:
 	mouse_exited.connect(_highlight.bind(&""))
 
 
+func set_risk(id: StringName, tier: int) -> void:
+	for pin in _pins:
+		if pin.id == id:
+			pin.danger_tier = tier
+			queue_redraw()
+			return
+
+
 func _highlight(location_id: StringName) -> void:
 	if _hover_id == location_id:
 		return

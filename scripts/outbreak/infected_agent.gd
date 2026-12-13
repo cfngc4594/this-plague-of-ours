@@ -15,6 +15,8 @@ const LEAD := InfectedMemory.Lead
 
 var mind := InfectedMemory.new()
 var activity := Activity.SWEEP
+var kind_id: StringName = &"listener"
+var hearing := 1.0
 var walking_speed := 1.38
 var hunting_speed := 2.96
 var hit_interval := 1.32
@@ -39,6 +41,8 @@ func configure(config: Dictionary, graph: NavGraph, rooms: Array, saved: Diction
 		"name": "感染者", "faction": &"infected", "weapon_id": &"", "max_hp": 76.0,
 		"damage": 16.0, "coat_color": Color("69423c"), "accent_color": Color("eb8346"),
 	})
+	kind_id = StringName(config.get("kind", kind_id))
+	hearing = float(config.get("hearing", hearing))
 	walking_speed = float(config.get("walk", walking_speed))
 	hunting_speed = float(config.get("chase", hunting_speed))
 	hit_interval = float(config.get("interval", hit_interval))
@@ -116,7 +120,7 @@ func _on_noise_emitted(where: Vector3, radius: float, kind: StringName, id: Stri
 			continue
 		if (door.position.x - position.x) * (door.position.x - where.x) < 0.0:
 			walls += 1
-	if mind.listen(position, where, radius, level, walls, kind == &"call"):
+	if mind.listen(position, where, radius * hearing, level, walls, kind == &"call"):
 		_pause = 0.0
 
 
