@@ -40,11 +40,20 @@ func _tell(id: StringName, event: String) -> void:
 		session.emit_toast(actor.position + Vector3.UP * 2.0, who + event, true)
 
 
+func due(id: StringName, at: float) -> bool:
+	return run != null and run.outbreak != null and run.outbreak.bites.has(id) and \
+			run.outbreak.bites[id].remaining(at) == 0
+
+
 func advance(before: float) -> void:
 	if not run or not run.outbreak or run.outbreak.bites.is_empty():
 		return
 	var now := session.campaign_minutes()
 	for id: StringName in run.outbreak.bites.keys():
+		# Off-screen residents are resolved by settlement with their last
+		# shelter positions. Only the scavenger can turn at a night site.
+		if session.is_night_scavenge_active() and id != session.night_scavenger_id:
+			continue
 		var clock := run.outbreak.bites[id]
 		if clock.stage(now) == BiteClock.Stage.TURNED:
 			if not session.is_night_scavenge_active():

@@ -287,7 +287,7 @@ func get_location_summary(location_id: StringName) -> Dictionary:
 	var summary := locations.get_location_summary(location_id)
 	if outbreak and not summary.is_empty():
 		var data: Dictionary = visited_locations.get(String(location_id), {})
-		summary["infected"] = OutbreakSites.scout(location_id, data.get("npcs", {}), summary.alive_npcs)
+		summary["infected"] = OutbreakSites.scout(location_id, data.get("npcs", {}), summary.alive_npcs, outbreak.turned)
 	return summary
 
 

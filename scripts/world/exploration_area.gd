@@ -123,7 +123,7 @@ func _spawn_infected(loc: Dictionary, people: Dictionary) -> void:
 	var rs := GameState.run_state
 	var search_graph := NavGraph.new()
 	search_graph.build_from_location_config(loc)
-	var residents := OutbreakSites.occupants(loc.id)
+	var residents := OutbreakSites.occupants(loc.id, rs.outbreak.turned)
 	rs.locations.ensure_population(loc.id, residents)
 	for spec in residents:
 		var record := rs.get_location_npc_state(loc.id, spec.id)

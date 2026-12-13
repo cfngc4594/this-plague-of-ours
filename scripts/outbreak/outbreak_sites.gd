@@ -51,19 +51,23 @@ static func profile(id: StringName, kind: StringName, floor_id: int, x: float) -
 	return spec
 
 
-static func occupants(site: StringName) -> Array[Dictionary]:
+static func occupants(site: StringName, turned: Dictionary = {}) -> Array[Dictionary]:
 	var list: Array[Dictionary] = []
 	for entry in PLACEMENTS.get(site, []):
 		var id := StringName("infected_%s_%d" % [site, list.size()])
 		list.append(profile(id, entry[0], entry[1], entry[2]))
+	for id in turned:
+		var former: TurnedResident = turned[id]
+		if former.site == site and not former.departed:
+			list.append(former.profile(id))
 	return list
 
 
 ## Map previews use existing records only. Opening the map must not
 ## initialize any loot, mark a visit, or wake up a resident.
-static func scout(site: StringName, records: Dictionary, humans: int) -> Dictionary:
+static func scout(site: StringName, records: Dictionary, humans: int, turned: Dictionary = {}) -> Dictionary:
 	var names: PackedStringArray = []
-	for spec in occupants(site):
+	for spec in occupants(site, turned):
 		var record: Dictionary = records.get(String(spec.id), {})
 		if record.get("alive", true) and float(record.get("hp", spec.max_hp)) > 0.0:
 			names.append(spec.name)

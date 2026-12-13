@@ -419,7 +419,8 @@ func advance_night_clock(real_delta: float) -> void:
 	var before := campaign_minutes()
 	night_minutes = minf(night_minutes + game_mins, ShelterConstants.NIGHT_END_MINUTES)
 	infection.advance(before)
-	if not is_night_scavenge_active():
+	if infection.due(night_scavenger_id, campaign_minutes()):
+		_finish_scavenger_death()
 		return
 	emit_time_update()
 
@@ -631,12 +632,20 @@ func apply_damage_to_night_scavenger(dmg: float, attacker_name: String = "敌人
 			emit_toast((scav as Node3D).global_position + Vector3(0.0, 2.05, 0.0), "重伤倒下！%s阵亡……" % ShelterLayoutConfig.get_survivor_display_name(night_scavenger_id), true)
 		else:
 			emit_toast((scav as Node3D).global_position + Vector3(0.0, 2.0, 0.0), "遭%s重击 -%d 生命（当前 %d%%）" % [attacker_name, int(round(dmg)), int(round(st.get_combat_hp()))], true)
-	if died and not _scavenger_death_emitted:
-		_scavenger_death_emitted = true
+	if died:
+		_finish_scavenger_death(attacker_name, is_bite)
+	return died
+
+
+func _finish_scavenger_death(attacker_name := "", fatal_bite := false) -> void:
+	if _scavenger_death_emitted or not is_night_scavenge_active():
+		return
+	_scavenger_death_emitted = true
+	if not infection.turn(night_scavenger_id, active_location_id, fatal_bite):
+		var st := run_state.get_survivor_state(night_scavenger_id)
 		var loc_cfg: Dictionary = ScavengeLocationDatabase.get_location(active_location_id)
 		st.death_note = "第 %d 晚在「%s」与%s冲突时不幸身亡。" % [run_state.day, loc_cfg.get("name", String(active_location_id)), attacker_name]
-		night_scavenger_died.emit(night_scavenger_id)
-	return died
+	night_scavenger_died.emit(night_scavenger_id)
 
 
 func record_harm_on_npc(is_cautious_or_innocent: bool, killed: bool) -> void:

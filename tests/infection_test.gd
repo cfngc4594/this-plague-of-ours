@@ -33,6 +33,8 @@ func _run() -> void:
 	game.game_flow.set_process(false)
 	game.shelter_hud.story.skip()
 	_night_bite()
+	_site_expiry()
+	_fatal_hits()
 	_conversion_record()
 	_indoor_hunt()
 	_concurrent()
@@ -231,3 +233,42 @@ func _concurrent() -> void:
 	check(cook.is_hiding_undetected() and run.outbreak.bites.is_empty(), "No omniscience")
 	check(_watch().stage == ShelterWatch.Stage.CLEAR and GameState.get_all_npcs().size() == 2, "They stay after the patrol goes home")
 	check(not run.outbreak.active, "An undetected survivor can carry on")
+
+
+func _site_expiry() -> void:
+	# Continue the infected night expedition saved in _night_bite.
+	var st := GameState.run_state.get_survivor_state(RIDER)
+	var spot := (GameState.get_survivor(RIDER) as SurvivorAgent).position
+	GameState.night_backpack.add_item(&"bandage", 1)
+	GameState.advance_night_clock(116.0 / ShelterConstants.NIGHT_MINUTES_PER_REAL_SEC)
+	var run := GameState.run_state
+	check(not GameState.is_night_scavenge_active() and run.day == 2 and not st.is_alive, "Turn in the field ends the expedition exactly once")
+	check(run.outbreak.turned.has(RIDER) and run.outbreak.turned[RIDER].site == &"bus_station", "Remember where the scavenger turned")
+	check(not GameState.get_npc(&"turned_pavle") and not GameState.get_survivor(RIDER), "No clone or free trip home")
+	check("尸变" in "".join(run.last_morning_report) and "尸变" in st.death_note, "A distinct report and final diary entry")
+	var site := run.get_location_summary(&"bus_station")
+	check(site.infected.count == 2 and "周远" in site.infected.label, "The map includes the missing rider")
+	check(run.get_dynamic_loot_bundles(&"bus_station").size() == 1, "Backpack stays at the site")
+	check(game.reload_from_save(), "Reload the dawn checkpoint")
+	check(game.enter_night_scavenge(NEIGHBOR, &"bus_station", {NEIGHBOR: &"scavenge"}, BackpackInventory.new(10)), "Go back to find the former teammate")
+	var hunter := GameState.get_npc(&"turned_pavle") as InfectedAgent
+	check(hunter and hunter.position.is_equal_approx(spot) and hunter.rising == 0, "Turned scavenger found in the same room")
+	if not hunter:
+		return
+	var actor := GameState.get_survivor(NEIGHBOR) as SurvivorAgent
+	actor.position = hunter.position + Vector3.RIGHT * hunter.facing_x * 0.6
+	hunter.step_simulation(0.05)
+	check(hunter.activity == InfectedAgent.Activity.HUNT, "Reunited as pursuer and prey")
+	check(game.game_flow.save_night_progress() and game.reload_from_save(), "Resume in the same place")
+	check(GameState.get_npc(&"turned_pavle") != null and GameState.run_state.get_location_summary(&"bus_station").infected.count == 2, "No duplicate patrols")
+
+
+func _fatal_hits() -> void:
+	for cause in ["bite", "wound", "other"]:
+		_new_day()
+		_enter_station()
+		if cause == "wound":
+			GameState.infection.bite(RIDER)
+		GameState.apply_damage_to_night_scavenger(100, "事故", cause == "bite")
+		var run := GameState.run_state
+		check(run.day == 2 and run.outbreak.turned.has(RIDER) == (cause != "other") and run.outbreak.bites.is_empty(), "Fatal hit · " + cause)
