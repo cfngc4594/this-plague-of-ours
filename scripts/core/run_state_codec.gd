@@ -249,6 +249,7 @@ static func _restore_locations(run: RunState, data: Dictionary) -> void:
 						clean_loot_map[prop.id] = ItemDatabase.clean_counts(prop.loot)
 			run.visited_locations[String(loc_id)] = {
 				"visited": bool(ld.get("visited", true)),
+				"letter": CountyErrands.restore(loc_id, ld.get("letter", {}), run.day),
 				"cleared_rubble_ids": clean_cleared,
 				"searched_containers": clean_searched,
 				"unlocked_doors": clean_ud,

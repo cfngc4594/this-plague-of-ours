@@ -37,6 +37,9 @@ func configure(loc: Dictionary, summary: Dictionary, selected: bool) -> void:
 		return
 	%Subtitle.text = String(loc["subtitle"])
 	%Description.text = String(loc["description"])
+	var hint := CountyStories.hint(loc.id, summary.get("letter_choice", ""))
+	if not hint.is_empty():
+		%Description.text += "\n" + hint
 
 	var alive_npcs := int(summary.get("alive_npcs", 0))
 	var threat_note := "  ·  还有 %d 人" % alive_npcs if alive_npcs > 0 else ("  ·  现已无人" if visited and danger_tier > 0 else "")

@@ -48,6 +48,7 @@ var away_helper: Dictionary = {} # {"survivor_id", "return_minutes", "reward", "
 ## Persistent night scavenging location snapshots:
 ## String(location_id) -> {
 ##   "visited": bool,
+##   "letter": Dictionary, # choice, day and receipt, empty on old saves
 ##   "cleared_rubble_ids": Array[String],
 ##   "searched_containers": Array[String],
 ##   "unlocked_doors": Array[String],
@@ -565,7 +566,7 @@ func get_indoor_temperature() -> float:
 		get_unpatched_breach_count(),
 		get_lit_heater_fuels()
 	)
-	return minf(24.0, base + get_curtain_warmth())
+	return minf(24.0, base + get_curtain_warmth() + CountyErrands.district_heat(self))
 
 
 func get_curtain_warmth() -> float:
@@ -574,7 +575,7 @@ func get_curtain_warmth() -> float:
 
 func get_heater_warmth_bonus() -> float:
 	var no_heater: float = WeatherSystem.compute_indoor_temp_c(get_outside_temperature(), get_unpatched_breach_count(), [])
-	return maxf(get_indoor_temperature() - minf(24.0, no_heater + get_curtain_warmth()), 0.0)
+	return maxf(get_indoor_temperature() - minf(24.0, no_heater + get_curtain_warmth() + CountyErrands.district_heat(self)), 0.0)
 
 
 # ---- Dynamic Survivor Roster & Campaign Progress ----

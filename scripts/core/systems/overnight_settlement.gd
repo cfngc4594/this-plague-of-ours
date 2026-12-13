@@ -137,6 +137,7 @@ func _settle_home(
 			if not defense_line.is_empty():
 				report.append(defense_line)
 
+		CountyErrands.dawn_report(run_state, report)
 	run_state.day += 1
 	run_state.day_minutes = ShelterConstants.DAY_START_MINUTES
 	run_state.prepare_for_new_day()

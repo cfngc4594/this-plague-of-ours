@@ -33,6 +33,7 @@ func get_or_init_location_state(location_id: StringName) -> Dictionary:
 
 	var loc_state: Dictionary = {
 		"visited": true,
+		"letter": {},
 		"cleared_rubble_ids": [],
 		"searched_containers": [],
 		"unlocked_doors": [],
@@ -213,6 +214,7 @@ func get_location_summary(location_id: StringName) -> Dictionary:
 
 	return {
 		"visited": visited,
+		"letter_choice": snapshots.get(lkey, {}).get("letter", {}).get("choice", ""),
 		"total_props": total_props,
 		"remaining_containers": remaining_containers,
 		"remaining_locked": remaining_locked,
