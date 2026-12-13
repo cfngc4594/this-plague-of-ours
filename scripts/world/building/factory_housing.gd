@@ -4,7 +4,6 @@ extends CutawaySection
 ## Two façades frame the opened unit. Keep the entrance recessed behind the
 ## visitor's path. All other wing geometry ends outside the playable cut.
 const MODEL_ROOT := "res://assets/models/architecture/"
-const IVORY := Color("eee2c5")
 const INK := Color("202934")
 
 
@@ -72,29 +71,3 @@ func _riser(x: float) -> void:
 		_add_cylinder(self, "HeatPipe", 0.064, 9.93, Vector3(px, 5.04, 1.27), materials.wood_dark, false)
 		for h: float in [1.04, 3.32, 5.85, 7.98]:
 			_add_cylinder(self, "PipeJoint", 0.087, 0.18, Vector3(px, h, 1.27), materials.metal_ladder, false)
-
-
-func _paint(ink: Color) -> Material:
-	var m := materials.make_room_wall_material(ink)
-	ProceduralMaterials.set_material_emission(m, ink, 0.55)
-	return m
-
-
-func _plate(text: String, pos: Vector3, width: float, height: float, paint: Color) -> void:
-	_add_box(self, "SignRim", Vector3(width, height, 0.04), pos, _paint(IVORY), false)
-	_add_box(self, "Enamel", Vector3(width - 0.05, height - 0.05, 0.035), pos + Vector3.BACK * 0.03, _paint(paint), false)
-	_sign(text, pos + Vector3.BACK * 0.061, minf(height * 0.72, (width - 0.27) / text.length()), IVORY)
-
-
-func _sign(text: String, pos: Vector3, height: float, ink: Color) -> void:
-	var lettering := Label3D.new()
-	lettering.text = text
-	lettering.font = ChalkIcons.get_bundled_font()
-	lettering.font_size = 64
-	lettering.pixel_size = height / 64.0
-	lettering.outline_size = 1
-	lettering.outline_modulate = ink
-	lettering.modulate = ink
-	lettering.position = pos
-	lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(lettering)

@@ -17,6 +17,10 @@ func build(loc: Dictionary) -> void:
 
 	var floor_levels: Array = loc["floor_levels"]
 	_build_night_outer_shell_and_roof(self, loc)
+	var facade := preload("res://scripts/world/building/county_facade.gd").new()
+	add_child(facade)
+	facade.begin(materials)
+	facade.build(loc)
 	_build_partition_walls_from_list(self, loc.get("partition_walls", []), floor_levels)
 	_build_open_archways_from_list(self, loc.get("open_archways", []), floor_levels)
 	for st in loc.get("stairs", []):
@@ -321,7 +325,7 @@ func _build_night_outer_shell_and_roof(parent: Node3D, loc: Dictionary) -> void:
 		_add_box(visual, "FlatParapetBack", Vector3(roof_w, 0.72, 0.42), Vector3(0.0, roof_base_y + 0.36, ShelterConstants.ROOM_Z_BACK - 0.1), materials.roof_dark)
 		_add_box(visual, "RoofSignboard", Vector3(4.6, 1.05, 0.24), Vector3(-3.8, roof_base_y + 1.25, -0.35), materials.roof_dark)
 		_add_box(visual, "RoofWaterTank", Vector3(1.6, 1.9, 1.6), Vector3(5.2, roof_base_y + 0.95, -0.8), materials.roof_dark)
-	else:
+	elif loc.get("roof_style", &"pitched") == &"pitched":
 		var night_attic: Node3D = ModelLibrary.instantiate_model(
 			ShelterBuilder.GLB_ATTIC_ROOF,
 			false,

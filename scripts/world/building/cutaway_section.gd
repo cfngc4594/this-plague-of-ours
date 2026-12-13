@@ -4,6 +4,7 @@ extends Node3D
 
 ## Shared primitives for the cutaway. Only generated (unowned) children are
 ## disposable. Never remove anything placed in these branches by the artist.
+const IVORY := Color("eee2c5")
 var materials: ProceduralMaterials
 
 
@@ -77,3 +78,29 @@ static func _add_cylinder(
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
 	return mi
+
+
+func _paint(ink: Color) -> Material:
+	var m := materials.make_room_wall_material(ink)
+	ProceduralMaterials.set_material_emission(m, ink, 0.55)
+	return m
+
+
+func _plate(text: String, pos: Vector3, width: float, height: float, paint: Color) -> void:
+	_add_box(self, "SignRim", Vector3(width, height, 0.04), pos, _paint(IVORY), false)
+	_add_box(self, "Enamel", Vector3(width - 0.05, height - 0.05, 0.035), pos + Vector3.BACK * 0.03, _paint(paint), false)
+	_sign(text, pos + Vector3.BACK * 0.061, minf(height * 0.72, (width - 0.27) / text.length()), IVORY)
+
+
+func _sign(text: String, pos: Vector3, height: float, ink: Color) -> void:
+	var lettering := Label3D.new()
+	lettering.text = text
+	lettering.font = ChalkIcons.get_bundled_font()
+	lettering.font_size = 64
+	lettering.pixel_size = height / 64.0
+	lettering.outline_size = 1
+	lettering.outline_modulate = ink
+	lettering.modulate = ink
+	lettering.position = pos
+	lettering.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(lettering)

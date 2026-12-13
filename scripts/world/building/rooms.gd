@@ -254,6 +254,17 @@ func _build_night_interior_decor(parent: Node3D, loc: Dictionary, floor_levels: 
 	var visual := Node3D.new()
 	visual.name = "InteriorDecorVisual"
 	parent.add_child(visual)
+	for prop in loc.get("fixtures", []):
+		var folder := "architecture" if prop.asset == "heat_main" else "county"
+		var path := "res://assets/models/%s/%s.glb" % [folder, prop.asset]
+		var piece := ModelLibrary.instantiate_model(path, false, {}, false, 0.82)
+		if piece:
+			piece.position = prop.pos
+			piece.rotation.y = prop.yaw
+			visual.add_child(piece)
+	for sign_data in loc.get("signs", []):
+		var label := String(sign_data.text)
+		_plate(label, sign_data.pos, label.length() * 0.286 + 0.27, 0.48, sign_data.color)
 
 	var props_list: Array = loc.get("props", [])
 	var idx: int = 0
@@ -274,6 +285,8 @@ func _build_night_interior_decor(parent: Node3D, loc: Dictionary, floor_levels: 
 				idx += 1
 
 		# 2. Crooked framed picture on wall where not intersecting window
+		if loc.has("fixtures"):
+			continue # Authored workspaces already have furnishings and painted signs.
 		var frame_x: float = lerpf(x0 + 1.15, x1 - 1.15, 0.25 if (idx % 2 == 0) else 0.75)
 		if not bay.get("has_window", false) or absf(frame_x - float(bay["window_x"])) > 1.35:
 			var furnishings := [ShelterBuilder.GLB_TOWN, ShelterBuilder.GLB_NOTICES, ShelterBuilder.GLB_PROP_FRAME, ShelterBuilder.GLB_PANTRY, ShelterBuilder.GLB_PORTRAIT]

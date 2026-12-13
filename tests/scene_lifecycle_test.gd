@@ -478,8 +478,8 @@ func _check_replacements() -> void:
 		and GameState.run_state.visited_locations.is_empty(), "Quick restart has no stale progress")
 	_remember()
 	_hud.controls.get_node("%LoadButton").pressed.emit()
-	_check(GameState.run_state.day == saved_day and GameState.run_state.visited_locations.size() == 3,
-		"HUD reload restores the three locations")
+	_check(GameState.run_state.day == saved_day and GameState.run_state.visited_locations.size() == ScavengeLocationDatabase.LOCATION_ORDER.size(),
+		"HUD reload restores every visited location")
 	_check(_listeners() == listeners, "No extra active subscriptions on repeated reload")
 	_check(shell == [_main.shelter_camera, _main.environment, _main.charcoal_overlay, _main.shelter_hud, _main.game_flow],
 		"Camera, environment, shader, HUD and flow keep the same instance identities")

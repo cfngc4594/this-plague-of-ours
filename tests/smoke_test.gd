@@ -780,7 +780,8 @@ func _run_all_tests() -> void:
 
 	# J1. Three-tier danger maps & Knife workshop crafting verification
 	var all_locs: Array[Dictionary] = ScavengeLocationDatabase.get_all_locations()
-	_assert(all_locs.size() == 3, "Three night scavenging maps registered (Safe / Cautious / Hostile)")
+	_assert(all_locs.size() == 5 and all_locs.size() == ScavengeLocationDatabase.LOCATION_ORDER.size(),
+		"Every destination is registered in the county map")
 	var loc_ah: Dictionary = ScavengeLocationDatabase.get_location(&"abandoned_house")
 	var loc_rg: Dictionary = ScavengeLocationDatabase.get_location(&"ruined_grocery")
 	var loc_oc: Dictionary = ScavengeLocationDatabase.get_location(&"occupied_clinic")
@@ -1499,6 +1500,12 @@ func _run_all_tests() -> void:
 		"res://assets/models/facilities/crock.glb",
 		"res://assets/models/facilities/planter.glb",
 		"res://assets/models/facilities/leaves.glb",
+		"res://assets/models/county/boiler.glb",
+		"res://assets/models/county/parts_wall.glb",
+		"res://assets/models/county/clock.glb",
+		"res://assets/models/county/canteen_table.glb",
+		"res://assets/models/county/serving_window.glb",
+		"res://assets/models/county/flour_sacks.glb",
 		"res://assets/models/facilities/bed_facility.glb",
 		"res://assets/models/facilities/crude_stove.glb",
 		"res://assets/models/facilities/simple_heater.glb",
