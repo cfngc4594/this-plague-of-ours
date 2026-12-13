@@ -3,10 +3,13 @@ extends CutawaySection
 
 ## Outer shell, roof, internal partitions, vertical connectors and cut faces.
 const Passage := preload("res://scripts/visual/traversal_geometry.gd")
+var _porch_height := 0.0
 
 
 func build(loc: Dictionary) -> void:
 	if loc.is_empty():
+		var occupied := not Engine.is_editor_hint() and GameState.run_state != null and GameState.run_state.outbreak != null
+		_porch_height = ShelterConstants.DOORWAY_HEIGHT if occupied else 0.0
 		_build_outer_shell_and_roof(self)
 		_build_partition_walls(self)
 		_build_open_archways(self)
@@ -46,7 +49,20 @@ func _build_outer_shell_and_roof(parent: Node3D) -> void:
 	var depth_total: float = ShelterConstants.ROOM_DEPTH + ShelterConstants.BACK_WALL_THICKNESS
 	var z_mid: float = -ShelterConstants.BACK_WALL_THICKNESS * 0.5
 
-	_add_box(visual, "OuterWall_Left", Vector3(t_out, total_h, depth_total), Vector3(x_min - t_out * 0.5, total_h * 0.5 - ShelterConstants.SLAB_THICKNESS, z_mid), materials.exterior_wall)
+	# Cut both the wall and its foreground edge so a walker stays visible
+	# all the way from the pavement to the first room.
+	var west := x_min - t_out * 0.5
+	var gap := _porch_height + ShelterConstants.SLAB_THICKNESS if _porch_height > 0 else 0.0
+	_add_box(visual, "OuterWall_Left", Vector3(t_out, total_h - gap, depth_total),
+			Vector3(west, (total_h + gap) * 0.5 - ShelterConstants.SLAB_THICKNESS, z_mid), materials.exterior_wall)
+	if _porch_height > 0:
+		var depth := -ShelterConstants.DOORWAY_Z_HALF - ShelterConstants.ROOM_Z_BACK + ShelterConstants.BACK_WALL_THICKNESS
+		_add_box(visual, "PorchReveal", Vector3(t_out, _porch_height, depth),
+				Vector3(west, _porch_height * 0.5, -ShelterConstants.DOORWAY_Z_HALF - depth * 0.5), materials.exterior_wall)
+		_add_box(visual, "PorchLintel", Vector3(t_out + 0.18, 0.14, depth_total),
+				Vector3(west, _porch_height + 0.046, z_mid), materials.wood_dark)
+		_add_box(visual, "Threshold", Vector3(t_out + 0.34, 0.10, 2.04),
+				Vector3(west, -0.016, 0.23), materials.metal_ladder)
 	_add_box(visual, "OuterWall_Right", Vector3(t_out, total_h, depth_total), Vector3(x_max + t_out * 0.5, total_h * 0.5 - ShelterConstants.SLAB_THICKNESS, z_mid), materials.exterior_wall)
 
 	# Precast roof, snow lip, vent stacks and a short stairwell head.
@@ -284,7 +300,9 @@ func _build_cutaway_black_frame(parent: Node3D) -> void:
 			ShelterLayoutConfig.FLOOR_LEVELS[floor_idx], x_min - t_out - 0.03, x_max + t_out + 0.03)
 	var top_y := ShelterLayoutConfig.ROOF_Y - slab_t
 	_add_box(visual, "TopSlabCut", Vector3(full_w + 0.10, slab_t + 0.06, 0.08), Vector3(0.0, top_y + slab_t * 0.5, z_cut), materials.cut_black, false)
-	_add_box(visual, "OuterLeftCut", Vector3(t_out + 0.06, total_h + 0.06, 0.08), Vector3(x_min - t_out * 0.5, total_h * 0.5 - slab_t, z_cut), materials.cut_black, false)
+	var gap := _porch_height + slab_t if _porch_height > 0 else 0.0
+	_add_box(visual, "OuterLeftCut", Vector3(t_out + 0.06, total_h - gap + 0.06, 0.08),
+			Vector3(x_min - t_out * 0.5, (total_h + gap) * 0.5 - slab_t, z_cut), materials.cut_black, false)
 	_add_box(visual, "OuterRightCut", Vector3(t_out + 0.06, total_h + 0.06, 0.08), Vector3(x_max + t_out * 0.5, total_h * 0.5 - slab_t, z_cut), materials.cut_black, false)
 
 

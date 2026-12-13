@@ -133,6 +133,14 @@ func _run() -> void:
 	GameState.emit_noise(Vector3.ZERO, 9, &"player", &"pavle", 0.83)
 	check(waves.total_player_waves_emitted == 1, "Player noise shows in the shelter")
 	await picture("arrival", home, 3)
+	until(STAGE.ENTER)
+	var gate := watch.front
+	check(gate.integrity.remaining == 0 and gate._leaf.rotation.z > -0.1, "Door starts falling on final impact")
+	gate._process(DoorIntegrity.IMPACT_TIME)
+	check(gate._leaf.rotation.z < -1.5, "Door rests on the floor inside")
+	for i in 18:
+		game.game_flow._process(1.0 / 30)
+	await picture("threshold", Vector3(-8.32, 1.93, 10.5), 6)
 	until(STAGE.SEARCH)
 	for i in 133:
 		game.game_flow._process(1.0 / 30)

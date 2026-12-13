@@ -7,6 +7,7 @@ const INTERIOR := 3
 const LOCKED := 5
 const ENTRY := 5
 const REINFORCED := 8
+const IMPACT_TIME := 0.31
 
 var _records: Dictionary
 var _key: String
@@ -31,7 +32,7 @@ func strike(from_left: bool) -> bool:
 	if remaining <= 0:
 		return false
 	remaining -= 1
-	recoil = 0.31
+	recoil = IMPACT_TIME
 	direction = 1.0 if from_left else -1.0
 	return true
 
