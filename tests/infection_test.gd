@@ -261,6 +261,9 @@ func _site_expiry() -> void:
 	check(run.outbreak.turned.has(RIDER) and run.outbreak.turned[RIDER].site == &"bus_station", "Remember where the scavenger turned")
 	check(not GameState.get_npc(&"turned_pavle") and not GameState.get_survivor(RIDER), "No clone or free trip home")
 	check("尸变" in "".join(run.last_morning_report) and "尸变" in st.death_note, "A distinct report and final diary entry")
+	var memory := "".join(run.get_survivor_state(NEIGHBOR).journal)
+	check("周远在北岭客运站尸变" in memory and "第 1 天 · 第 1 天" not in memory, "Friends remember the right place and date")
+	check(st.build_epilogue_fate_text("周远", 2, false).begins_with(st.death_note), "The photo doesn't repeat the name")
 	var site := run.get_location_summary(&"bus_station")
 	check(site.infected.count == 2 and "周远" in site.infected.label, "The map includes the missing rider")
 	check(run.get_dynamic_loot_bundles(&"bus_station").size() == 1, "Backpack stays at the site")
@@ -287,6 +290,7 @@ func _fatal_hits() -> void:
 		GameState.apply_damage_to_night_scavenger(100, "事故", cause == "bite")
 		var run := GameState.run_state
 		check(run.day == 2 and run.outbreak.turned.has(RIDER) == (cause != "other") and run.outbreak.bites.is_empty(), "Fatal hit · " + cause)
+		check(("【悲痛】" in "".join(run.last_morning_report)) == (cause == "other"), "No second grief event · " + cause)
 
 
 func _sleep() -> void:

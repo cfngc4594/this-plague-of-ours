@@ -112,7 +112,8 @@ func turn(id: StringName, site: StringName = &"", fatal_bite := false) -> bool:
 	st.death_note = "第 %d 天，%s在%s尸变。" % [run.day, who, where]
 	for other in run.get_alive_survivor_ids():
 		var friend := run.get_survivor_state(other)
-		friend.add_journal_entry(run.day, st.death_note + " 再听见熟悉的脚步，我还会下意识地回头。")
+		var memory := "再听见熟悉的脚步，我还会下意识地回头。" if site == &"" else "那只饭碗还摆在桌上，谁都没去收。"
+		friend.add_journal_entry(run.day, "%s在%s尸变了。%s" % [who, where, memory])
 		friend.mood = maxf(friend.mood - 9, 0)
 		session.survival_stats_changed.emit(other)
 	session.survival_stats_changed.emit(id)

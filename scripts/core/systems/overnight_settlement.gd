@@ -103,14 +103,17 @@ func settle_death(dead_survivor_id: StringName, death_floor: int, death_x: float
 	var away_line: String = session.complete_away_helper_return(true)
 	if not away_line.is_empty():
 		report.append(away_line)
-	if run_state.outbreak and run_state.outbreak.turned.has(dead_survivor_id):
+	var turned := run_state.outbreak != null and run_state.outbreak.turned.has(dead_survivor_id)
+	if turned:
 		report.append("【尸变】%s留在了「%s」。再去那里，也许还能听见熟悉的脚步声。" % [dead_name, loc_name])
 	else:
 		report.append("【噩耗 · 阵亡】我们永远失去了%s……他在第 %d 晚前往「%s」拾荒时死于激烈冲突，未能回到庇护所。" % [dead_name, run_state.day, loc_name])
 	if not carried.is_empty():
 		report.append("【遗物散落】%s随身携带的背包与物资遗落在了「%s」。" % [dead_name, loc_name])
 
-	return _settle_home(report, session.night_assignments, true, dead_survivor_id, dead_name)
+	# A turn has already recorded the loss and its mood cost for every
+	# surviving friend. Only ordinary deaths still need the grief event.
+	return _settle_home(report, session.night_assignments, true, dead_survivor_id, "" if turned else dead_name)
 
 
 func settle_at_home(assignments: Dictionary, include_raid_check: bool) -> Array[String]:

@@ -152,6 +152,8 @@ func build_epilogue_fate_text(display_name: String, final_day: int, is_victory: 
 		var cause := death_note if not death_note.is_empty() else "没能活着离开这座城。"
 		if memory.is_empty() and not journal.is_empty():
 			memory = journal.back()
+		if history.has("turned_day"):
+			return cause + _excerpt(memory)
 		return display_name + cause + _excerpt(memory)
 	if not is_victory:
 		return "%s的下落无人知晓。" % display_name
