@@ -688,7 +688,7 @@ def locomotion(t, running):
     return pose, (.013 * math.sin(phase), height - .9, 0)
 
 
-def build_all_animations(arm_obj):
+def build_all_animations(arm_obj, motion_overrides=None):
     bpy.context.view_layer.objects.active = arm_obj
     bpy.ops.object.mode_set(mode="POSE")
 
@@ -874,15 +874,17 @@ def build_all_animations(arm_obj):
         # Drop hips down to ground level (0.90 -> 0.13 => -0.77)
         return pose, (0.0, -0.77, 0.0)
 
-    _record_action(arm_obj, "Idle",   60, anim_idle,   loop=True)
-    _record_action(arm_obj, "Walk",   30, anim_walk,   loop=True)
-    _record_action(arm_obj, "Run",    20, anim_run,    loop=True)
-    _record_action(arm_obj, "Climb",  32, anim_climb,  loop=True)
-    _record_action(arm_obj, "Work",   36, anim_work,   loop=True)
-    _record_action(arm_obj, "Hide",   48, anim_hide,   loop=True)
-    _record_action(arm_obj, "Sleep",  60, anim_sleep,  loop=True)
-    _record_action(arm_obj, "Attack", 18, anim_attack, loop=False)
-    _record_action(arm_obj, "Downed", 24, anim_downed, loop=True)
+    actions = {
+        "Idle": (60, anim_idle, True), "Walk": (30, anim_walk, True),
+        "Run": (20, anim_run, True), "Climb": (32, anim_climb, True),
+        "Work": (36, anim_work, True), "Hide": (48, anim_hide, True),
+        "Sleep": (60, anim_sleep, True), "Attack": (18, anim_attack, False),
+        "Downed": (24, anim_downed, True),
+    }
+    if motion_overrides:
+        actions.update(motion_overrides)
+    for name, params in actions.items():
+        _record_action(arm_obj, name, *params)
 
     _reset_pose(arm_obj)
     bpy.ops.object.mode_set(mode="OBJECT")
