@@ -4,6 +4,13 @@
 
 [node name="TradeStockRow" instance=ExtResource("row")]
 
+[node name="Line" parent="." index="0"]
+theme_override_constants/separation = 6
+
+[node name="ItemName" parent="Line" index="1"]
+custom_minimum_size = Vector2(40, 0)
+autowrap_mode = 3
+
 [node name="Add" parent="Line" index="4"]
 custom_minimum_size = Vector2(78, 32)
 text = "换取 +1"

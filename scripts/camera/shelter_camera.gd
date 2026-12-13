@@ -30,6 +30,7 @@ var _scroll_axis := ScrollAxis.UNDECIDED
 var _pending_scroll := Vector2.ZERO
 var _scroll_time_left := 0.0
 var _day_center: Vector3
+var _authored_center: Vector3
 var _target_pos := Vector3(0.0, 4.62, ShelterConstants.CAMERA_DEFAULT_Z)
 var _is_left_down: bool = false
 var _is_left_dragging: bool = false
@@ -57,13 +58,30 @@ var _focus_target_node: Node3D = null
 
 
 func _ready() -> void:
-	_day_center = position
+	_authored_center = position
+	_day_center = _authored_center
 	_target_pos = _day_center
+	get_viewport().size_changed.connect(_fit_overview, CONNECT_DEFERRED)
+	_fit_overview()
 	GameState.focus_survivor_requested.connect(_on_focus_survivor_requested)
 	GameState.clear_focus_requested.connect(clear_focus)
 
 
+func _fit_overview() -> void:
+	# On phones the portrait row takes up a larger fraction of the view.
+	# Keep taps on the ground floor clear, preserving manual pans and zooms.
+	var previous := _day_center
+	var height := get_viewport().get_visible_rect().size.y
+	var reserved := 136.0 if height < 570.0 else 161.0
+	_day_center = _authored_center
+	_day_center.y -= clampf((reserved / maxf(height, 1.0) - 0.226) * 16.5, 0.0, 0.95)
+	if _focus_target_node == null and _target_pos.is_equal_approx(previous):
+		_target_pos = _day_center
+		position = _day_center
+
+
 func frame_shelter() -> void:
+	_fit_overview()
 	configure_world_bounds(
 		ShelterConstants.WORLD_MIN_X, ShelterConstants.WORLD_MAX_X,
 		ShelterConstants.WORLD_MIN_Y, ShelterConstants.WORLD_MAX_Y,
