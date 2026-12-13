@@ -39,6 +39,7 @@ func _run() -> void:
 	AudioManager.settings_path = _slot + ".cfg"
 	ShelterMain.skip_autoload_on_boot = false
 	await _check_save_isolation()
+	await _check_door_damage()
 	SaveManager.delete_save(_slot)
 	AudioManager.delete_settings(AudioManager.settings_path)
 	print("=== Outbreak: %d passed, %d failed ===" % [_passed, _failed])
@@ -69,4 +70,43 @@ func _check_save_isolation() -> void:
 	_check(before == FileAccess.get_file_as_string(other), "Original save unchanged")
 	_check(SaveManager.load_run(other).outbreak == null, "No implicit migration")
 	SaveManager.delete_save(other)
+	await _shutdown()
+
+
+func _check_door_damage() -> void:
+	SaveManager.delete_save(_slot)
+	_boot()
+	var gate := GameState.get_interactable(&"door_g_west") as InteriorDoor
+	_check(gate.take_impact(true) and not gate.is_open, "A single impact cannot open a door")
+	var save := GameState.run_state.to_json()
+	var restored := RunState.new()
+	_check(restored.from_json(save), "Deserialize a partially damaged door")
+	_game.rebuild_world_from_run_state(restored)
+	gate = GameState.get_interactable(&"door_g_west") as InteriorDoor
+	_check(gate.integrity.remaining == 2 and not gate.is_open, "Partial damage retained")
+	_check(not (GameState.get_interactable(&"door_g_east") as InteriorDoor).take_impact(true),
+			"An open door cannot be damaged")
+	var roles := {&"katia": &"scavenge", &"pavle": &"guard"}
+	_check(_game.enter_night_scavenge(&"katia", &"occupied_clinic", roles,
+			BackpackInventory.new(10)), "Visit the clinic")
+	var id := &"oc_door_f0_east"
+	var door := GameState.get_interactable(id) as InteriorDoor
+	_check(door.is_locked and _game.nav_graph.is_door_locked(id), "Locked in geometry and routing")
+	var actor := GameState.get_selected_survivor() as SurvivorAgent
+	actor.position = door.get_interaction_stand_point(Vector3.ZERO)
+	actor.command_interact_with(door, false, &"peek")
+	actor.step_simulation(0.25)
+	_check(actor.is_peeking(), "Player has started watching through the door")
+	for i in DoorIntegrity.LOCKED - 1:
+		_check(door.take_impact(false) and not door.is_open, "A lock delays entry")
+	_check(_game.nav_graph.is_door_locked(id) and actor.is_peeking(), "Still blocked during impacts")
+	_check(door.take_impact(false) and door.is_open and not door.is_locked, "Last hit breaks door")
+	_check(not actor.is_peeking() and not door.is_working(), "No stranded peek")
+	_check(not door.can_interact() and not door.take_impact(false), "No second breach or ghost toggle")
+	_check(not _game.nav_graph.is_door_locked(id), "Player route opens after breach")
+	_check(_game.game_flow.save_night_progress(), "Save a breach")
+	_check(_game.reload_from_save(), "Reload the same expedition")
+	door = GameState.get_interactable(id) as InteriorDoor
+	_check(door.is_open and door.is_broken() and not _game.nav_graph.is_door_locked(id),
+			"Broken door remains open when resuming the expedition")
 	await _shutdown()

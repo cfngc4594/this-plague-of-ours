@@ -9,6 +9,7 @@ extends InteractableBase
 ##     or clear "需要撬锁器或撬棍" disabled hint if neither tool is carried
 ##   - Unlocking permanently persists into RunState.visited_locations
 
+var integrity: DoorIntegrity
 var is_open: bool = false
 var is_locked: bool = false
 var left_room_id: String = ""
@@ -39,7 +40,12 @@ func build_door(
 	position = Vector3(wall_x, fy, 0.0)
 
 	is_locked = starts_locked
-	is_open = false if is_locked else starts_open
+	if GameState.run_state and GameState.run_state.outbreak:
+		integrity = DoorIntegrity.new(GameState.run_state.outbreak, GameState.get_active_location_id(),
+				p_id, DoorIntegrity.LOCKED if starts_locked else DoorIntegrity.INTERIOR)
+		if is_broken():
+			is_locked = false
+	is_open = false if is_locked else (starts_open or is_broken())
 	left_room_id = p_left_room
 	right_room_id = p_right_room
 	_open_anim = 1.0 if is_open else 0.0
@@ -115,7 +121,55 @@ func is_continuous_action() -> bool:
 	return active_action_id == &"peek"
 
 
+func is_broken() -> bool:
+	return integrity != null and integrity.remaining == 0
+
+
+func can_interact() -> bool:
+	return super.can_interact() and not is_broken()
+
+
+func should_show_bubble() -> bool:
+	return can_interact()
+
+
+func get_passive_progress() -> float:
+	if integrity and not is_open and integrity.remaining < integrity.capacity:
+		return float(integrity.remaining) / integrity.capacity
+	return -1.0
+
+
+func take_impact(from_left: bool) -> bool:
+	if not integrity or is_open or not integrity.strike(from_left):
+		return false
+	if is_broken():
+		# End any peek or unfinished unlock before mutating lock and fog.
+		var worker := GameState.get_survivor(active_worker_id) as SurvivorAgent
+		if worker and worker.get_active_interactable() == self:
+			worker.interrupt_current_task()
+		elif is_working():
+			cancel_work(active_worker_id)
+		var was_locked := is_locked
+		is_locked = false
+		is_open = true
+		_lock_visual.visible = false
+		var loc := GameState.get_active_location_id()
+		if was_locked:
+			GameState.run_state.mark_world_door_unlocked(interactable_id, loc)
+			GameState.door_unlocked.emit(interactable_id)
+		GameState.run_state.set_world_door_open(interactable_id, true, loc)
+		GameState.door_state_changed.emit(interactable_id, true)
+	var fog := GameState.active_fog_manager as RoomFogManager
+	if not fog or fog.is_interactable_visible(self):
+		var message := "门被撞开了！" if is_broken() else "撞门 · 还剩 %d 格" % integrity.remaining
+		GameState.emit_toast(global_position + Vector3(0, 1.78, 0), message, true)
+	GameState.interactable_state_changed.emit(interactable_id)
+	return true
+
+
 func get_context_actions() -> Array[Dictionary]:
+	if is_broken():
+		return []
 	# Daytime shelter keeps clean instant single-click door toggling
 	if not GameState.is_night_scavenge_active():
 		return []
@@ -215,6 +269,8 @@ func get_work_status_text() -> String:
 
 
 func get_action_tooltip() -> String:
+	if is_broken():
+		return "%s · 门扇已坏" % display_label
 	if is_locked:
 		if GameState.has_active_tool(&"lockpick") or GameState.has_active_tool(&"crowbar"):
 			return "%s（已上锁 · 点击选择撬锁或偷窥）" % display_label
@@ -300,6 +356,8 @@ func cancel_work(survivor_id: StringName) -> void:
 
 
 func complete_work(_survivor_id: StringName) -> void:
+	if is_broken():
+		return
 	var loc_id: StringName = GameState.get_active_location_id()
 	if active_action_id == &"unlock_lockpick" or active_action_id == &"unlock_crowbar":
 		var used_pick: bool = (active_action_id == &"unlock_lockpick")
@@ -357,11 +415,16 @@ func auto_open_for_passage(by_npc: bool = false, mover_id: StringName = &"") -> 
 
 func _process(delta: float) -> void:
 	var target: float = 1.0 if is_open else 0.0
-	if absf(_open_anim - target) > 0.002:
+	if absf(_open_anim - target) > 0.002 or (integrity and integrity.recoil > 0.0):
 		_open_anim = lerpf(_open_anim, target, clampf(delta * 9.5, 0.0, 1.0))
 		_apply_hinge_angle()
+		if integrity:
+			_hinge_pivot.position.x += integrity.update(delta * GameState.time_scale)
 
 
 func _apply_hinge_angle() -> void:
 	if _hinge_pivot != null:
 		_hinge_pivot.transform = PropLayout.door_pose(_closed_hinge, position.x, _open_anim)
+		if is_broken():
+			_hinge_pivot.rotate_z(0.27 * _open_anim)
+			_hinge_pivot.position.y -= 0.19 * _open_anim
