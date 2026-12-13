@@ -35,9 +35,13 @@ func _run() -> void:
 	_night_bite()
 	_site_expiry()
 	_fatal_hits()
+	await get_tree().process_frame
 	_conversion_record()
 	_indoor_hunt()
 	_concurrent()
+	await get_tree().process_frame
+	_sleep()
+	_round_trip()
 	game.queue_free()
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -272,3 +276,51 @@ func _fatal_hits() -> void:
 		GameState.apply_damage_to_night_scavenger(100, "事故", cause == "bite")
 		var run := GameState.run_state
 		check(run.day == 2 and run.outbreak.turned.has(RIDER) == (cause != "other") and run.outbreak.bites.is_empty(), "Fatal hit · " + cause)
+
+
+func _sleep() -> void:
+	_new_day()
+	var run := GameState.run_state
+	GameState.infection.bite(RIDER)
+	check(not GameState.infection.can_depart(RIDER) and not game.enter_night_scavenge(RIDER, &"bus_station", {RIDER: &"scavenge"}, BackpackInventory.new(10)), "Too ill to survive until departure")
+	var rider := GameState.get_survivor(RIDER) as SurvivorAgent
+	rider.position = Vector3(-1.3, 3.2, 0)
+	var entrance := run.entrance().remaining
+	GameState.request_end_day()
+	game.game_flow.confirm_overnight({RIDER: &"guard", NEIGHBOR: &"sleep_floor"})
+	var agent := GameState.get_npc(&"turned_pavle") as InfectedAgent
+	check(run.day == 2 and agent and agent.position.is_equal_approx(rider.position), "An overnight turn at the saved spot")
+	check(GameState.get_all_survivors().size() == 1 and not GameState.get_survivor(RIDER), "No dead guard in the rebuilt shelter")
+	check("楼内尸变" in run.last_morning_report[0] and "没人守夜" in "".join(run.last_morning_report), "The guard cannot protect anyone while turning")
+	check(run.entrance().remaining == entrance, "An indoor incident doesn't cost a door")
+	check(game.reload_from_save() and GameState.get_npc(&"turned_pavle") != null, "Overnight loss saved before the report")
+	_tick(4)
+	check(GameState.get_npc(&"turned_pavle").rising <= 0, "Resident starts searching on the new day")
+	_new_day()
+	GameState.infection.bite(RIDER)
+	GameState.infection.bite(NEIGHBOR)
+	game.game_flow.confirm_overnight({})
+	check(GameState.run_state.campaign_outcome == "defeat" and not GameState.run_state.has_any_alive_survivor(), "Simultaneous overnight turns end the run")
+	check(SaveManager.load_run(slot).outbreak.turned.size() == 2, "Both turns in the final checkpoint")
+
+
+func _round_trip() -> void:
+	_new_day()
+	var neighbor := GameState.get_survivor(NEIGHBOR) as SurvivorAgent
+	neighbor.position = Vector3(4.8, 6.4, 0)
+	GameState.infection.bite(NEIGHBOR)
+	_enter_station()
+	GameState.advance_night_clock(405 / ShelterConstants.NIGHT_MINUTES_PER_REAL_SEC)
+	GameState.infection.bite(RIDER)
+	game.complete_night_evacuation(false, false, slot, false)
+	var run := GameState.run_state
+	var turned := GameState.get_npc(&"turned_katia") as InfectedAgent
+	check(turned and turned.position.is_equal_approx(neighbor.position), "A teammate turned in the apartment during an outing")
+	check(run.get_alive_survivor_ids() == [RIDER] and run.outbreak.bites[RIDER].remaining(GameState.campaign_minutes()) == 225, "A late bite still has time left at dawn")
+	GameState.advance_daytime_clock(226 / GameState.daytime_rate())
+	check(run.campaign_outcome == "defeat" and run.outbreak.turned.size() == 2, "The survivor turns later in the morning")
+	_new_day()
+	_enter_station()
+	GameState.infection.bite(RIDER)
+	game.complete_night_evacuation(false, false, slot, false)
+	check(GameState.run_state.outbreak.turned[RIDER].is_home() and GameState.get_npc(&"turned_pavle"), "A scavenger who got back before expiry turns at home")

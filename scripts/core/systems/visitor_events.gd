@@ -346,6 +346,8 @@ func _send_helper(ev: Dictionary, vs: Dictionary, actor: StringName, accept: boo
 		var h_st: SurvivorSurvivalState = run_state.get_survivor_state(helper_id)
 		if h_st == null or not h_st.is_alive:
 			return {"ok": false, "summary": "选定的幸存者不可派遣。"}
+		if run_state.outbreak and run_state.outbreak.bites.has(helper_id):
+			return {"ok": false, "summary": "有咬伤，不能跟邻居出门。"}
 		var h_node: Node = session.get_survivor(helper_id)
 		if is_instance_valid(h_node) and h_node.has_method("interrupt_current_task"):
 			h_node.interrupt_current_task(false)

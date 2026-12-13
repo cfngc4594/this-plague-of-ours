@@ -128,8 +128,9 @@ func _settle_home(
 	report: Array[String], assignments: Dictionary, include_raid_check: bool,
 	away_id: StringName = &"", fallen_name: String = ""
 ) -> Array[String]:
+	session.infection.settle_home(report)
 	var stay_ids := session.survival.settle_residents(assignments, report, away_id, fallen_name)
-	var all_lost := not fallen_name.is_empty() and not run_state.has_any_alive_survivor()
+	var all_lost := not run_state.has_any_alive_survivor()
 	if all_lost:
 		report.append("【全员阵亡】庇护所已空无一人，三号楼的灯全灭了。")
 	else:

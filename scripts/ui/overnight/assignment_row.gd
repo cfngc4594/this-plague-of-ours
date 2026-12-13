@@ -12,6 +12,14 @@ func configure(agent: SurvivorAgent, state: SurvivorSurvivalState, choice: Strin
 		%Status.text = "%s  ·  %s  ·  %s  ·  %s" % [
 			state.get_hunger_tier(), state.get_fatigue_tier(), state.get_health_tier(), state.get_mood_tier()
 		]
+	var outbreak := GameState.run_state.outbreak
+	if outbreak and outbreak.bites.has(agent.survivor_id):
+		var clock := outbreak.bites[agent.survivor_id]
+		var can_leave := GameState.infection.can_depart(agent.survivor_id)
+		var warning := "留守会在楼里尸变" if can_leave else "撑不到出发时"
+		%Status.text = "距尸变 %s  ·  %s" % [clock.countdown(GameState.campaign_minutes()), warning]
+		%Status.add_theme_color_override("font_color", ChalkIcons.DANGER)
+		%Scavenge.disabled = not can_leave
 	%SleepBed.disabled = beds_full and choice != &"sleep_bed"
 	var roles := {&"sleep_bed": %SleepBed, &"sleep_floor": %SleepFloor, &"guard": %Guard, &"scavenge": %Scavenge}
 	for role in roles:

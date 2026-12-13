@@ -109,3 +109,26 @@ func turn(id: StringName, site: StringName = &"", fatal_bite := false) -> bool:
 		session.survival_stats_changed.emit(other)
 	session.survival_stats_changed.emit(id)
 	return true
+
+
+func can_depart(id: StringName) -> bool:
+	if not run or not run.get_alive_survivor_ids().has(id):
+		return false
+	return not due(id, BiteClock.at(run.day, ShelterConstants.NIGHT_START_MINUTES))
+
+
+## Settlement skips a stretch of the clock. Process all deadlines in it
+## before counting guards, including for a scavenger already back inside.
+func settle_home(report: Array[String]) -> void:
+	if not run or not run.outbreak:
+		return
+	var dawn := BiteClock.at(run.day + 1, ShelterConstants.DAY_START_MINUTES)
+	for id: StringName in run.outbreak.bites.keys():
+		var who := ShelterLayoutConfig.get_survivor_display_name(id)
+		var clock := run.outbreak.bites[id]
+		if not due(id, dawn):
+			report.append("【咬伤】%s仍在感染中，距尸变还剩 %s。" % [who, clock.countdown(dawn)])
+			continue
+		if turn(id):
+			var floor_id := roundi(run.outbreak.turned[id].spot.y / ShelterConstants.FLOOR_HEIGHT) + 1
+			report.push_front("【楼内尸变】%s没撑到天亮。%d 楼有脚步声，醒来后赶紧找地方躲！" % [who, floor_id])

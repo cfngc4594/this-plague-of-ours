@@ -93,6 +93,18 @@ static func _night_watch(session: GameSession, present: Array[StringName],
 	var day := run.outbreak.home
 	var door := run.entrance()
 	var guarded := not guards.is_empty()
+	for id in run.outbreak.turned:
+		if run.outbreak.turned[id].is_home():
+			var who := ShelterLayoutConfig.get_survivor_display_name(id)
+			if guarded:
+				return "【守楼】%s已经在楼里。%s守了一夜，大家都没敢出声。" % [who, "、".join(guards)]
+			if present.is_empty():
+				return "【守楼】%s还在楼里，进门时小心。" % who
+			for sid in present:
+				var st := run.get_survivor_state(sid)
+				st.fatigue = minf(100.0, st.fatigue + 18.0)
+				session.survival_stats_changed.emit(sid)
+			return "【守楼】%s的脚步声在楼里来回响。没人守夜，大家都没睡好。" % who
 	var risk := 0.64 - run.get_defense_score(guarded) * 0.005
 	if run.outbreak.street.peak >= StreetNoise.ALARM:
 		risk += 0.15

@@ -116,6 +116,12 @@ func _render_event() -> void:
 		_dynamic_box.add_child(hrow)
 
 		var alive_ids: Array[StringName] = GameState.run_state.get_alive_survivor_ids()
+		var outbreak := GameState.run_state.outbreak
+		if outbreak and not outbreak.bites.is_empty():
+			for id in outbreak.bites:
+				alive_ids.erase(id)
+			_add_note("有咬伤的人不能跟邻居出门。", ChalkIcons.DANGER)
+			_accept_btn.disabled = alive_ids.is_empty()
 		if not alive_ids.has(_chosen_helper_id) and not alive_ids.is_empty():
 			_chosen_helper_id = alive_ids[0]
 		var group := ButtonGroup.new()

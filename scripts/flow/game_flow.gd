@@ -246,6 +246,8 @@ func enter_night_scavenge(
 
 	if _transitioning or GameState.is_night_scavenge_active():
 		return false
+	if not GameState.infection.can_depart(scavenger_id):
+		return false
 	_transitioning = true
 	_at_dusk = GameState.run_state.get_alive_survivor_ids()
 	GameState.sync_survivor_positions_to_run_state()
@@ -367,6 +369,9 @@ func confirm_overnight(assignments: Dictionary) -> void:
 	_interrupt_survivors()
 	GameState.settle_overnight_and_advance_day(assignments, true, active_save_path, true)
 	if _world.area is ShelterArea and _world.area.watch:
+		for id in _at_dusk:
+			if not GameState.run_state.get_survivor_state(id).is_alive:
+				_remove_resident(id)
 		_world.area.watch.begin_day()
 		_world.area.response = OutbreakResponse.new()
 	_environment.sync_from_state()
@@ -451,20 +456,24 @@ func _on_resident_caught(actor: SurvivorAgent, amount: float) -> void:
 		_home_save_in = 0
 
 
+func _remove_resident(id: StringName) -> void:
+	var actor := GameState.get_survivor(id) as SurvivorAgent
+	if actor:
+		actor.interrupt_current_task()
+		GameState.unregister_survivor(id)
+		actor.hide()
+		actor.queue_free()
+
+
 func _on_resident_turned(id: StringName) -> void:
 	if not _world.area is ShelterArea:
 		return
 	var rs := GameState.run_state
 	var st := rs.get_survivor_state(id)
 	var who := ShelterLayoutConfig.get_survivor_display_name(id)
-	var actor := GameState.get_survivor(id) as SurvivorAgent
 	life.reset()
 	voices.clear()
-	if actor:
-		actor.interrupt_current_task()
-		GameState.unregister_survivor(id)
-		actor.hide()
-		actor.queue_free()
+	_remove_resident(id)
 	_world.area.watch.resident_turned()
 	if rs.has_any_alive_survivor():
 		voices.announce(who + "尸变了", "快散开！它会在楼里找人")
