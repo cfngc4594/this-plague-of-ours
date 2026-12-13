@@ -6,6 +6,10 @@ extends RefCounted
 var street := StreetNoise.new()
 var doors: Dictionary = {}
 var home: Dictionary = {}
+# Live flags are set when the shelter restores its watch. No visitors
+# or maintenance should interrupt an attack in progress.
+var active := false
+var entry_busy := false
 var intrusions := 0
 var escapes := 0
 

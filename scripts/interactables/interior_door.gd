@@ -126,7 +126,7 @@ func is_broken() -> bool:
 
 
 func can_interact() -> bool:
-	return super.can_interact() and not is_broken()
+	return super.can_interact() and (not is_broken() or not GameState.is_night_scavenge_active())
 
 
 func should_show_bubble() -> bool:
@@ -169,7 +169,9 @@ func take_impact(from_left: bool) -> bool:
 
 func get_context_actions() -> Array[Dictionary]:
 	if is_broken():
-		return []
+		if GameState.is_night_scavenge_active():
+			return []
+		return [integrity.action(false)]
 	# Daytime shelter keeps clean instant single-click door toggling
 	if not GameState.is_night_scavenge_active():
 		return []
@@ -239,6 +241,8 @@ func get_context_actions() -> Array[Dictionary]:
 
 
 func get_effective_duration() -> float:
+	if active_action_id == &"mend":
+		return 1.8
 	match active_action_id:
 		&"unlock_lockpick":
 			return ShelterConstants.LOCKPICK_DURATION
@@ -257,6 +261,8 @@ func get_work_anim_mode() -> StringName:
 
 
 func get_work_status_text() -> String:
+	if active_action_id == &"mend":
+		return "修门"
 	match active_action_id:
 		&"peek":
 			return "门缝偷窥中"
@@ -270,7 +276,7 @@ func get_work_status_text() -> String:
 
 func get_action_tooltip() -> String:
 	if is_broken():
-		return "%s · 门扇已坏" % display_label
+		return "%s · 门扇已坏 · 木头 1 修补" % display_label
 	if is_locked:
 		if GameState.has_active_tool(&"lockpick") or GameState.has_active_tool(&"crowbar"):
 			return "%s（已上锁 · 点击选择撬锁或偷窥）" % display_label
@@ -281,6 +287,8 @@ func get_action_tooltip() -> String:
 
 
 func get_icon_variant() -> StringName:
+	if is_broken():
+		return &"workshop"
 	if is_locked:
 		return &"locked_door"
 	return &"door_open" if is_open else &"door_closed"
@@ -293,6 +301,8 @@ func get_opposite_room_id(from_x: float) -> String:
 
 
 func begin_work(survivor_id: StringName) -> bool:
+	if is_broken() != (active_action_id == &"mend"):
+		return false
 	if active_action_id == &"unlock_lockpick":
 		if not is_locked or not GameState.has_active_tool(&"lockpick"):
 			GameState.emit_toast(global_position + Vector3(0.0, 1.65, 0.0), "背包中没有撬锁器。", false)
@@ -357,6 +367,11 @@ func cancel_work(survivor_id: StringName) -> void:
 
 func complete_work(_survivor_id: StringName) -> void:
 	if is_broken():
+		if active_action_id == &"mend" and integrity.mend(self, _survivor_id):
+			is_open = false
+			GameState.run_state.set_world_door_open(interactable_id, false)
+			GameState.door_state_changed.emit(interactable_id, false)
+		super.complete_work(_survivor_id)
 		return
 	var loc_id: StringName = GameState.get_active_location_id()
 	if active_action_id == &"unlock_lockpick" or active_action_id == &"unlock_crowbar":

@@ -112,6 +112,8 @@ static func create_new_run(target_days: int = ShelterConstants.DEFAULT_CEASEFIRE
 ## Refreshes daily market fluctuation and front-door visitor schedule for the current `day`.
 func prepare_for_new_day() -> void:
 	if outbreak:
+		outbreak.active = false
+		outbreak.entry_busy = false
 		outbreak.street = StreetNoise.new()
 		outbreak.home.clear()
 	night_resume.clear()

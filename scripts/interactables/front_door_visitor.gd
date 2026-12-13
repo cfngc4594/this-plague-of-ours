@@ -6,6 +6,10 @@ extends InteractableBase
 ##   ONLY when a visitor is actively waiting/trading, styled dynamically by visitor type).
 ## - Clicking sends the selected survivor to the front door to greet Franko / Neighbor / Bruno.
 
+var integrity: DoorIntegrity
+var _brace: Node3D
+var _leaf: Node3D
+var _closed_pose: Transform3D
 var _visitor_visual: Node3D
 var _visitor_rig: CharacterRigAdapter
 var _coat_mat: Material
@@ -31,6 +35,15 @@ func build_front_door(mats: ProceduralMaterials, floor_idx: int = ShelterLayoutC
 		_add_box(_visual_root, "FrontDoorLeaf", Vector3(0.10, 2.24, 1.24), Vector3(-0.20, 1.12, 0.0), mats.door_mat)
 		_add_box(_visual_root, "FrontDoorKnob", Vector3(0.08, 0.08, 0.14), Vector3(-0.12, 1.02, 0.36), mats.metal_ladder)
 
+	if GameState.run_state and GameState.run_state.outbreak:
+		integrity = DoorIntegrity.new(GameState.run_state.outbreak, &"", interactable_id, DoorIntegrity.ENTRY)
+		_leaf = $Visual/ModelMount
+		_closed_pose = _leaf.transform
+		_brace = Node3D.new()
+		_leaf.add_child(_brace)
+		for h in [0.65, 1.62]:
+			_add_box(_brace, "Brace", Vector3(0.12, 0.16, 1.56), Vector3(0.1, h, 0.61), mats.wood_stairs)
+		_update_leaf(0.0)
 	_visitor_visual = $Visual/VisitorVisual
 	_visitor_rig = $Visual/VisitorVisual/VisitorRig
 	if _visitor_rig.load_character_glb(_visitor_rig.model_path, {
@@ -133,13 +146,19 @@ func _sync_visitor_visuals() -> void:
 
 
 func _process(delta: float) -> void:
+	if integrity and integrity.recoil > 0.0 and GameState.is_clock_running():
+		_update_leaf(delta * GameState.time_scale)
 	if _visitor_visual != null and _visitor_visual.visible and _visitor_rig == null:
 		_bob_phase += delta * 2.4
 		_visitor_visual.position.y = absf(sin(_bob_phase)) * 0.025
 
 
 func can_interact() -> bool:
-	return not is_destroyed and GameState.has_active_front_door_visitor()
+	if is_destroyed:
+		return false
+	if integrity and not GameState.run_state.outbreak.entry_busy and integrity.remaining < DoorIntegrity.REINFORCED:
+		return true
+	return GameState.has_active_front_door_visitor()
 
 
 func should_show_bubble() -> bool:
@@ -147,7 +166,39 @@ func should_show_bubble() -> bool:
 
 
 func has_urgent_alert() -> bool:
-	return can_interact()
+	return GameState.has_active_front_door_visitor() or (integrity != null and integrity.remaining == 0)
+
+
+func get_passive_progress() -> float:
+	return float(integrity.remaining) / DoorIntegrity.REINFORCED if integrity else -1.0
+
+
+func get_context_actions() -> Array[Dictionary]:
+	var actions: Array[Dictionary] = []
+	if not integrity:
+		return actions
+	if GameState.has_active_front_door_visitor():
+		actions.append({"id": &"greet", "label": "接待" + GameState.get_active_visitor_display_name(),
+				"icon": &"visitor_knock", "enabled": true, "accent": true})
+	if not GameState.run_state.outbreak.entry_busy:
+		if integrity.remaining < DoorIntegrity.ENTRY:
+			actions.append(integrity.action(false))
+		if integrity.remaining < DoorIntegrity.REINFORCED:
+			actions.append(integrity.action(true))
+	return actions
+
+
+func get_effective_duration() -> float:
+	return 2.4 if DoorIntegrity.is_upkeep(active_action_id) else super.get_effective_duration()
+
+
+func begin_work(survivor_id: StringName) -> bool:
+	if DoorIntegrity.is_upkeep(active_action_id):
+		if not integrity or GameState.run_state.outbreak.entry_busy:
+			return false
+	elif not GameState.has_active_front_door_visitor():
+		return false
+	return super.begin_work(survivor_id)
 
 
 func opens_modal_directly() -> bool:
@@ -164,10 +215,14 @@ func open_modal() -> void:
 
 
 func get_work_status_text() -> String:
+	if DoorIntegrity.is_upkeep(active_action_id):
+		return "加固楼门" if active_action_id == &"brace" else "修补楼门"
 	return "前往前门接待"
 
 
 func get_action_tooltip() -> String:
+	if integrity and not GameState.has_active_front_door_visitor():
+		return "单元门 · 剩 %d 格 · 点击修补或加固" % integrity.remaining
 	var vname: String = GameState.get_active_visitor_display_name()
 	if opens_modal_directly():
 		return "继续与 %s 以物易物" % vname
@@ -175,6 +230,8 @@ func get_action_tooltip() -> String:
 
 
 func get_icon_variant() -> StringName:
+	if integrity and not GameState.has_active_front_door_visitor():
+		return &"workshop" if integrity.remaining == 0 else &"door_closed"
 	if GameState.run_state != null and String(GameState.run_state.visitor_state.get("event_id", "")) == "trader_franko":
 		return &"trade"
 	return &"visitor_knock"
@@ -182,5 +239,37 @@ func get_icon_variant() -> StringName:
 
 func complete_work(survivor_id: StringName) -> void:
 	work_progress = 0.0
-	GameState.answer_front_door(survivor_id)
+	if integrity and DoorIntegrity.is_upkeep(active_action_id):
+		if not GameState.run_state.outbreak.entry_busy and integrity.mend(self, survivor_id):
+			_update_leaf(0)
+	else:
+		GameState.answer_front_door(survivor_id)
+	GameState.interactable_state_changed.emit(interactable_id)
+
+
+func _update_leaf(delta: float) -> void:
+	_leaf.transform = _closed_pose
+	_brace.visible = integrity.remaining > DoorIntegrity.ENTRY
+	_leaf.position.x += integrity.update(delta)
+	if integrity.remaining == 0:
+		_leaf.rotate_y(1.27)
+		_leaf.rotate_z(-0.36)
+		_leaf.position.y -= 0.12
+
+
+func take_impact() -> bool:
+	if not integrity or not integrity.strike(true):
+		return false
+	_update_leaf(0.0)
+	GameState.interactable_state_changed.emit(interactable_id)
+	return true
+
+
+func suspend_work() -> void:
+	var worker := GameState.get_survivor(active_worker_id) as SurvivorAgent
+	if worker and worker.get_active_interactable() == self:
+		worker.interrupt_current_task()
+	elif is_working():
+		cancel_work(active_worker_id)
+	_sync_visitor_visuals()
 	GameState.interactable_state_changed.emit(interactable_id)

@@ -39,3 +39,42 @@ func strike(from_left: bool) -> bool:
 func update(delta: float) -> float:
 	recoil = maxf(recoil - delta, 0.0)
 	return direction * 0.38 * recoil * sin(recoil * 51.0)
+
+
+static func is_upkeep(action_id: StringName) -> bool:
+	return action_id == &"mend" or action_id == &"brace"
+
+
+func _cost(brace: bool) -> Dictionary:
+	if brace:
+		return {"wood": 2, "parts": 1}
+	return {"wood": 2 if capacity == ENTRY else 1}
+
+
+func action(brace: bool) -> Dictionary:
+	var cost := _cost(brace)
+	var label := "加固到 8 格 · 木头 2 零件 1" if brace else "修补到 %d 格 · 木头 %d" % [capacity, cost.wood]
+	return {
+		"id": &"brace" if brace else &"mend", "label": label, "icon": &"workshop",
+		"enabled": GameState.run_state.has_items(cost), "accent": brace,
+		"disabled_reason": "仓库材料不足",
+	}
+
+
+## Pay on completion. Another worker can use up resources on the way,
+## and a cancelled order must never lose or duplicate a plank.
+func mend(door: InteractableBase, sid: StringName) -> bool:
+	var brace := door.active_action_id == &"brace"
+	var goal := REINFORCED if brace else capacity
+	if remaining >= goal or GameState.is_night_scavenge_active():
+		return false
+	if not GameState.run_state.consume_items(_cost(brace)):
+		GameState.emit_toast(door.get_bubble_world_pos(), "仓库材料不足", false)
+		return false
+	remaining = goal
+	recoil = 0.0
+	GameState.inventory_changed.emit()
+	GameState.emit_toast(door.get_bubble_world_pos(), "加固完成" if brace else "门修好了", true)
+	GameState.emit_noise(door.global_position, 8.5, &"player", sid, 0.84)
+	AudioManager.play_sfx(&"build_hammer", -3.0, 0.06, 0.2)
+	return true

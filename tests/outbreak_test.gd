@@ -40,6 +40,7 @@ func _run() -> void:
 	ShelterMain.skip_autoload_on_boot = false
 	await _check_save_isolation()
 	await _check_noise()
+	await _check_repairs()
 	await _check_door_damage()
 	await _check_night_locations()
 	SaveManager.delete_save(_slot)
@@ -202,4 +203,53 @@ func _check_noise() -> void:
 	GameState.advance_daytime_clock(10.0)
 	_check(noise.level < before and noise.peak == before, "Street quiets when actions stop")
 	_check(not noise.patrol_due(1, 500) and noise.patrol_due(1, 650), "A patrol still checks a quiet house")
+	await _shutdown()
+
+
+func _check_repairs() -> void:
+	SaveManager.delete_save(_slot)
+	_boot()
+	var rs := GameState.run_state
+	var front := GameState.get_interactable(&"front_door") as FrontDoorVisitor
+	var room := GameState.get_interactable(&"door_g_west") as InteriorDoor
+	var actor := GameState.get_selected_survivor() as SurvivorAgent
+	var before := rs.inventory.duplicate()
+	_check(front.integrity.remaining == 5 and front.can_interact(), "Usable entrance even before a visitor")
+	actor.position = front.get_interaction_stand_point(actor.position)
+	actor.command_interact_with(front, false, &"brace")
+	actor.step_simulation(0.18)
+	_check(front.is_working(), "Resident starts bracing")
+	rs.outbreak.active = true
+	rs.outbreak.entry_busy = true
+	front.suspend_work()
+	_check(not front.is_working() and not actor.is_busy() and rs.inventory == before, "Interrupted work costs nothing")
+	_check(not front.can_interact() and not front.begin_work_action(actor.survivor_id, &"brace"),
+			"No reinforcing while something is at the door")
+	rs.outbreak.active = false
+	rs.outbreak.entry_busy = false
+	_check(GameState.force_trigger_daily_visitor("trader_franko"), "Visitor arrives")
+	_check(front.get_context_actions().size() == 2, "Greeting and upkeep share the entrance")
+	rs.outbreak.active = true
+	_check(not GameState.has_active_front_door_visitor(), "Visitor stays away during alarm")
+	rs.outbreak.active = false
+	_check(GameState.has_active_front_door_visitor(), "Visitor still available afterwards")
+	actor.command_interact_with(front, false, &"brace")
+	for i in 45:
+		actor.step_simulation(0.1)
+	_check(front.integrity.remaining == 8 and rs.get_item_count(&"wood") == int(before.wood) - 2
+			and rs.get_item_count(&"parts") == int(before.parts) - 1, "Upkeep charges once on completion")
+	for i in 5:
+		front.take_impact()
+	_check(front.integrity.remaining == 3, "A reinforced door absorbs five blows")
+	for i in 3:
+		room.take_impact(true)
+	_check(room.is_broken() and room.is_open and room.can_interact(), "Broken interior door offers a repair at home")
+	actor.position = room.get_interaction_stand_point(actor.position)
+	actor.command_interact_with(room, false, &"mend")
+	for i in 36:
+		actor.step_simulation(0.1)
+	_check(not room.is_broken() and not room.is_open and room.integrity.remaining == 3,
+			"Repair returns door to service, closed")
+	_check(rs.get_item_count(&"wood") == int(before.wood) - 3, "One wood consumed")
+	_check(not front.get_context_actions().back().enabled, "No free upkeep after spending materials")
 	await _shutdown()

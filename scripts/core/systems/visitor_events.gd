@@ -24,6 +24,8 @@ func advance_daytime() -> void:
 
 
 func _tick_daily_visitor_schedule() -> void:
+	if run_state and run_state.outbreak and run_state.outbreak.active:
+		return
 	if run_state == null or run_state.visitor_state.is_empty():
 		return
 	var vs: Dictionary = run_state.visitor_state
@@ -82,6 +84,8 @@ func force_trigger_daily_visitor(override_event_id: String = "") -> bool:
 
 
 func has_active_front_door_visitor() -> bool:
+	if run_state and run_state.outbreak and run_state.outbreak.active:
+		return false
 	if run_state == null or run_state.visitor_state.is_empty():
 		return false
 	var eid: String = String(run_state.visitor_state.get("event_id", ""))
