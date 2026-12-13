@@ -49,7 +49,7 @@ func settle_return(forced_late_return: bool) -> Array[String]:
 		scav_st.record_stat("night_scavenges", 1)
 		scav_st.record_stat("items_looted", gained_total)
 		if scav_st.injury >= 25.0:
-			report.append("【伤情记录】%s在夜间冲突中负伤归来（当前：%s），需要尽快使用绷带包扎。" % [scav_name, scav_st.get_health_tier()])
+			report.append("【伤情记录】%s回来时仍有伤在身（%s）。可以用绷带，也可以安排卧床休息。" % [scav_name, scav_st.get_health_tier()])
 		session.survival_stats_changed.emit(session.night_scavenger_id)
 
 	if session.night_killed_innocents > 0:

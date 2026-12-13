@@ -11,7 +11,7 @@ static func definition() -> Dictionary:
 		"danger_tier": 0,
 		"danger_label": "低危 · 空楼",
 		"loot_bias": "木头、零件、燃料、布料和旧书刊",
-		"description": "货场改线后，装卸工都搬走了。西边断开的月台尽头还立着一只旧柜子。一楼杂物间、楼上东库上着锁。",
+		"description": "装卸工已经搬走，西侧断台尽头还立着一只铁皮柜。一楼杂物间和楼上东库都上了锁。",
 		"house_x_min": -8.6,
 		"house_x_max": 8.6,
 		"exterior_x_min": -16.8,

@@ -207,6 +207,8 @@ func _visit(loc: Dictionary) -> void:
 	var before := GameState.run_state.get_item_count(item)
 	game.complete_night_evacuation(false, false, "", false)
 	check(GameState.run_state.get_item_count(item) == before + 1, "Home deposit " + id)
+	var report := "\n".join(GameState.run_state.last_morning_report)
+	check(not report.contains("夜间冲突中负伤") and report.contains("伤情记录"), "Existing injury only " + id)
 	check(game.enter_night_scavenge(&"pavle", id, ROLES, BackpackInventory.new(12)), "Revisit " + id)
 	check(GameState.get_interactable(cid).is_searched and int(cabinet_contents(cid, id).get(item, 0)) == original - 1, "No duplicate stock " + cid)
 	_freeze_actors()
