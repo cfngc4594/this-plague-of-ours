@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="this-plague-of-ours"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/outbreak.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.0509804, 0.054902, 0.0666667, 1)
 boot_splash/show_image=false

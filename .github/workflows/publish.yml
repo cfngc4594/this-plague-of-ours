@@ -150,7 +150,7 @@ jobs:
             --out "$APK" unsigned.apk
           "$sdk/apksigner" verify --print-certs "$APK"
           "$sdk/zipalign" -c -P 16 4 "$APK"
-          "$sdk/aapt" dump badging "$APK" | grep -F "package: name='io.github.cfngc4594.thisplagueofours' versionCode='$GITHUB_RUN_NUMBER'"
+          "$sdk/aapt" dump badging "$APK" | grep -F "package: name='io.github.cfngc4594.thisplagueofours.outbreak' versionCode='$GITHUB_RUN_NUMBER'"
 
       - name: Publish APK to GitHub Releases
         env:
@@ -163,5 +163,5 @@ jobs:
             exit 0
           fi
           gh release create "$tag" "$APK" --target "$GITHUB_SHA" --latest \
-            --title "围城余生 · Android #$GITHUB_RUN_NUMBER" \
+            --title "围城余生 · 北岭县失序 · Android #$GITHUB_RUN_NUMBER" \
             --notes "适用于 Android 7.0 及以上的 ARM 设备（32 位和 64 位）。构建提交 $GITHUB_SHA。"

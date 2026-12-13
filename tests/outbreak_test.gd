@@ -38,6 +38,8 @@ func _run() -> void:
 	seed(628)
 	AudioManager.settings_path = _slot + ".cfg"
 	ShelterMain.skip_autoload_on_boot = false
+	_check(ProjectSettings.get_setting("application/run/main_scene") == CAMPAIGN.resource_path,
+			"Outbreak launches by default")
 	_check_broadcasts()
 	await _check_save_isolation()
 	await _check_noise()
