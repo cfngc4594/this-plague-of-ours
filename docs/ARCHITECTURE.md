@@ -1,4 +1,4 @@
-# This Plague of Ours 架构与场景制作
+# 围城余生 · 北岭县的架构与场景制作
 
 本工程使用 Godot 4.7。用编辑器打开根目录的 `project.godot`，按 F5 从 [main.tscn](../scenes/main.tscn) 运行。子场景可以单独打开检查和调节。完整游戏需要主场景提供玩家进度、区域配置和信号连接。新建角色、交互物或面板时应实例化对应的 `PackedScene`。直接对根脚本调用 `.new()` 会缺少场景中绑定的子节点。
 
@@ -13,9 +13,19 @@
 | 调整楼层、墙体、楼梯和默认物资 | [住宅布局](../scripts/config/shelter_layout_config.gd)、[探索地点](../scripts/config/locations/) | 同时检查对应的导航、房间边界和出生点 |
 | 调整角色与交互点 | [characters](../scenes/characters/)、[interactables](../scenes/interactables/) | `Visual`、`InteractionPoint`、`BubbleAnchor` |
 | 调整白天、夜间 HUD 或某个弹窗 | [hud.tscn](../scenes/ui/hud.tscn)、[ui](../scenes/ui/) | 打开相应的子场景编辑布局，动态文字和数量在运行时填入 |
-| 调整序章、清晨和停火演出 | [story_interlude.tscn](../scenes/ui/story_interlude.tscn)、[story_interlude.gd](../scripts/ui/story_interlude.gd) | 调整手记、人物照片、镜头轨迹和各段时长，结局显影在 [epilogue_panel.gd](../scripts/ui/epilogue_panel.gd) |
+| 调整序章、清晨和通车演出 | [story_interlude.tscn](../scenes/ui/story_interlude.tscn)、[story_interlude.gd](../scripts/ui/story_interlude.gd) | 调整手记、人物照片、镜头轨迹和各段时长，结局显影在 [epilogue_panel.gd](../scripts/ui/epilogue_panel.gd) |
 | 修改过夜规则、访客或设施 | [core/systems](../scripts/core/systems/) | 规则与结算结果，界面只发出选择并显示结果 |
 | 修改持久化字段 | [RunState](../scripts/core/run_state.gd)、[RunStateCodec](../scripts/core/run_state_codec.gd) | 默认值、编码、旧档恢复和回归测试 |
+
+## 北岭县的内容配置
+
+| 要改的内容 | 入口和检查点 |
+| --- | --- |
+| 三号楼 | [住宅布局](../scripts/config/shelter_layout_config.gd) 定义三层楼、两段折返楼梯和 12 个槽位。[家属院外立面](../scripts/world/building/factory_housing.gd) 放置封阳台、单元门、管线和电动车。后墙、门洞和人物站位共用层高 3.2 米。 |
+| 物品与设施 | [物品表](../scripts/config/item_database.gd) 和 [配方表](../scripts/config/recipe_database.gd) 包含 34 种物品和 33 个配方，其中 10 个配方建造设施。新增物品时一并更新分类、顺序、叠放上限、交易和 [图标](../scripts/ui/county_icons.gd)。新增工作站应验证批量制作、材料预留和取消退款。 |
+| 九处外景 | [地点表](../scripts/config/scavenge_location_database.gd) 给出固定顺序。每个地点有独立的入口、房间、楼层连接、物资和出口。[外景招牌](../scripts/world/building/county_facade.gd) 和 [室内陈设](../scripts/world/building/rooms.gd) 使用同一份布局。 |
+| 留言与回访 | [CountyStories](../scripts/config/county_stories.gd) 定义九封留言的位置和 18 种选择。需要后续来访时设置 `caller`，在 [CountyCallers](../scripts/config/county_callers.gd) 定义街坊和交换条件。 |
+| 美术与汉字 | [美术管线](../assets/models/ART_PIPELINE.md) 记录模型、材质与肖像。增加汉字后，使用完整的 Noto Sans SC 2.004 运行 `python3 tools/subset_font.py /path/to/NotoSansSC-Regular.otf`。脚本保留旧档用字，更新后重新导入资源。 |
 
 ## 常驻节点和区域生命周期
 
@@ -54,9 +64,9 @@ ShelterMain                       scenes/main.tscn
 
 ### 过场和个人手记
 
-- 新局从卡蒂娅的手记开场。19 秒内镜头从街道移到住宅，结束后才显示搭床提示。点击「跳过」或按空格、回车、Esc 可以立即进入游戏。读取存档时直接恢复现场，已结束的战役直接显示照片墙。
+- 新局从周远的手记《最后一单》开场。19 秒内镜头从街道移到住宅，结束后才显示搭床提示。点击「跳过」或按空格、回车、Esc 可以立即进入游戏。读取存档时直接恢复现场，已结束的战役直接显示照片墙。
 - [StoryInterlude](../scripts/ui/story_interlude.gd) 和 `HudRoot` 轮流显示。过场通过 `ModalPanel` 持有一次暂停，按实际时间播放。只有开场会暂时接管镜头。播放完成或跳过时发出 `finished`，换区、读档、卸载时仅执行 `close_panel()` 归还镜头和暂停，避免触发上一局的提示或结局。
-- 一般清晨先读报告，继续后显示日期和室温。外出者身亡时先播放个人追忆，同一天遇到寒潮会接着提示供暖。停火或全员遇难时先播短过场，再进入照片墙，过夜暂停一直保留到选择新局或无尽模式。照片显影过程也可跳过。
+- 一般清晨先读报告，继续后显示日期和室温。外出者身亡时先播放个人追忆，同一天遇到寒潮会接着提示供暖。北桥通车或全员遇难时先播短过场，再进入照片墙，过夜暂停一直保留到选择新局或无尽模式。照片显影过程也可跳过。
 - [VisitorEvents](../scripts/core/systems/visitor_events.gd) 在选择成功后把具体经历写给当事人。外出帮忙由实际返回者记录。回礼记录中的 `source_event_id` 和 `helped_by` 对应原请求和捐赠者。旧档没有来源时仍能领取物资。人物 `history` 按事件和结果记下首次发生的日期，手记超过 18 条后结局仍能引用这些经历。不同人物的文字见 [resident_voice.gd](../scripts/life/resident_voice.gd)。
 
 ## 世界、角色和交互物体
@@ -73,14 +83,14 @@ ShelterMain                       scenes/main.tscn
 - 白天点击人物选中，点另一人头旁的「…」邀请交谈。两人空闲时发起者会沿可走路径靠近，转身对话。若一方心情低于 45，完整交谈可让状态较差的一方恢复 3 点心情，每人每天一次。中断交谈不加分。点人物卡片的「手记」查看背景和最近 18 条记录，阅读后未读标志清除。
 - [ShelterLife](../scripts/life/shelter_life.gd) 在白天时钟推进时安排空闲活动。玩家指令优先，活动只取消自己发起的行走。进入探索、结算过夜和卸载场景前会结束活动。手记、未读状态和最近一次获得安慰的日期随存档恢复。
 - [ActorOverlay](../scripts/ui/actor_overlay.gd) 将头部投影成想法、对白和交谈入口。位置来自骨骼修改完成后的头部坐标。角色选择和交谈都由镜头的点击释放事件转发。操作结果显示在左下角，暂停弹窗期间隐藏对白。
-- 夜间单击地面低姿移动，双击奔跑。选择「废弃老宅」后，点击西侧卸货台尽头的柜子，角色会翻上高台、跳过缺口。点街口返回时会反向跨越并跳下。途中改点目的地会先完成当前翻越或跳跃。
+- 夜间单击地面低姿移动，双击奔跑。选择「西货场宿舍」后，点击西侧卸货台尽头的柜子，角色会翻上高台、跳过缺口。点街口返回时会反向跨越并跳下。途中改点目的地会先完成当前翻越或跳跃。
 - 卸货台由地点数据中的 `walkway` 定义，第一层各段的端点按横坐标递增。外景据此放置台板，导航据此将平路分成普通路面、断口和高差。点击缺口时会取最近的落点。旧档恢复会为已到访且未搜索新柜子的玩家补齐其中的物资。
 - [TraversalGeometry](../scripts/visual/traversal_geometry.gd) 定义踏步、横档、通道深度和楼板开口。[TraversalPose](../scripts/visual/traversal_pose.gd) 按当前路段、层高和移动方向求出骨骼位置。现有角色按 3.2 米层高标定。新骨架或不同规格的梯子需要复查腕部支撑点、膝盖和落脚高度。
 - `C` 或 `F2` 开关炭笔效果。纸上长线条跟随场景，短笔触分区以每秒 6 至 7 次变化。窗光与地面投影由窗户坐标控制。[住宅细节](../scripts/world/building/shelter_details.gd) 管理窗上凝露、漏水、衣物和日期刻痕。低温呼气以头部为起点。
 
 ### 编辑器预览与正式数据
 
-`ShelterWorld` 的 `@tool` 预览与运行时共用建筑生成代码。选择 `shelter`、`abandoned_house`、`ruined_grocery` 或 `occupied_clinic` 后，点击检查器里的「刷新建筑预览」可重新读取布局。单独打开 `cutaway.tscn` 适合看建筑。区域场景额外通过 `preview_built` 让 [PropLayout](../scripts/world/prop_layout.gd) 生成门、容器和出口等预览，`Interactables` 的导出属性可替换这些场景。
+`ShelterWorld` 的 `@tool` 预览与运行时共用建筑生成代码。从 `Preview Location` 选择 `shelter` 或 `LOCATION_ORDER` 注册的九个夜间地点之一后，点击检查器里的「刷新建筑预览」可重新读取布局。单独打开 `cutaway.tscn` 适合看建筑。区域场景额外通过 `preview_built` 让 [PropLayout](../scripts/world/prop_layout.gd) 生成门、容器、留言板和出口等预览，`Interactables` 的导出属性可替换这些场景。
 
 预览显示初始布局，不启动 AI、读取玩家进度或写入存档。临时网格、`LayoutPreview` 和挂点生成的 GLB 没有场景 `owner`，保存时不会写回 `.tscn`。刷新只移除生成的内容。要保存手工制作的内容，可在原场景里添加有归属的节点，或编辑对应的子场景。运行时地点始终取自本次出发选择。
 
@@ -119,6 +129,8 @@ Godot 4.7 在 macOS 上将捏合和滚动分别作为 `InputEventMagnifyGesture`
 | --- | --- |
 | `SurvivalSystem` | 白天生存量变化、物品使用、过夜休息和温度影响 |
 | `FacilitySystem` | 暖炉燃料、集水、收音机和过夜设施消耗 |
+| `CommunityProjects` | 菜架和酸菜缸的进度、收获和阅报效果。用存档中的绝对游戏分钟 `ready_at` 计时，跨夜继续。若夜间成熟，收取提示显示次日 06:00。 |
+| `CountyErrands` | 在背包副本里先演算消耗和收获，确认成功后才更新格位、手记和心情。供暖持续生效，回礼在次日防卫结算后入库。 |
 | `VisitorEvents` | 访客时间表、开门响应、交易、招募、赠予和外出帮忙 |
 | `ExpeditionInventory` | 夜间背包与容器之间的转移、装备选择和同步 |
 | `HomeDefense` | 根据留守分工和住宅防护情况结算袭击 |
@@ -126,11 +138,19 @@ Godot 4.7 在 macOS 上将捏合和滚动分别作为 `InputEventMagnifyGesture`
 
 过夜规则对结算顺序敏感。`OvernightSettlement._settle_home` 汇总结果后，`GameSession._start_dawn` 检查结局、清理夜间数据并按调用参数自动存档。清晨界面继续后才由 `finish_morning_transition` 恢复日间流程。
 
+### 从夜行图到街坊回访
+
+1. [夜行图](../scripts/ui/overnight/map_canvas.gd) 同时显示九处标记和家属院。标记使用 `map_pos`、`map_icon` 和窄屏短名 `map_label`。选中地点时卡片移到列表首位，未处理留言所需的物资排到整备页前面。物资由玩家自行装入背包。
+2. [CountyLetter](../scripts/interactables/county_letter.gd) 按地点生成橙色信封，须走到交互点才能读。选择「稍后再说」保留信封。确认选择后撤掉场景中的信封，发出 `letter_resolved` 并立即保存夜间进度。
+3. `visited_locations[地点 ID].letter` 仅保存 `choice`、`day` 和 `reported`。读档时从配置重新获取奖励，已发回礼不会重复结算。清晨回礼不占访客名额。
+4. 食堂、锅炉房、文化宫和菜市场的特定选择可引出回访。当日常规来客离开或处理完之后，14:30 至 19:50 之间最多再安排一位街坊。按留言日期从早到晚处理，未应门的请求可顺延。菜架增产与传阅旧书的长期效果从人物经历恢复。
+5. 结局按夜晚顺序回顾留言。食堂的 `deliver` 和 `share` 分别影响周远通车后的去向。旧存档沿用原有角色和地点 ID，`ceasefire_target_day` 继续表示需要度过的夜数。
+
 ### 数据边界
 
 1. [config](../scripts/config/) 放置物品、配方、人物初值、天气相关常量、访客事件及地图定义。每次 `get_location` 都从对应的 `definition()` 取得新字典，避免跨周目污染。
 2. [RunState](../scripts/core/run_state.gd) 保存日期、队伍、库存、日间住宅、设施、事件、天气、战役结果及地点进度。门、容器与瓦砾操作按地点 ID 选择住宅或探索记录。住宅使用空 ID。`visited_locations` 指向本局 [LocationProgress](../scripts/core/location_progress.gd) 的快照，按地点和物体 ID 保存锁、门、搜刮结果、剩余库存、NPC 状态及掉落物。选图仅查询摘要，预览地图不会创建探访记录。
-3. [RunStateCodec](../scripts/core/run_state_codec.gd) 负责字典编码与旧字段缺失时的恢复。维持 v4 格式及早期档案默认值。存档保存数据，不保存场景节点、摄像机引用、弹窗或实时寻路对象。
+3. [RunStateCodec](../scripts/core/run_state_codec.gd) 负责字典编码与旧字段缺失时的恢复。维持 v4 格式及早期档案默认值。缺少 `shelter_floors` 的旧档按两层住宅处理，只补新楼层的默认门与未搜物资。旧人名、地名在读入手记和报告时转换。存档保存数据，不保存场景节点、摄像机引用、弹窗或实时寻路对象。
 4. [SaveManager](../scripts/core/save_manager.gd) 读写 JSON，默认位置为 `user://this_plague_of_ours_save.json`。在 Web 版中由 Godot 的 `user://` 存储与浏览器持久化机制配合。`ShelterMain.active_save_path` 同时影响引导读档、HUD 存档按钮以及流程自动保存。`AudioManager.settings_path` 用于音量与静音设置的自动保存。
 
 夜间快照将出发时带入的物资与背包当前格位分开记录，读档不会再次扣除库存。角色在住宅中的位置仍归各自的生存状态管理。探索区单独恢复拾荒者、已探索房间、巡逻人物及躲藏状态。读档会结束旧指令，在楼梯、竖梯或跨越缺口的途中退出时，角色落在最近的可站立位置。次日结算调用 `prepare_for_new_day` 清除夜间快照。旧档缺少该字段时继续从住宅开始。
@@ -154,10 +174,11 @@ Godot 4.7 在 macOS 上将捏合和滚动分别作为 `InputEventMagnifyGesture`
 
 ### 增加探索地点或住宅楼层
 
-1. 参考 [abandoned_house.gd](../scripts/config/locations/abandoned_house.gd) 增加地点定义，在 [ScavengeLocationDatabase](../scripts/config/scavenge_location_database.gd) 的 `_MAPS` 和 `LOCATION_ORDER` 注册同一个 ID。保留 `@tool` 与 `static func definition()`，以便预览和正式运行共享数据。
+1. 参照 [boiler_house.gd](../scripts/config/locations/boiler_house.gd)，用 [site_plan.gd](../scripts/config/locations/site_plan.gd) 从西到东逐层添加房间和楼梯。也可参考 [abandoned_house.gd](../scripts/config/locations/abandoned_house.gd) 直接给出布局字典。在 [ScavengeLocationDatabase](../scripts/config/scavenge_location_database.gd) 的 `_MAPS` 和 `LOCATION_ORDER` 注册同一个 ID。保留 `@tool` 与 `static func definition()`，以便预览和正式运行共享数据。
 2. 先确定 `floor_levels`、`floor_x_bounds`、`room_bays`、`partition_walls`、`stairs` 和 `ladders`。再设置外部区域、入口、灯光、交互物、NPC、镜头边界和地图坐标。旧存档依赖稳定 ID，修改已有 ID 时需提供迁移。
 3. 在区域场景预览建筑，再从主场景实测楼层连接、门锁与迷雾、往返撤离、再次进入和读档。地图选择要能展示新地点，未访问时不能写入探访记录。
 4. 日间居民楼从 `ShelterLayoutConfig`、`shelter.tscn` 和 `BuildSlotManager` 开始。当前住宅外壳、屋顶、切面、部分线缆与陈设仍按现有住宅制作。改变层数或跨度时一并调整 `building/structure.gd`、`rooms.gd`、`exterior.gd`、固定陈设、日间导航与相机范围。
+5. 在 [CountyStories](../scripts/config/county_stories.gd) 配置留言与选项。地点、交互物、留言选项和回访都要使用跨版本稳定的 ID。用三种横屏尺寸复查标记命中范围和文字间距。
 
 ### 新角色、规则和演出
 
@@ -168,7 +189,7 @@ Godot 4.7 在 macOS 上将捏合和滚动分别作为 `InputEventMagnifyGesture`
 
 ## 运行验证
 
-在仓库根目录运行 `./tools/check_godot.sh` 可以一次完成资源导入、编辑器预览、冒烟测试、镜头输入测试、含 100 轮换区的生命周期测试，以及动作、居民日常与场景联动检查。脚本同时检查退出状态、错误日志和汇总，防止脚本异常被成功退出码掩盖。可用环境变量 `GODOT` 指定可执行文件。
+在仓库根目录运行 `./tools/check_godot.sh` 可以一次完成资源导入、编辑器预览、冒烟测试、镜头输入测试、含 100 轮换区的生命周期测试，以及动作、居民日常、县城玩法、六日生存、存档恢复与三种横屏布局检查。脚本同时检查退出状态、错误日志和汇总，防止脚本异常被成功退出码掩盖。可用环境变量 `GODOT` 指定可执行文件。
 
 也可逐项运行。下例是 macOS 安装路径，其他环境可将 `GODOT` 指向对应的 Godot 4.7 可执行文件。干净检出先导入资源。
 
@@ -176,11 +197,14 @@ Godot 4.7 在 macOS 上将捏合和滚动分别作为 `InputEventMagnifyGesture`
 GODOT=/Applications/Godot.app/Contents/MacOS/Godot
 "$GODOT" --headless --path . --import
 "$GODOT" --headless --path . res://tests/smoke_test.tscn
+for test in county_life_test county_routes_test county_letters_test county_campaign_test; do
+  "$GODOT" --headless --path . --fixed-fps 60 "res://tests/$test.tscn"
+done
 "$GODOT" --headless --path . --fixed-fps 60 res://tests/camera_input_test.tscn
 "$GODOT" --headless --path . --fixed-fps 30 res://tests/visual_check.tscn -- 844 390
 "$GODOT" --headless --path . --fixed-fps 60 res://tests/night_resume_test.tscn
 "$GODOT" --headless --path . res://tests/scene_lifecycle_test.tscn -- --stress
-"$GODOT" --headless --path . --editor --quit-after 360 \
+"$GODOT" --headless --path . --editor --quit-after 900 \
   res://tests/editor_preview_test.tscn -- --check-previews
 ```
 
@@ -190,11 +214,13 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot
 - [编辑器预览测试](../tests/editor_preview_test.gd) 在无窗口编辑器中依次实例化正式场景，切换全部地点并检查 GLB 挂点、房间、交互物与手工节点。需要看到 `Editor previews` 汇总且失败数为零，防止把超时退出当作成功。
 
 - [人物动作测试](../tests/traversal_pose_test.gd) 检查承重脚的滑动、步频、暂停与转身，并逐帧检查竖梯出口、上下台阶、翻越和落地时的关节与重心变化。
+- [物资与设施](../tests/county_life_test.gd) 检查配方、取消退款、保温、收成与可领取时刻。[夜路](../tests/county_routes_test.gd) 在九个地点逐一验证双向路径、搜刮、存档、回家、重访与信封交互。原生渲染时可在 `--` 后传入空目录的绝对路径保存地点截图。
+- [留言测试](../tests/county_letters_test.gd) 覆盖背包空间不足、消耗、次日回礼和重复读取。[六日短局](../tests/county_campaign_test.gd) 从初始库存出发，逐步推进昼夜，走六条夜路，逐日读档，验证两人度过寒潮后进入通车结局。
 - [居民日常测试](../tests/life_test.gd) 覆盖自主活动、交谈和安慰次数、打断、进食、手记与读档。
 - [过场测试](../tests/story_interlude_test.gd) 检查新局、跳过、暂停归还、连续事件、旧进度恢复和无尽模式。[个人故事测试](../tests/personal_story_test.gd) 检查选择归属、换人收礼、旧档、手记滚动和结局。测试也可以调用 `main.shelter_hud.story.skip()` 跳过一段演出。
 - [场景联动检查](../tests/field_check.gd) 验证点击人物、跨楼层交谈、床与炉灶反馈、改道和柜子迁移。在有图形环境时执行 `"$GODOT" --fixed-fps 30 res://tests/field_check.tscn -- "$(mktemp -d)"` 可同时生成近景截图。
 
-有图形环境时用[画面检查](../tests/visual_check.gd)生成截图。输出目录须为空，建议重复检查 1280×720、1024×768、1536×720 和 960×540。脚本检查可见性、弹窗边界、文字最小字号、日夜按钮布局、地图点选，以及诊所观察门缝前后的 NPC 可见性。画面细节还需与基线截图对照。
+有图形环境时用[画面检查](../tests/visual_check.gd)生成截图。输出目录须为空，建议重复检查 1280×720、1024×768、1536×720 和 960×540。脚本检查可见性、弹窗边界、文字最小字号、日夜按钮布局、地图点选，以及厂职工医院观察门缝前后的 NPC 可见性。画面细节还需与基线截图对照。
 
 ```sh
 screens="$(mktemp -d)"

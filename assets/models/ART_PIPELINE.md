@@ -28,7 +28,10 @@
 - `crude_stove.glb` — 简易炉灶（炉体、铁锅、烟囱管；炉膛使用 `Ember_Glow` 材质槽支持动态发光）
 - `simple_heater.glb` — 铸铁暖炉（散热肋片、炉门、排烟管；炉膛使用 `Ember_Glow` 材质槽）
 - `rainwater_collector.glb` — 雨水收集器（木支架、集水漏斗、箍桶）
-- `radio_facility.glb` — 老式收音机与边桌（木壳、网罩、旋钮、拉杆天线；表盘使用 `Dial_Glow` 槽）
+- `radio_facility.glb` — 老式收音机与边桌，表盘使用 `Dial_Glow` 槽
+- `sewing.glb` 与 `salvage.glb` — 脚踏缝纫机与拆件台，共用工作站的制作面板
+- `planter.glb` 与 `leaves.glb` — 两层菜架与独立菜苗。由 `CommunityFacility` 按生长进度调整菜苗高度
+- `crock.glb` 与 `reading.glb` — 酸菜缸与阅报角
 
 ### 2. 交互物、武器与室内装饰 (`assets/models/props/`)
 - `scavenge_cabinet.glb` / `medicine_cabinet.glb` — 破旧木柜与诊所药柜（含可动子节点 `DoorL`、`DoorR` 及锁具 `LockVisual`）
@@ -47,19 +50,27 @@
 - `window_frame.glb` — 带窗棂与斜钉木板的旧窗户（玻璃槽 `Window_Glass`）
 - `door_frame.glb` — 隔断木门框与门套
 - `hanging_lamp.glb` — 垂吊电线与铁罩吊灯（灯泡槽 `Bulb_Glow`）
-- `shelter_attic_roof.glb` — 战火做旧双坡木构阁楼屋顶（含菱形格窗、外露桁架、残缺檐口、雪灰脊与烟囱）
+- `shelter_attic_roof.glb` — 双坡阁楼屋顶，供有坡顶的街区建筑使用
+- `unit_entrance.glb`、`walkup.glb` 和 `balcony.glb` — 三号楼凹进的单元门、旧窗和封阳台。楼层和积雪平屋顶由 [建筑脚本](../../scripts/world/building/factory_housing.gd) 与结构脚本拼接
+- `scooter.glb` 与 `heat_main.glb` — 单元门前的外卖电动车、院外架空供暖管
 - `exterior_ruin_building.glb` / `exterior_ruin_tall.glb` — 远景战火废墟楼体剪影
 - `exterior_utility_pole.glb` / `exterior_dead_tree.glb` / `exterior_pine_tree.glb` / `exterior_yard_fence.glb` / `exterior_streetlamp.glb` — 歪斜电线杆、枯树、冬日松柏、残破院墙栅栏、夜街路灯
 
 ### 4. 骨骼角色模型 (`assets/models/characters/`)
-- `survivor_pavle.glb` — 周远（可操控幸存者）
-- `survivor_katia.glb` — 林岚（可操控幸存者）
-- `survivor_bruno.glb` — 马师傅（可招募第 3 名幸存者）
+- `survivor_pavle.glb` — 周远，黄色头盔和带反光条的骑手外套，夜间背上保温箱
+- `survivor_katia.glb` — 林岚，扎起的头发和深色棉衣
+- `survivor_bruno.glb` — 马师傅，穿着食堂围裙的第三位可招募住户
 - `npc_squatter.glb` — 夜晚警惕占屋者
 - `npc_raider.glb` — 夜晚武装掠夺者
 - `visitor_trader.glb` — 庇护所前门流浪商人/访客
 
 ---
+
+### 5. 县城外景与可动物件 (`assets/models/county/`)
+
+- [地点配置](../../scripts/config/locations/) 中的 `fixtures` 放置锅炉、布卷、长途车、放映机、长椅、菜摊与公平秤等陈设。`signs` 配置文字和底色，中文招牌在运行时绘制。
+- 可搜物品用 `props` 注册。`locker.glb` 的柜门保留 `DoorL` 和 `DoorR`，`market_crate.glb` 与 `cases.glb` 的活动盖保留 `Lid`。转轴在模型内设置，重访时按存档恢复开合。
+- `letternote.glb` 是九封街坊留言共用的实物。摆放坐标随 [留言表](../../scripts/config/county_stories.gd) 调整，读信图标和迷雾遮挡由场景控制。
 
 ## 三、语义材质槽约定（自动接入 3D 世界空间炭笔排线）
 
@@ -116,7 +127,12 @@ Bottom row left: broad square jawed male 48 maintenance foreman, buzz cut and so
 # 3. 重新生成骨骼动画角色 .glb
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python tools/blender/generate_characters.py
 
-# 4. 重新生成无缝三阶炭笔排线与做旧表面贴图
+# 4. 北岭县家属院、生产设施和外出场景
+for script in generate_beiling generate_community generate_county_places; do
+  /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --python "tools/blender/$script.py"
+done
+
+# 5. 重新生成无缝三阶炭笔排线与做旧表面贴图
 python3 tools/generate_textures.py
 ```
 
@@ -126,7 +142,7 @@ python3 tools/generate_textures.py
 
 ### [冬日城区](../textures/winter_district.png)
 
-`assets/textures/winter_district.png` 作为远景，昼夜明暗与色调由 `shaders/district.gdshader` 控制。
+`assets/textures/winter_district.png` 作为北岭县的远景，保留了雪地、铁道、厂房烟囱和灰色天际线。昼夜明暗与色调由 `shaders/district.gdshader` 控制。三号楼、人物和外出建筑均在它前面独立渲染。
 
 > A panoramic, very wide 2.4:1 landscape background plate for an original survival game, at eye level looking straight across a desolate snow-dusted Eastern European industrial suburb, a faded blue-gray graphite winter illustration with almost photographic detail. A long continuous vista from edge to edge. Top half is a luminous silver overcast sky with smoky streaks, fog diffusing the light. At the lower half a distant receding skyline of old masonry apartment blocks, broken sawtooth roofs, chimneys, cranes, bare winter trees, a few dark slender conifers on the right, a few sagging electrical wires on the left. Patches of rubble, empty rail siding, concrete fence, low abandoned shed roofs and dirty snow on the ground along the very bottom 12%. Atmospheric perspective, soft and pale with a few delicately etched slightly darker silhouettes along the flanks. Melancholy, grounded, painterly matte painting with fine charcoal scumbling and paper texture. Strong horizontal composition with level horizon, distant elevations parallel to the viewer like a theater backdrop. No nearest house, no central subject, no foreground objects, no people, no vehicles, no typography, no border, no UI. Fill entire canvas with art.
 
