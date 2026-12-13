@@ -151,6 +151,10 @@ func is_panel_open() -> bool:
 	return _is_open
 
 
+func is_assigning() -> bool:
+	return _is_open and _stage == Stage.ASSIGN
+
+
 func get_selected_scavenger_id() -> StringName:
 	for sid in _assignments.keys():
 		if _assignments[sid] == &"scavenge":
@@ -194,7 +198,7 @@ func _show_page(page: Control = null) -> void:
 
 
 func _treat_before_dusk(sid: StringName) -> void:
-	if not _is_open or _stage != Stage.ASSIGN or not _assignments.has(sid):
+	if not is_assigning() or not _assignments.has(sid):
 		return
 	GameState.infection.treat(sid)
 	_render_assignment_stage()

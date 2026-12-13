@@ -4,6 +4,8 @@ extends RefCounted
 ## Infection belongs to the outbreak run, independent of injury and cold.
 ## A landed bite is explicit. Generic damage must never infect a survivor.
 signal resident_turned(id: StringName)
+## Emitted for live bites and treatment only. Settlement owns its own save.
+signal exposure_changed
 var session: GameSession
 var run: RunState:
 	get:
@@ -31,6 +33,7 @@ func bite(id: StringName) -> void:
 		st.add_journal_entry(run.day, "又挨了一口，手背上的时间得改了。")
 	_tell(id, "%s · 距尸变 %s" % [msg, clock.countdown(now)], &"bite")
 	session.survival_stats_changed.emit(id)
+	exposure_changed.emit()
 
 
 func _tell(id: StringName, event: String, cue := &"bite_pulse") -> void:
@@ -198,6 +201,7 @@ func treat(id: StringName) -> Dictionary:
 	else:
 		session.inventory_changed.emit()
 	_tell(id, "的感染已阻断", &"blocker_open")
+	exposure_changed.emit()
 	return {"ok": true, "summary": "感染已阻断，外伤仍需处理。"}
 
 

@@ -66,6 +66,7 @@ func start(
 	GameState.night_scavenger_died.connect(_on_night_scavenger_died)
 	if _outbreak_campaign:
 		GameState.infection.resident_turned.connect(_on_resident_turned)
+		GameState.infection.exposure_changed.connect(_save_exposure)
 		_hud.return_care.confirmed.connect(_return_with_care)
 	if loaded and _resume_exploration():
 		return
@@ -142,8 +143,19 @@ func _notification(what: int) -> void:
 			save_home_progress()
 
 
+func _save_exposure() -> void:
+	if GameState.is_night_scavenge_active():
+		save_night_progress()
+	else:
+		save_home_progress()
+
+
 func save_home_progress() -> bool:
-	if _transitioning or GameState.is_overnight_active or not is_instance_valid(_world):
+	if _transitioning or not is_instance_valid(_world):
+		return false
+	# In assignment the warehouse still holds every item. In later stages
+	# some stock can be held provisionally by the packing screen.
+	if GameState.is_overnight_active and not _hud.overnight_panel.is_assigning():
 		return false
 	var home := _world.area as ShelterArea
 	if not home or not home.watch or GameState.is_night_scavenge_active():
@@ -469,7 +481,6 @@ func _on_resident_caught(actor: SurvivorAgent, amount: float) -> void:
 		GameState.infection.turn_at_home(id, true)
 	else:
 		GameState.infection.bite(id)
-		_home_save_in = 0
 
 
 func _remove_resident(id: StringName) -> void:

@@ -117,6 +117,8 @@ func _dusk_choice() -> void:
 	await picture("dusk_treated", Vector3.ZERO, 5)
 	check(GameState.infection.doses() == 0 and not GameState.infection.clock_for(RIDER), "Treat the named guard at dusk")
 	check(GameState.infection.clock_for(NEIGHBOR) != null and panel._has_any_guard(), "Choice and assignment retained")
+	var saved := SaveManager.load_run(slot)
+	check(saved.outbreak.bites.keys() == [NEIGHBOR] and saved.get_item_count(&"blocker") == 0, "Treatment at forced dusk checkpointed")
 	for row in roster.get_children():
 		check(not row.get_node("%Treat").visible, "Cannot promise the same dose to another resident")
 	game.start_new_run()

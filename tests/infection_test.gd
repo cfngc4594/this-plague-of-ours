@@ -45,6 +45,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	_medicine()
 	_rescue_on_return()
+	_checkpoints()
 	await get_tree().process_frame
 	_lure_outside()
 	game.queue_free()
@@ -404,6 +405,37 @@ func _rescue_on_return() -> void:
 	game.game_flow.finish_exploration(false, &"", false, slot, false, [NEIGHBOR, RIDER])
 	check(run.outbreak.turned.has(NEIGHBOR) and system.clock_for(RIDER) != null, "No treatment at or after the exact deadline")
 	check(run.get_item_count(&"blocker") == 1, "Invalid or premature allocations never spend a dose")
+
+
+func _checkpoints() -> void:
+	_new_day()
+	var actor := GameState.get_survivor(RIDER) as SurvivorAgent
+	var workshop := GameState.get_interactable(ShelterLayoutConfig.WORKSHOP_ID) as SimpleWorkshop
+	actor.position = workshop.get_interaction_stand_point(actor.position)
+	GameState.select_survivor(RIDER)
+	var run := GameState.run_state
+	run.add_item(&"parts", 6)
+	var stock := run.inventory.duplicate()
+	game._on_craft_confirmed(ShelterLayoutConfig.WORKSHOP_ID, &"lockpick", 2)
+	check(workshop.is_working() and run.inventory != stock, "Prepay a batch before the bite")
+	GameState.infection.bite(RIDER)
+	var saved := SaveManager.load_run(slot)
+	check(saved.outbreak.bites.has(RIDER) and saved.inventory == stock, "Immediate bite checkpoint refunds only in the copy")
+	check(workshop.is_working() and run.inventory != stock, "Live work is untouched by checkpointing")
+	run.outbreak.bites[RIDER].due = GameState.campaign_minutes() + 0.01
+	game.game_flow._process(0.05)
+	check(not workshop.is_working() and workshop.reserved_items().is_empty(), "Transformation releases the active station")
+	check(run.inventory == stock and SaveManager.load_run(slot).inventory == stock, "Exactly one refund after turning")
+	_new_day()
+	GameState.infection.bite(RIDER)
+	GameState.infection.treat(RIDER)
+	check(game.reload_from_save() and GameState.infection.doses() == 0 and not GameState.infection.clock_for(RIDER), "Immediate cure checkpoint")
+	_enter_station()
+	GameState.night_backpack.add_item(&"blocker", 1)
+	GameState.apply_damage_to_night_scavenger(1, "感染者", true)
+	check(game.reload_from_save() and GameState.infection.clock_for(RIDER) != null and GameState.infection.doses() == 1, "Night bite and pack saved together")
+	GameState.infection.treat(RIDER)
+	check(game.reload_from_save() and GameState.infection.doses() == 0 and not GameState.infection.clock_for(RIDER), "No restored dose or infection")
 
 
 func _ring(seconds: float) -> void:
