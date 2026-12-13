@@ -44,6 +44,8 @@ check_godot "县城外出路线、搜刮与重访" "County routes: [1-9][0-9]* p
   --fixed-fps 60 --quit-after 600 res://tests/county_routes_test.tscn
 check_godot "夜间留言和清晨回礼" "County letters: [1-9][0-9]* passed, 0 failed" \
   --fixed-fps 60 --quit-after 120 res://tests/county_letters_test.tscn
+check_godot "北岭县六日生存全程" "County campaign: [1-9][0-9]* passed, 0 failed" \
+  --fixed-fps 60 --quit-after 120 res://tests/county_campaign_test.tscn
 check_godot "对话、翻越和存档迁移" "Field check: [1-9][0-9]* passed, 0 failed" \
   --fixed-fps 60 --quit-after 300 res://tests/field_check.tscn
 check_godot "夜间关窗和续玩" "Night resume: [1-9][0-9]* passed, 0 failed" \
