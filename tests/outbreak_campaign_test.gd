@@ -3,7 +3,7 @@ extends "res://tests/county_campaign_test.gd"
 ## Play the same winter with every infected enabled. Run the production
 ## clocks, saves and navigation in fixed steps, including the watch at home.
 const STAGE := ShelterWatch.Stage
-var warned := false
+var visits := 0
 var downstairs_looted := false
 
 
@@ -32,17 +32,21 @@ func _tick() -> void:
 				return
 	else:
 		var watch := (game.world_root.area as ShelterArea).watch
-		if watch.stage == STAGE.WARNING and not warned:
-			warned = true
+		if watch.stage == STAGE.WARNING and visits < (2 if watch.returned else 1):
+			visits += 1
 			_wait_out_search(watch)
 
 
 func _wait_out_search(watch: ShelterWatch) -> void:
 	# Cover interrupts the resident on the way to work. Remember the order
 	# and issue it again only when the street is clear.
-	var target := worker.get_active_interactable()
-	if not target:
-		target = worker.get_pending_interactable()
+	var interrupted := {}
+	for person in GameState.get_all_survivors():
+		var task: InteractableBase = person.get_active_interactable()
+		if not task:
+			task = person.get_pending_interactable()
+		if task:
+			interrupted[person] = task
 	check(game.game_flow.commands.outbreak_action(&"cover"), "Cover after footsteps")
 	for i in 750:
 		if watch.stage == STAGE.CLEAR or not GameState.is_clock_running():
@@ -56,8 +60,10 @@ func _wait_out_search(watch: ShelterWatch) -> void:
 		var left := GameState.get_interactable(&"rubble_g_left")
 		var second := GameState.get_survivor(NEIGHBOR) as SurvivorAgent
 		check(second.command_interact_with(left, true), "Neighbor starts on the rubble")
-	if is_instance_valid(target) and target.can_interact():
-		check(worker.command_interact_with(target, true), "Go back to unfinished work")
+	for person: SurvivorAgent in interrupted:
+		var task: InteractableBase = interrupted[person]
+		if is_instance_valid(task) and task.can_interact():
+			check(person.command_interact_with(task, false), "Walk back to unfinished work")
 
 
 func _build(recipe: StringName, slot: StringName) -> void:
@@ -75,7 +81,7 @@ func _build(recipe: StringName, slot: StringName) -> void:
 
 
 func _day(day: int) -> void:
-	warned = false
+	visits = 0
 	if day == 2:
 		_loot(&"cabinet_t_left")
 		_loot(&"rubble_t_landing")
@@ -99,12 +105,13 @@ func _to_dusk() -> void:
 		if watch.stage == STAGE.CLEAR or not GameState.is_clock_running():
 			break
 		_tick()
-	check(warned and watch.stage == STAGE.CLEAR, "Quiet house was searched then left")
+	check(visits > 0 and watch.stage == STAGE.CLEAR, "Quiet house was searched then left")
 	super._to_dusk()
 
 
 func _trip(site: StringName, cabinets: Array, choice: String) -> void:
 	var before := run.outbreak.intrusions
+	check(visits <= 2, "A noisy afternoon cannot lock the family in cover forever")
 	check(before >= run.day, "Broken gate was still broken at dawn")
 	super._trip(site, cabinets, choice)
 	check(run.outbreak and run.outbreak.intrusions == before, "Threat record survived the night and reload")

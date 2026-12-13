@@ -426,7 +426,9 @@ func _on_warning() -> void:
 
 
 func _on_passed() -> void:
-	voices.announce("街上安静了", "检查一下楼门和伤员")
+	var watch := (_world.area as ShelterArea).watch
+	var could_return := watch.may_return(true)
+	voices.announce("街上安静了", "先修门。再闹出大动静，它还会回来" if could_return else "检查一下楼门和伤员")
 
 
 func _on_resident_caught(actor: SurvivorAgent, amount: float) -> void:

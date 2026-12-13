@@ -99,7 +99,8 @@ func _watch(watch: ShelterWatch) -> void:
 	_target = watch.hunter if watch.hunter else watch.front
 	_gate = watch.front.integrity.remaining
 	var street := GameState.run_state.outbreak.street
-	_noise = minf(1.0, street.level / StreetNoise.NOTICE)
+	var limit := StreetNoise.ALARM if watch.stage == STAGE.CLEAR else StreetNoise.NOTICE
+	_noise = minf(1.0, street.level / limit)
 	_danger = GameState.run_state.outbreak.active
 	_count = 0
 	_hidden = 0
@@ -118,7 +119,10 @@ func _watch(watch: ShelterWatch) -> void:
 			var floor_idx := watch.hunter.position.y / ShelterLayoutConfig.FLOOR_LEVELS[1]
 			headline = "%d楼 %s" % [roundi(floor_idx) + 1, watch.hunter.get_state_label()]
 		STAGE.RETREAT: headline = "正在离开"
-		STAGE.CLEAR: headline = "脚步远了" if _gate > 0 else "楼门已破"
+		STAGE.CLEAR:
+			headline = "脚步远了" if _gate > 0 else "楼门已破"
+			if watch.may_return():
+				headline = "小心折返"
 
 
 func _outside(actor: SurvivorAgent, delta: float) -> void:

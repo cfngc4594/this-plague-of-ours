@@ -38,6 +38,7 @@ func _run() -> void:
 	_first_morning()
 	_fortified()
 	_upper_floors()
+	_circle_back()
 	_cover()
 	_counterplay()
 	_checkpoint()
@@ -160,6 +161,45 @@ func _upper_floors() -> void:
 		check(stops.size() == 3, "Day %d checked all three storeys before leaving %s" % [day, stops])
 		check(watch.stage == Stage.CLEAR and rider.is_hiding_undetected() and neighbor.is_hiding_undetected(),
 				"Search eventually ends without seeing through cover")
+
+
+func _circle_back() -> void:
+	_new_day()
+	run.day_minutes = 655
+	gate.integrity.remaining = DoorIntegrity.REINFORCED
+	check(_until(Stage.RETREAT, 22), "About to leave a quiet, reinforced unit")
+	var same := watch.hunter
+	var here := same.position
+	GameState.emit_noise(Vector3(-7.9, 0, 0), 9.0, &"player", &"pavle", 1.0)
+	_advance(0.05)
+	check(watch.stage == Stage.APPROACH and watch.hunter == same and same.position == here,
+			"Turn around at the actual sound, no respawn")
+	check(_until(Stage.SEARCH, 10) and watch.hits == 8, "Resume against the same boards")
+
+	_new_day()
+	run.day = 3
+	run.day_minutes = 720
+	gate.integrity.remaining = DoorIntegrity.REINFORCED
+	check(_until(Stage.CLEAR, 22), "A quiet day-three patrol left")
+	check(game.game_flow.save_home_progress() and game.reload_from_save(), "Reload after the first visit")
+	_refresh()
+	for i in 10:
+		GameState.emit_noise(Vector3.ZERO, 10, &"player", &"pavle", 1)
+	_advance(1.0)
+	check(watch.stage == Stage.CLEAR and not watch.may_return(), "There is time to recover")
+	_advance(36)
+	check(watch.may_return() and watch.stage == Stage.CLEAR, "Old noise has died out")
+	for i in 9:
+		GameState.emit_noise(Vector3.ZERO, 10, &"player", &"pavle", 1)
+	_advance(0.1)
+	check(watch.stage == Stage.WARNING and watch.returned and watch.alarmed,
+			"Sustained fresh noise earns a second warning")
+	check(game.game_flow.save_home_progress() and game.reload_from_save(), "Return survives reload")
+	_refresh()
+	check(watch.returned and _until(Stage.SEARCH, 19) and watch.hits == 3, "Three boards left, no free repairs")
+	rider.visible = false
+	neighbor.visible = false
+	check(_until(Stage.CLEAR, 72) and not watch.may_return(), "No endless chain of visits")
 
 
 func _loud() -> void:

@@ -15,6 +15,10 @@ const INSIDE := ShelterLayoutConfig.WALKABLE_X_MIN
 const MIN_SWEEP := 23.0
 const MAX_QUIET := 40.0
 const ENTRY_WARNING := 7.0
+# A patrol that has gone down the street can circle back after a few
+# in-game hours, but never start an unfinishable chain at dusk.
+const RETURN_GAP := 210.0
+const LAST_RETURN := ShelterConstants.DAY_END_MINUTES - 150.0
 
 var stage := Stage.QUIET
 var hunter: InfectedAgent
@@ -23,6 +27,8 @@ var seconds := 0.0
 var hits := 0
 var quiet := 0.0
 var alarmed := false
+var returned := false
+var _circle_at := 0.0
 var _floorplan: NavGraph
 var _day: int
 var _state: OutbreakState
@@ -45,6 +51,8 @@ func begin_day() -> void:
 	seconds = 0
 	quiet = 0
 	alarmed = false
+	returned = false
+	_circle_at = 0.0
 	_set_flags()
 
 
@@ -77,7 +85,10 @@ func _spawn() -> void:
 
 
 func _warn() -> void:
+	returned = stage == Stage.CLEAR
 	stage = Stage.WARNING
+	quiet = 0.0
+	hits = 0
 	seconds = ENTRY_WARNING
 	alarmed = _state.street.level >= StreetNoise.NOTICE
 	_kind = OutbreakSites.street_kind(_day)
@@ -86,7 +97,15 @@ func _warn() -> void:
 	_slow_down()
 	AudioManager.play_sfx(&"street_warning", -1.0, 0.04, 0.5, Vector3(CURB, 0, 0))
 	warning.emit()
-	GameState.emit_toast(front.get_bubble_world_pos(), "街口有人往这栋楼来了！", true)
+	var text := "动静太大，把它引回来了！" if returned else "街口有人往这栋楼来了！"
+	GameState.emit_toast(front.get_bubble_world_pos(), text, true)
+
+
+func may_return(later := false) -> bool:
+	var now := GameState.run_state.day_minutes
+	if stage != Stage.CLEAR or returned or _day < 3 or _circle_at > LAST_RETURN:
+		return false
+	return now <= LAST_RETURN and (later or now >= _circle_at)
 
 
 func _slow_down() -> void:
@@ -100,7 +119,11 @@ func tick(delta: float) -> void:
 		return
 	if _day != rs.day:
 		begin_day()
-	if stage == Stage.CLEAR or not rs.has_any_alive_survivor():
+	if not rs.has_any_alive_survivor():
+		return
+	if stage == Stage.CLEAR:
+		if may_return() and _state.street.level >= StreetNoise.ALARM:
+			_warn()
 		return
 	if stage == Stage.QUIET:
 		if _state.street.patrol_due(rs.day, rs.day_minutes):
@@ -138,6 +161,18 @@ func tick(delta: float) -> void:
 		Stage.SEARCH:
 			_search(delta)
 		Stage.RETREAT:
+			# Still within earshot. A new, local sound can turn it back
+			# without despawning it or teleporting another actor to the door.
+			if not returned and hunter.mind.lead != InfectedMemory.Lead.NONE and hunter.mind.strength >= 0.40:
+				returned = true
+				alarmed = true
+				quiet = 0.0
+				hunter.leaving = false
+				stage = Stage.ENTER if hunter.position.x > STOOP and front.integrity.remaining <= 0 else Stage.APPROACH
+				_set_flags()
+				_slow_down()
+				GameState.emit_toast(front.get_bubble_world_pos(), "它听见了，又回头了！", true)
+				return
 			hunter.street_step(delta, CURB, false)
 			if is_equal_approx(hunter.position.x, CURB):
 				_finish()
@@ -187,6 +222,7 @@ func _search(delta: float) -> void:
 
 func _finish() -> void:
 	stage = Stage.CLEAR
+	_circle_at = GameState.run_state.day_minutes + RETURN_GAP
 	_remove_hunter()
 	_set_flags()
 	passed.emit()
@@ -247,6 +283,7 @@ func capture() -> Dictionary:
 		"cleared": stage == Stage.CLEAR, "in_house": stage == Stage.SEARCH,
 		"day": _day, "stage": int(stage), "timer": seconds, "hits": hits,
 		"quiet": quiet, "alarmed": alarmed, "kind": String(_kind),
+		"returned": returned, "circle_at": _circle_at,
 	}
 	if hunter:
 		data.actor = hunter.capture_presence()
@@ -261,6 +298,8 @@ func resume(data: Dictionary) -> void:
 	hits = maxi(0, int(data.get("hits", 0)))
 	quiet = maxf(0, float(data.get("quiet", 0)))
 	alarmed = bool(data.get("alarmed", false))
+	returned = bool(data.get("returned", false))
+	_circle_at = maxf(0.0, float(data.get("circle_at", 0)))
 	_kind = StringName(data.get("kind", "listener"))
 	if not OutbreakSites.TYPES.has(_kind):
 		_kind = &"listener"
