@@ -88,9 +88,9 @@ func get_work_status_text() -> String:
 
 func get_action_tooltip() -> String:
 	if _job.is_empty():
-		return "坐下读报，每人每天一次，心情 +8，疲劳 -4"
+		return "坐下读报，每人每天一次，心情 +%d，疲劳 -4" % CommunityProjects.reading_bonus(GameState.run_state)
 	if has_urgent_alert():
-		return "收取%s ×%d" % [ItemDatabase.get_item_name(_job.output), _job.amount]
+		return "收取%s ×%d" % [ItemDatabase.get_item_name(_job.output), CommunityProjects.harvest(GameState.run_state, interactable_type)]
 	if _last_progress >= 0:
 		var hours := (1.0 - _last_progress) * float(_job.duration) / 60.0
 		return "%s  ·  还需 %.1f 小时" % [_job.waiting, maxf(hours, 0.1)]
@@ -121,14 +121,14 @@ func complete_work(survivor_id: StringName) -> void:
 		if CommunityProjects.read(run, survivor_id):
 			GameState.survival_stats_changed.emit(survivor_id)
 			AudioManager.play_sfx(&"ui_paper", -4.0)
-			_message("心情 +8   疲劳 -4", true)
+			_message("心情 +%d   疲劳 -4" % CommunityProjects.reading_bonus(run), true)
 	elif CommunityProjects.operate(run, slot_id, active_action_id):
 		var took := active_action_id == &"collect"
 		_sync(true)
 		GameState.inventory_changed.emit()
 		AudioManager.play_sfx(&"water_collect", -4.5)
 		if took:
-			_message("%s +%d" % [ItemDatabase.get_item_name(_job.output), _job.amount], true)
+			_message("%s +%d" % [ItemDatabase.get_item_name(_job.output), CommunityProjects.harvest(run, interactable_type)], true)
 		else:
 			_message("%s，%d 小时后可收" % [_job.waiting, int(_job.duration) / 60], true)
 	else:

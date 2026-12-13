@@ -13,6 +13,9 @@ func _init(runtime: GameSession) -> void:
 
 
 func advance_daytime() -> void:
+	if not run_state:
+		return
+	CountyCallers.try_schedule(run_state)
 	_tick_daily_visitor_schedule()
 	if not run_state.away_helper.is_empty():
 		var return_at := float(run_state.away_helper.get("return_minutes", ShelterConstants.AWAY_HELPER_RETURN_MINUTES))
@@ -40,7 +43,7 @@ func _tick_daily_visitor_schedule() -> void:
 			"咚咚咚！前门外有访客敲门：%s（点击前门气泡接待）" % v_label,
 			true
 		)
-	elif (status == "waiting" or (status == "answered" and eid == "trader_franko")) and run_state.day_minutes >= leave_m:
+	elif status in ["waiting", "answered"] and run_state.day_minutes >= leave_m:
 		vs["status"] = "left"
 		session.visitor_state_changed.emit(vs)
 		session.emit_toast(
@@ -85,11 +88,8 @@ func has_active_front_door_visitor() -> bool:
 	if eid.is_empty():
 		return false
 	var status: String = String(run_state.visitor_state.get("status", "none"))
-	if status == "waiting":
-		return true
-	if status == "answered" and eid == "trader_franko":
-		return true
-	return false
+	# Dismissing a conversation with Escape still leaves a chance to answer.
+	return status in ["waiting", "answered"]
 
 
 func get_active_visitor_display_name() -> String:
@@ -310,6 +310,8 @@ func _donate(ev: Dictionary, vs: Dictionary, actor: StringName, accept: bool) ->
 		var cost: Dictionary = DayEventDatabase.resolve_affordable_cost(ev, run_state)
 		if cost.is_empty() or not run_state.consume_items(cost):
 			return {"ok": false, "summary": "公共仓库所需物资不足，无法答应请求。"}
+		for item in ev.get("reward", {}):
+			run_state.add_item(item, ev.reward[item])
 		if ev.has("delayed_gift"):
 			var dg: Dictionary = ev["delayed_gift"]
 			run_state.pending_gifts.append({

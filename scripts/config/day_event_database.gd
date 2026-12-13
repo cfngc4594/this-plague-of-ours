@@ -278,7 +278,7 @@ const EVENTS: Dictionary = {
 
 
 static func get_event(event_id: String) -> Dictionary:
-	return EVENTS.get(event_id, {})
+	return EVENTS.get(event_id, CountyCallers.EVENTS.get(event_id, {}))
 
 
 ## Checks which concrete cost dictionary the player can satisfy for a donate event.

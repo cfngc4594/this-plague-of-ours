@@ -143,6 +143,9 @@ func _settle_home(
 	run_state.prepare_for_new_day()
 	if not all_lost:
 		_append_dawn_war_and_weather_hints(report)
+		var caller := CountyCallers.next_caller(run_state)
+		if not caller.is_empty() and not run_state.is_victory_reached():
+			report.append("【街坊捎话】%s下午两点半后会来串门。先送走今天的访客，记得听敲门声。" % CountyCallers.EVENTS[caller].visitor_name)
 	run_state.last_morning_report = report
 	return report
 

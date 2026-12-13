@@ -40,6 +40,15 @@ static func progress(run: RunState, slot: StringName, at: float = -1.0) -> float
 	return clampf(1.0 - (float(state.ready_at) - time) / float(job.duration), 0.0, 1.0)
 
 
+static func harvest(run: RunState, kind: StringName) -> int:
+	var bonus := 1 if kind == &"planter" and CountyCallers.helped(run, "visit_seed") else 0
+	return int(JOBS[kind].amount) + bonus
+
+
+static func reading_bonus(run: RunState) -> int:
+	return 12 if CountyCallers.helped(run, "visit_library") else 8
+
+
 static func dawn_report(run: RunState, report: Array[String]) -> void:
 	var tomorrow := run.day * 1440.0 + ShelterConstants.DAY_START_MINUTES
 	for key in run.built_facilities:
@@ -50,7 +59,7 @@ static func dawn_report(run: RunState, report: Array[String]) -> void:
 		if progress(run, slot) < 1.0 and progress(run, slot, tomorrow) >= 1.0:
 			var job: Dictionary = JOBS[kind]
 			report.append("【%s】天亮可以%s了，有%s ×%d 等着收。" % [
-				RecipeDatabase.get_recipe(kind).name, job.collect, ItemDatabase.get_item_name(job.output), job.amount])
+				RecipeDatabase.get_recipe(kind).name, job.collect, ItemDatabase.get_item_name(job.output), harvest(run, kind)])
 
 
 static func read(run: RunState, reader: StringName) -> bool:
@@ -58,7 +67,7 @@ static func read(run: RunState, reader: StringName) -> bool:
 	if person == null or person.get_stat("read_day") == run.day:
 		return false
 	person.history["read_day"] = run.day
-	person.mood = minf(100, person.mood + 8.0)
+	person.mood = minf(100, person.mood + reading_bonus(run))
 	person.fatigue = maxf(0, person.fatigue - 4.0)
 	var offset := maxi(0, run.get_roster_ids().find(reader))
 	person.add_journal_entry(run.day, PAGES[(run.day - 1 + offset) % PAGES.size()])
@@ -73,7 +82,7 @@ static func operate(run: RunState, slot: StringName, action: StringName) -> bool
 	var state := run.get_facility_state(slot)
 	if action == &"collect" and progress(run, slot) >= 1.0:
 		state.erase("ready_at")
-		run.add_item(job.output, job.amount)
+		run.add_item(job.output, harvest(run, kind))
 		return true
 	if action == &"start" and not state.has("ready_at") and run.consume_items(job.cost):
 		state.ready_at = now(run) + job.duration

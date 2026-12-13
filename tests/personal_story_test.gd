@@ -14,6 +14,8 @@ func _ready() -> void:
 	_other_choices()
 	_legacy()
 	_county()
+	_street_callers()
+	_missed_visit()
 	print("=== Personal stories: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
 
@@ -162,3 +164,112 @@ func _legacy() -> void:
 	GameState.resolve_visitor_event(true, &"katia")
 	_check(run.get_item_count(&"water") == water + 1, "Legacy gifts still pay out")
 	_check(run.get_survivor_state(&"katia").journal.size() == 1, "No guessing the source of legacy gifts")
+
+
+func _street_callers() -> void:
+	var seen := {}
+	for site in CountyStories.LETTERS:
+		for key in CountyStories.LETTERS[site].choices:
+			var action := CountyStories.get_choice(site, key)
+			if not action.has("caller"):
+				continue
+			var event := String(action.caller)
+			_check(not seen.has(event) and CountyCallers.EVENTS.has(event), "Unique next-day event " + event)
+			seen[event] = true
+			for accept in [false, true]:
+				_one_caller(site, key, event, accept)
+	_check(seen.size() == 4, "Four scheduled visits")
+
+
+func _one_caller(site: StringName, key: String, event: String, accept: bool) -> void:
+	GameState.reset_runtime(true)
+	var run := GameState.run_state
+	run.get_or_init_location_state(site)
+	var pack := BackpackInventory.new(12)
+	pack.add_item(&"wire", 2)
+	_check(CountyErrands.choose(run, site, &"pavle", pack, key), "Preceding night " + event)
+	var report: Array[String] = []
+	CountyErrands.dawn_report(run, report)
+	run.day += 1
+	run.prepare_for_new_day()
+	run.day_minutes = 600
+	GameState.visitors.advance_daytime()
+	run.day_minutes = CountyCallers.EARLIEST
+	GameState.visitors.advance_daytime()
+	_check(GameState.answer_front_door(&"katia") == "trader_franko", "Never replace scheduled trader " + event)
+	GameState.visitors.advance_daytime()
+	_check(run.visitor_state.event_id == "trader_franko", "Keep active trade " + event)
+	GameState.dismiss_trader()
+	GameState.visitors.advance_daytime()
+	_check(run.visitor_state.event_id == event and GameState.has_active_front_door_visitor(), "Second knock " + event)
+	run = _reload()
+	_check(GameState.answer_front_door(&"katia") == event, "Restored visitor " + event)
+	var config := DayEventDatabase.get_event(event)
+	for item in config.cost:
+		run.inventory.erase(item)
+	_check(not GameState.resolve_visitor_event(true).ok and GameState.has_active_front_door_visitor(),
+			"Allow missing supply retry " + event)
+	for item in config.cost:
+		run.add_item(item, config.cost[item])
+	var counts := run.inventory.duplicate()
+	_check(GameState.resolve_visitor_event(accept).ok, "Resolve " + event)
+	_check(not GameState.resolve_visitor_event(accept).ok, "No duplicate reward " + event)
+	if accept:
+		for item in config.cost:
+			counts.erase(item)
+		for item in config.get("reward", {}):
+			counts[item] = int(counts.get(item, 0)) + int(config.reward[item])
+	_check(counts == run.inventory, "Exact receipt " + event)
+	run = _reload()
+	_check(CountyCallers.helped(run, event) == accept and CountyCallers.next_caller(run).is_empty(),
+			"One-time visit " + event)
+	var memory := event + ("_accepted" if accept else "_refused")
+	_check(run.get_survivor_state(&"katia").get_stat(memory) == run.day, "Real visitor memory " + event)
+	if event == "visit_library":
+		var reader := run.get_survivor_state(&"pavle")
+		reader.mood = 20
+		_check(CommunityProjects.read(run, &"pavle") and is_equal_approx(reader.mood, 32.0 if accept else 28.0),
+				"The other resident can read the circulating books")
+	if event == "visit_seed":
+		var slot := &"slot_t_window"
+		run.set_slot_facility(slot, &"planter")
+		run.set_facility_state(slot, {"ready_at": CommunityProjects.now(run)})
+		var before := run.get_item_count(&"vegetables")
+		_check(CommunityProjects.operate(run, slot, &"collect") and run.get_item_count(&"vegetables") == before + (4 if accept else 3),
+				"Advice affects a real harvest")
+
+
+func _missed_visit() -> void:
+	GameState.reset_runtime(true)
+	var run := GameState.run_state
+	for pair in [[&"canteen", "deliver"], [&"riverside_market", "seed"]]:
+		run.get_or_init_location_state(pair[0])
+		_check(CountyErrands.choose(run, pair[0], &"pavle", BackpackInventory.new(12), pair[1]), "Build reply queue")
+		run.day += 1
+		run.prepare_for_new_day()
+	run.day_minutes = CountyCallers.EARLIEST - 10
+	GameState.visitors.advance_daytime()
+	_check(GameState.answer_front_door(&"pavle") == "recruit_bruno", "Recruit still available with two pending visits")
+	_check(GameState.resolve_visitor_event(true).ok, "Invite the cook before afternoon visits")
+	GameState.visitors.advance_daytime()
+	_check(not GameState.has_active_front_door_visitor(), "No early knock")
+	run.day_minutes = CountyCallers.EARLIEST
+	GameState.visitors.advance_daytime()
+	_check(run.visitor_state.event_id == "visit_order", "Oldest pending visitor gets first turn")
+	run.day_minutes = CountyCallers.LEAVE
+	GameState.visitors.advance_daytime()
+	_check(not GameState.has_active_front_door_visitor() and CountyCallers.next_caller(run) == "visit_order",
+			"Unanswered visitor can return tomorrow")
+	run = _reload()
+	run.day += 1
+	run.prepare_for_new_day()
+	run.day_minutes = CountyCallers.EARLIEST
+	GameState.visitors.advance_daytime()
+	_check(GameState.answer_front_door(&"bruno") == MOTHER, "Main story protected on day 4")
+	GameState.resolve_visitor_event(false)
+	GameState.visitors.advance_daytime()
+	_check(GameState.answer_front_door(&"bruno") == "visit_order", "Another resident can answer missed knock")
+	GameState.resolve_visitor_event(false)
+	GameState.visitors.advance_daytime()
+	_check(not GameState.has_active_front_door_visitor() and CountyCallers.next_caller(run) == "visit_seed",
+			"No third caller today, preserve queue")

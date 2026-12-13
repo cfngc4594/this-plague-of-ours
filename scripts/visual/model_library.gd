@@ -14,6 +14,7 @@ const PORTRAIT_MAP := {
 	&"pavle": 0, &"katia": 1, &"bruno": 2, &"recruit_bruno": 2,
 	&"trader_franko": 3, &"neighbor_mother_meds": 4, &"neighbor_elder_food": 5,
 	&"neighbor_haul_help": 6, &"neighbor_wood_fuel": 7, &"delayed_gift": 8,
+	&"visit_order": 8, &"visit_heat": 6, &"visit_library": 7, &"visit_seed": 5,
 }
 
 static var _faces: Dictionary[int, AtlasTexture] = {}

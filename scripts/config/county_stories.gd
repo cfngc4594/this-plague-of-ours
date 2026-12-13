@@ -40,7 +40,7 @@ const LETTERS := {
 		"title": "三号楼这一路", "where": "二楼东检修廊", "floor": 1, "x": 4.06,
 		"body": "值班簿摊开在一张暖气管线图上，三号楼这一路用蓝铅笔描了好几遍。\n「凑一卷电线就能给家属院送热。底下那几截短线，谁要谁拿。」",
 		"choices": {
-			"heating": {"label": "把整卷电线交给值班工", "cost": {"wire": 1}, "heat": 2,
+			"heating": {"caller": "visit_heat", "label": "把整卷电线交给值班工", "cost": {"wire": 1}, "heat": 2,
 				"reply": "三号楼的暖气管响了两声。摸上去，铁管子终于有点温乎了。",
 				"note": "值班工划掉了三号楼边上的问号。他手上全是洗不掉的蓝铅笔印。"},
 			"offcuts": {"label": "收起几截余线", "pack": {"wire": 3},
@@ -51,7 +51,7 @@ const LETTERS := {
 		"title": "没送出去的第 47 单", "where": "一楼用餐大厅", "floor": 0, "x": -3.48,
 		"body": "食堂重做了两份饺子。小票上写着「补送 47 号，机修厂三号楼」。下面还是那行字。\n「别敲门，老人睡了。挂门把上就好。」",
 		"choices": {
-			"deliver": {"label": "托值班车把饺子送到门口", "mood": 8,
+			"deliver": {"caller": "visit_order", "label": "托值班车把饺子送到门口", "mood": 8,
 				"reply": "三号楼的老爷子吃上了饺子，托人带话说下回少放点醋。",
 				"note": "小票背面添了两个字，送达。今天总算有一单到了地方。"},
 			"share": {"label": "跟同伴分掉饺子", "pack": {"dumplings": 2},
@@ -84,7 +84,7 @@ const LETTERS := {
 		"title": "八毫米的北岭", "where": "二楼西侧通道", "floor": 1, "x": -6.29,
 		"body": "铁盒里躺着一卷厂庆时拍的电影。放映员写道，给他找一段电线，今晚就能往家属院白墙上放一场。要是屋里漏风，旧幕布也能裁下来做门帘。",
 		"choices": {
-			"film": {"label": "请放映员开一场电影", "cost": {"wire": 1}, "mood": 12,
+			"film": {"caller": "visit_library", "label": "请放映员开一场电影", "cost": {"wire": 1}, "mood": 12,
 				"reply": "白墙上出现了三十年前的厂门。有人从散班的人群里认出了年轻的自己。",
 				"note": "露天电影开场时，家属院里一扇扇窗都推开了。"},
 			"screen": {"label": "裁下旧幕布", "pack": {"curtain": 1},
@@ -95,7 +95,7 @@ const LETTERS := {
 		"title": "开春再拆", "where": "西头收货间", "floor": 0, "x": -8.23,
 		"body": "木匣里放着一捆菜和三包种子，外头裹着旧报纸。\n「各户自己挑一样，给后面的人留些。籽是咱们河滩上收的，有暖和窗台的，现在就能种。」",
 		"choices": {
-			"seed": {"label": "拿窗台能种的菜籽", "pack": {"seed": 3},
+			"seed": {"caller": "visit_seed", "label": "拿窗台能种的菜籽", "pack": {"seed": 3},
 				"note": "报纸上的字已经洇开，只有菜籽包上那句开春再拆还看得清。"},
 			"stock": {"label": "拿一捆现成的菜", "pack": {"vegetables": 4},
 				"note": "挑了菜，把种子留给下一户。今晚锅里总算有点绿色。"},

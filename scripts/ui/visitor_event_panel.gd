@@ -80,15 +80,23 @@ func _render_event() -> void:
 	elif kind == "donate":
 		var cost: Dictionary = DayEventDatabase.resolve_affordable_cost(ev, GameState.run_state)
 		if cost.is_empty():
-			_add_note("公共仓库缺少所需物资，目前无法答应此请求。", ChalkIcons.DANGER)
+			var needs: Array = ev.get("cost_any_of", [ev.get("cost", {})])
+			var options := PackedStringArray()
+			for need in needs:
+				options.append(CountyStories.quantities(need))
+			_add_note("仓库物资不足，需要" + "或".join(options) + "。", ChalkIcons.DANGER)
 			_accept_btn.disabled = true
 			_accept_btn.text = "物资不足"
 		else:
-			var cost_parts: Array[String] = []
-			for k in cost.keys():
-				cost_parts.append("%s ×%d" % [ItemDatabase.get_item_name(StringName(k)), int(cost[k])])
-			_add_note("送出 %s，全队心情好转。邻居会在一两天后登门回礼。" % "、".join(cost_parts), ChalkIcons.GOOD)
-		_add_note("婉拒会让大家心情低落，物资留在仓库里。", ChalkIcons.MUTED)
+			_add_note("交出%s，全员心情 +%d。" % [CountyStories.quantities(cost), ev.accept_mood_delta], ChalkIcons.GOOD)
+		if ev.has("reward"):
+			_add_note("当场收到" + CountyStories.quantities(ev.reward) + "。", ChalkIcons.GOOD)
+		elif ev.has("perk"):
+			_add_note(ev.perk + "。", ChalkIcons.GOOD)
+		elif ev.has("delayed_gift"):
+			_add_note("邻居会在一两天后登门回礼。", ChalkIcons.GOOD)
+		var suffix := "，全员心情 %d" % ev.decline_mood_delta if ev.decline_mood_delta < 0 else ""
+		_add_note("婉拒会保留仓库物资%s。" % suffix, ChalkIcons.MUTED)
 	elif kind == "away_help":
 		var rew: Dictionary = ev.get("reward", {})
 		var rparts: Array[String] = []

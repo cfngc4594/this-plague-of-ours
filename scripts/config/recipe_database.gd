@@ -114,7 +114,7 @@ const RECIPES: Dictionary = {
 	&"reading": {
 		"id": &"reading", "name": "阅报角", "station": &"workshop", "category": &"furniture",
 		"result_type": &"facility", "facility_type": &"reading", "icon": &"reading",
-		"description": "几块木板、一张小板凳和两本书。每人每天能坐下来读一回，心情 +8，疲劳 −4，也会记下一段旧事。",
+		"description": "几块木板、一张小板凳和两本书。每人每天能坐下来读一回，心情 +8，疲劳 −4。参加楼道传阅后，心情改为 +12。",
 		"result_note": "摆放一处阅报角，书刊可反复翻阅",
 		"ingredients": {&"wood": 3, &"book": 2},
 		"duration_sec": 2.6, "display_hours": "0.7 h",
@@ -122,7 +122,7 @@ const RECIPES: Dictionary = {
 	&"planter": {
 		"id": &"planter", "name": "窗台菜架", "station": &"workshop", "category": &"station",
 		"result_type": &"facility", "facility_type": &"planter", "icon": &"planter",
-		"description": "放进菜籽包和两份净水，18 个游戏小时后收三份蔬菜。过夜照常生长，提前结束白天也会计入。",
+		"description": "放进菜籽包和两份净水，18 个游戏小时后收三份蔬菜，过夜照常生长。跟巷口老人学会间苗后，每次收四份。",
 		"result_note": "可在任意空位搭建，成熟后点菜架采收",
 		"ingredients": {&"wood": 4, &"parts": 2, &"wire": 1},
 		"duration_sec": 3.6, "display_hours": "1.0 h",
