@@ -74,6 +74,76 @@ def salvage():
     save(m, "salvage")
 
 
+def planter():
+    m, p = begin("WindowGarden")
+    for x in (-.594, .594):
+        for y in (-.205, .205):
+            m.add_box((.057, .062, 1.59), (x, y, .795), mat=p["green"])
+        m.add_box((.066, .514, .084), (x, 0, 1.62), mat=p["green"])
+    for z in (.42, 1.07):
+        m.add_box((1.31, .529, .062), (0, 0, z-.081), mat=p["metal_iron"])
+        for x in (-.29, .29):
+            m.add_tapered_box((.473,.342), (.554,.411), .21, (x, 0, z+.048), mat=p["wood_plank"])
+            m.add_box((.566, .43, .044), (x, 0, z+.146), mat=p["metal_rust"])
+            m.add_box((.534, .398, .024), (x, 0, z+.17), mat=p["wood_dark"])
+            m.add_box((.136, .022, .073), (x+.155, -.216, z+.062), mat=p["med_white"])
+    m.add_box((1.33, .434, .075), (0, 0, 1.633), mat=p["metal_steel"])
+    for z in (1.536, .906):
+        m.add_cylinder(.032, .032, 1.134, 8, (0,-.13,z), (0, math.pi/2, 0), mat=p["med_white"])
+    save(m, "planter")
+
+    m, p = begin("Greens")
+    for tray in (-.29, .29):
+        for x in (-.164, 0, .153):
+            for y in (-1, 1):
+                for direction in (-1, 1):
+                    m.add_ico(1, pos=(tray+x+direction*.041, .088*y, .1 + .021*y),
+                              scale=(.061,.072,.154), rot=(.42*y,.54*direction,.42*x),
+                              mat=p["green" if direction*y < 0 else "ochre"])
+    save(m, "leaves")
+
+
+def crock():
+    m, p = begin("CabbageVat")
+    for radius, top, z, height in ((.302,.46,.028,.43), (.46,.443,.458,.271),
+                                   (.443,.389,.729,.196), (.406,.413,.925,.065)):
+        m.add_cylinder(radius, top, height, 14, (0,0,z+height/2), mat=p["wood_dark"])
+    for z, r in [(.171, .364), (.63, .458), (.71, .452), (.935, .422)]:
+        m.add_cylinder(r, r, .032, 14, (0,0,z), mat=p["metal_brass"])
+    m.add_cylinder(.377, .377, .04, 14, (0,0,1), mat=p["wood_plank"])
+    m.add_box((.665,.135,.051), (0,0,1.032), rot=(0,0,.15), mat=p["wood_worn"])
+    m.add_ico(.192, pos=(0,-.021,1.127), scale=(1,.748,.53), mat=p["sill"])
+    m.add_box((.245,.017,.245), (0,-.458,.463), rot=(0,.785,0), mat=p["red"])
+    m.add_box((.146,.019,.125), (0,-.461,.467), mat=p["metal_dark"])
+    save(m, "crock")
+
+
+def reading():
+    m, p = begin("NewspaperCorner")
+    for x in (-.604, .604):
+        m.add_box((.072,.381,1.625), (x,.11,.818), mat=p["wood_warm"])
+    m.add_box((1.18,.055,1.58), (0,.257,.826), mat=p["wood_dark"])
+    for z in (.149,.734,1.164,1.612):
+        m.add_box((1.32,.412,.07), (0,.104,z), mat=p["wood_plank"])
+    for row, z in enumerate((.77, 1.202)):
+        for i, color in enumerate(("green","red","sill","blue","sill","ochre","green","red","sky")):
+            x = -.514 + .116*i
+            h = .263 + .034*((row+i)%3)
+            m.add_box((.084,.226,h), (x,.015,z+h*.5), rot=(0,-.28 if i == 8 else 0,0),
+                      mat=p[color])
+            m.add_box((.078,.026,.023), (x,-.108,z+.084), mat=p["med_white"])
+    m.add_box((.56,.451,.065), (-.121,-.313,.428), mat=p["green"])
+    for x in (-.34,.09):
+        for y in (-.48,-.131):
+            m.add_box((.046,.052,.424), (x,y,.214), mat=p["wood_warm"])
+    for i in range(3):
+        m.add_box((.331,.239,.061), (.361,-.134,.794+.064*i), rot=(0,0,.17*i), mat=p["sill"])
+    save(m, "reading")
+
+
 if __name__ == "__main__":
     sewing()
     salvage()
+    planter()
+    crock()
+    reading()

@@ -99,6 +99,12 @@ func advance(dt: float, action: StringName, anchor: Vector3, remaining: float) -
 			return
 		kind = item.interactable_type
 		_target = item.global_position
+		if kind == &"reading":
+			kind = &"read"
+			_target += Vector3(-0.12, 0.0, 0.32)
+			remaining = item.get_effective_duration() * (1.0 - item.work_progress)
+		elif kind in [&"planter", &"crock"]:
+			kind = &"workshop"
 	elif _actor.state == SurvivorAgent.State.MOVING and _actor.current_edge_type == NavGraph.EdgeType.WALK:
 		# The feet start walking immediately. Let the arms finish lowering.
 		if not active:

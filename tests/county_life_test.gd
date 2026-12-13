@@ -33,6 +33,7 @@ func _run() -> void:
 	_cooking()
 	_workstations()
 	_home_equipment()
+	_community()
 	_lamp()
 	game.queue_free()
 	await get_tree().process_frame
@@ -174,6 +175,62 @@ func _home_equipment() -> void:
 	check(covered.fatigue == 40 and covered.mood == 50 and covered.illness == 10, "Covered sleeper")
 	check(bare.fatigue == 56 and bare.mood == 45 and bare.illness == 15, "One quilt per sleeper")
 	check(run.get_item_count(&"quilt") == 1 and "厚棉被" in report[0], "Reusable quilt, reported")
+
+
+func _community() -> void:
+	var run := RunState.create_new_run()
+	run.add_item(&"water", 3)
+	run.add_item(&"vegetables", 2)
+	_load(run)
+	var slots := {&"slot_g_left": &"reading", &"slot_g_right": &"planter", &"slot_g_east": &"crock"}
+	for slot in slots:
+		var kind: StringName = slots[slot]
+		run.refund_items(RecipeDatabase.get_recipe(kind).ingredients)
+		check(game.place_facility_on_slot(slot, kind, actor) != null, "Build " + kind)
+		_tick(21.0)
+		check(run.count_facilities(kind) == 1, "Persist " + kind)
+	var planter := GameState.get_interactable(&"planter_slot_g_right") as CommunityFacility
+	var jar := GameState.get_interactable(&"crock_slot_g_east") as CommunityFacility
+	var shelf := GameState.get_interactable(&"reading_slot_g_left") as CommunityFacility
+	check(not planter.get_context_actions()[0].enabled, "Missing seed")
+	run.add_item(&"seed", 1)
+	check(planter.get_context_actions()[0].enabled, "Can plant")
+	var stock := run.inventory.duplicate()
+	actor.command_interact_with(planter, false, &"start")
+	_tick(1.8)
+	actor.interrupt_current_task()
+	check(run.inventory == stock, "Interrupt planting")
+	for unit in [planter, jar]:
+		actor.command_interact_with(unit, false, &"start")
+		_tick()
+		check(unit.get_passive_progress() > 0 and not unit.has_urgent_alert(), "Started " + unit.display_label)
+		check(not CommunityProjects.operate(run, unit.slot_id, &"collect"), "No early harvest")
+	check(run.get_item_count(&"water") == 2 and not run.has_tool(&"seed") and not run.has_tool(&"vegetables"), "Exact inputs")
+	var reader := run.get_survivor_state(&"pavle")
+	reader.mood = 30
+	actor.command_interact_with(shelf, true)
+	_tick(15.0)
+	check(reader.mood == 38 and reader.get_stat("read_day") == run.day, "Read once")
+	check(not CommunityProjects.read(run, &"pavle") and CommunityProjects.read(run, &"katia"), "Daily limit per person")
+	run.day_minutes += 180
+	GameState.emit_time_update()
+	check(is_equal_approx(planter.get_passive_progress(), 1.0 / 6.0), "Calendar progress")
+	var restored := RunState.new()
+	check(restored.from_json(run.to_json()) and not CommunityProjects.read(restored, &"pavle"), "Reload reading history")
+	_load(restored)
+	planter = GameState.get_interactable(&"planter_slot_g_right")
+	check(is_equal_approx(planter.get_passive_progress(), 1.0 / 6.0), "Reload plants mid-cycle")
+	var report := GameState.settle_overnight_and_advance_day({}, false)
+	check("窗台菜架" in "".join(report) and "酸菜缸" in "".join(report), "Morning collections in report")
+	_load(restored)
+	check(CommunityProjects.read(restored, &"pavle"), "New day, new reading")
+	for slot in [&"slot_g_right", &"slot_g_east"]:
+		var unit := GameState.get_interactable(StringName("%s_%s" % [slots[slot], slot])) as CommunityFacility
+		check(unit.has_urgent_alert(), "Ready " + unit.display_label)
+		actor.command_interact_with(unit, true)
+		_tick()
+		check(not unit.has_urgent_alert() and not CommunityProjects.operate(restored, slot, &"collect"), "No duplicate yield")
+	check(restored.get_item_count(&"vegetables") == 3 and restored.get_item_count(&"kraut") == 3, "Both harvests")
 
 
 func _lamp() -> void:

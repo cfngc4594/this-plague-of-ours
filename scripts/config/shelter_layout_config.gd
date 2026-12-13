@@ -396,7 +396,7 @@ static func get_prop_interactables() -> Array[Dictionary]:
 		{
 			"id": "cabinet_t_left", "type": "cabinet", "label": "退休工人的更衣柜",
 			"floor": 2, "x": -7.62, "z": -1.38,
-			"loot": {"wood": 2, "parts": 2, "flour": 2, "tea": 1, "kraut": 1},
+			"loot": {"wood": 2, "parts": 2, "flour": 2, "tea": 1, "kraut": 1, "book": 2, "seed": 1},
 		},
 		{
 			"id": "rubble_t_landing", "type": "rubble", "label": "堆在楼道的旧门窗",

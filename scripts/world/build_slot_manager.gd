@@ -127,6 +127,10 @@ func _rebuild_ghosts() -> void:
 		_add_ghost_box(visual, "FloorPad", Vector3(1.66, 0.04, 0.92), Vector3(0.0, 0.03, 0.0), _pad_mat)
 
 		match _active_facility_type:
+			&"planter", &"reading":
+				_add_ghost_box(visual, "Frame", Vector3(1.32, 1.60, 0.49), Vector3(0, 0.80, 0.0), _ghost_mat)
+			&"crock":
+				_add_ghost_box(visual, "Vat", Vector3(0.86, 1.02, 0.86), Vector3(0, 0.51, 0.0), _ghost_mat)
 			&"sewing", &"salvage":
 				_add_ghost_box(visual, "Table", Vector3(1.38, 0.81, 0.67), Vector3(0, 0.41, 0), _ghost_mat)
 				_add_ghost_box(visual, "Tools", Vector3(0.96, 0.52, 0.35), Vector3(0, 1.08, -0.08), _ghost_mat)
@@ -181,6 +185,11 @@ func _spawn_facility_on_slot(slot_id: StringName, facility_type: StringName) -> 
 	var mats: ProceduralMaterials = _materials
 
 	match facility_type:
+		&"planter", &"crock", &"reading":
+			var project := preload("res://scenes/interactables/community_facility.tscn").instantiate() as CommunityFacility
+			_facilities[slot_id] = project
+			_interactables_root.add_child(project)
+			project.build(slot_id, facility_type, floor_idx, pos)
 		&"sewing", &"salvage":
 			var bench := preload("res://scenes/interactables/workshop.tscn").instantiate() as SimpleWorkshop
 			_facilities[slot_id] = bench

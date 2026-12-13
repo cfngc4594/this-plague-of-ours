@@ -131,6 +131,7 @@ func _settle_home(
 	else:
 		session.survival.settle_temperature(report, stay_ids)
 		session.facilities.settle_overnight()
+		CommunityProjects.dawn_report(run_state, report)
 		if include_raid_check:
 			var defense_line := HomeDefense.resolve(session, assignments, away_id)
 			if not defense_line.is_empty():

@@ -135,6 +135,8 @@ static func generate_trader_stock(day: int, market_event_id: String) -> Dictiona
 		"cloth": 4,
 		"scrap": 4,
 		"wire": 2,
+		"seed": 2,
+		"book": 2,
 	}
 	if day % 2 == 0:
 		stock.merge({"flour": 4, "tea": 2, "kraut": 2})

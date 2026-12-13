@@ -36,6 +36,10 @@ func build_site(
 
 	var sz := Vector3(1.52, 0.62, 0.78)
 	match facility_type:
+		&"planter", &"reading":
+			sz = Vector3(1.32, 1.60, 0.49)
+		&"crock":
+			sz = Vector3(0.86, 1.02, 0.86)
 		&"sewing", &"salvage":
 			sz = Vector3(1.38, 1.36, 0.67)
 		&"bed":

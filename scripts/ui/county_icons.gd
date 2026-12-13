@@ -45,6 +45,29 @@ func _steam(x: float, y: float) -> void:
 
 func draw(id: StringName) -> void:
 	match id:
+		&"planter":
+			for y in [-4, 7]:
+				_fill([-10,y, 10,y, 8,y+4, -8,y+4])
+				for x in [-4,4]:
+					_fill([x,y, x-4,y-3, x-5,y-6, x,y-3, x+4,y-6, x+3,y-2])
+		&"book", &"reading":
+			for side in [-1,1]:
+				_fill([side,-5, side*5,-8, side*10,-8, side*10,5, side*5,5, side,8])
+				if id == &"reading":
+					for y in [-4, -1, 2]:
+						_line([side*3,y+1, side*6,y, side*8,y], 1.2, true)
+			_line([-11,7, -6,7, 0,10, 6,7, 11,7], 1.45)
+		&"seed":
+			_fill([-8,-10, 8,-10, 8,10, -8,10])
+			_line([-8,-6, 8,-6], 1.6, true)
+			_fill([-5,6, -4,0, 0,-3, 5,-3, 5,1, 2,5], true)
+			_line([-5,6, 1,0], 1.4)
+		&"crock":
+			_fill([-8,-4, 8,-4, 10,1, 7,10, -7,10, -10,1])
+			_line([-9,-6, 9,-6], 2.3)
+			_oval(0,-8,5,2.6)
+			_line([-9,0, 9,0], 1.5, true)
+			_line([-8,5, 8,5], 1.5, true)
 		&"sewing":
 			_fill([-10,8, -10,5, 2,5, 2,-2, -5,-2, -5,1, -9,1, -9,-6, 7,-6, 7,5, 10,5, 10,8])
 			_line([-7,0, -7,4], 1.4)

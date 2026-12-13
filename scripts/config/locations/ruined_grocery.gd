@@ -288,7 +288,7 @@ static func definition() -> Dictionary:
 				"x": 2.1,
 				"z": -1.45,
 				"starts_locked": false,
-				"loot": {"vegetables": 2, "raw_food": 2, "fuel": 2, "kraut": 3},
+				"loot": {"vegetables": 2, "raw_food": 2, "fuel": 2, "kraut": 3, "seed": 2},
 			},
 			{
 				"id": "rg_rubble_f2_mid",

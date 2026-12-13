@@ -25,6 +25,8 @@ const CATEGORY_LABELS: Dictionary = {
 const ITEM_ORDER: Array[StringName] = [
 	&"wood",
 	&"parts",
+	&"book",
+	&"seed",
 	&"cloth",
 	&"scrap",
 	&"wire",
@@ -79,6 +81,18 @@ const ITEMS: Dictionary = {
 		"consumable": false,
 		"description": "钉子、铁片、齿轮与管件，制作炉灶、暖炉、收音机、滤网与工具的必需组件。（背包堆叠：4/格）",
 		"use_verb": "",
+	},
+	&"book": {
+		"id": &"book", "name": "旧书刊", "category": &"material",
+		"stackable": true, "max_stack": 4, "trade_value": 3.0,
+		"consumable": false, "use_verb": "",
+		"description": "有厂报、连环画，还有人用铅笔画满了页边。攒两本建阅报角，缺柴时也能做纸燃料。（4/格）",
+	},
+	&"seed": {
+		"id": &"seed", "name": "菜籽包", "category": &"material",
+		"stackable": true, "max_stack": 5, "trade_value": 4.0,
+		"consumable": false, "use_verb": "",
+		"description": "供窗台菜架使用。一包能收三份菜，记得给菜架留两份水。（5/格）",
 	},
 	&"cloth": {
 		"id": &"cloth", "name": "旧棉布", "category": &"material",
