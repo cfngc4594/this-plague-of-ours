@@ -12,6 +12,7 @@ var watch: ShelterWatch
 var rider: SurvivorAgent
 var neighbor: SurvivorAgent
 var response: OutbreakResponse
+var title := "Outbreak replay"
 var elapsed := 0.0
 var step := 0
 var alarm := 0.0
@@ -159,5 +160,5 @@ func _finish() -> void:
 	GameState.reset_runtime(true)
 	SaveManager.delete_save(slot)
 	AudioManager.delete_settings(AudioManager.settings_path)
-	print("=== Outbreak replay: %d passed, %d failed ===" % [passed, failed])
+	print("=== %s: %d passed, %d failed ===" % [title, passed, failed])
 	get_tree().quit(1 if failed else 0)
