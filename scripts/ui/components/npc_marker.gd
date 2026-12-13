@@ -56,10 +56,10 @@ func _draw() -> void:
 	if not preview and npc is OutbreakLocal and npc.frightened > 0.0:
 		state_mark = npc.get_state_label()
 		state_col = ChalkIcons.COLD
-	var infected := not preview and npc.faction == &"infected"
+	var infected := not preview and npc is InfectedAgent
 	if infected:
 		var close := can_push and not in_combat
-		state_mark = "推开  X" if close else npc.display_name + " · " + npc.get_state_label()
+		state_mark = "推开  X" if close else (npc as InfectedAgent).status_title()
 		state_col = ChalkIcons.ACCENT if close or npc.ai_state == NightNpcAgent.AiState.SUSPICIOUS else ChalkIcons.DANGER
 		if not in_combat:
 			anchor.y += 22.0

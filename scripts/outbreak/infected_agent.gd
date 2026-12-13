@@ -92,6 +92,14 @@ func _play_turn() -> void:
 	player.seek(player.current_animation_length * (1.0 - rising / TurnedResident.RISE_SECONDS), true)
 
 
+func status_title() -> String:
+	if former_id == &"":
+		return display_name + " · " + get_state_label()
+	if rising > 0:
+		return display_name
+	return ShelterLayoutConfig.get_survivor_display_name(former_id) + " · " + get_state_label()
+
+
 func get_state_label() -> String:
 	if rising > 0:
 		return "正在尸变"

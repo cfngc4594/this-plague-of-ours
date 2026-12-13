@@ -248,7 +248,9 @@ func _finish() -> void:
 	_remove_hunter()
 	_set_flags()
 	passed.emit()
-	GameState.emit_toast(front.get_bubble_world_pos(), "脚步声远了。", false)
+	var danger := not residents.agents.is_empty()
+	var message := "街上的走了，楼里还有！" if danger else "脚步声远了。"
+	GameState.emit_toast(front.get_bubble_world_pos(), message, danger)
 
 
 ## Issue standard walk orders, never warp to safety. Reserve each alcove

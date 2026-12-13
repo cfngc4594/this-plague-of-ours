@@ -79,6 +79,7 @@ func _run() -> void:
 	check(not alert.get_global_rect().intersects(hud._night_top_bar.get_node("Exit").get_global_rect()), "Night exit reachable")
 	_tap(alert.use)
 	check(GameState.night_backpack.get_item_count(&"blocker") == 0 and not system.clock_for(RIDER), "Night touch treatment")
+	await _indoor_alert()
 	await _former_neighbors()
 	game.queue_free()
 	await get_tree().process_frame
@@ -120,3 +121,29 @@ func _former_neighbors() -> void:
 		npc.step_simulation(npc.rising)
 		npc.get_visual_node().update_animation(0.1, &"Listen" if npc == cast[1] else &"Brace", npc.facing_x, false)
 	await picture("former", Vector3(5.6, 7.38, 5.1), 14)
+
+
+func _indoor_alert() -> void:
+	game.start_new_run()
+	game.shelter_hud.story.skip()
+	game.shelter_camera.set_process(false)
+	var strip := game.shelter_hud.outbreak_strip
+	var actor := GameState.get_survivor(RIDER) as SurvivorAgent
+	actor.position = Vector3(5.4, 6.4, 0)
+	actor.facing_x = -1
+	GameState.infection.bite(RIDER)
+	GameState.run_state.outbreak.bites[RIDER].due = GameState.campaign_minutes() + 0.1
+	game.game_flow._process(0.1)
+	watch = (game.world_root.area as ShelterArea).watch
+	var agent := watch.residents.agents[RIDER]
+	for i in 25:
+		watch.tick(0.05)
+	await picture("rising", Vector3(5.28, 7.57, 8.4), 15)
+	check(strip._target == agent and "周远" in strip.headline and "尸变" in strip.headline, "Status identifies the resident")
+	check("3楼" in strip._threat_note and strip._danger and not strip.alert.visible, "Already inside, no treatment")
+	_tap(strip.status)
+	check(game.shelter_camera._target_pos.x > 0, "Tap status to look at former teammate")
+	for i in 47:
+		watch.tick(0.05)
+	await picture("indoor", Vector3(4.2, 7.45, 9.4), 8)
+	check(strip._target == agent and "周远" in strip.headline and not "街口" in strip.headline, "Street quiet but still hunting")

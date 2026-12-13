@@ -26,6 +26,7 @@ var _night := false
 var _noise := 0.0
 var _danger := false
 var _gate := -1
+var _threat_note := ""
 var _near := false
 var _hidden := 0
 var _count := 0
@@ -101,6 +102,7 @@ func _look() -> void:
 
 
 func _watch(watch: ShelterWatch) -> void:
+	_threat_note = ""
 	_target = watch.hunter if watch.hunter else watch.front
 	_gate = watch.front.integrity.remaining
 	var street := GameState.run_state.outbreak.street
@@ -128,6 +130,20 @@ func _watch(watch: ShelterWatch) -> void:
 			headline = "脚步远了" if _gate > 0 else "楼门已破"
 			if watch.may_return():
 				headline = "小心折返"
+	var former := watch.residents.priority()
+	if not former:
+		return
+	_danger = true
+	var total := watch.residents.agents.size() + int(watch.hunter != null or watch.stage == STAGE.WARNING)
+	var pressing := former.rising > 0 or former.activity == InfectedAgent.Activity.HUNT
+	if pressing or watch.stage in [STAGE.QUIET, STAGE.CLEAR, STAGE.RETREAT]:
+		_target = former
+		headline = former.status_title()
+		_threat_note = "%d楼" % (roundi(former.position.y / ShelterConstants.FLOOR_HEIGHT) + 1)
+	else:
+		_threat_note = "楼内"
+	if total > 1:
+		_threat_note += " +%d" % (total - 1)
 
 
 func _outside(actor: SurvivorAgent, delta: float) -> void:
@@ -145,7 +161,7 @@ func _outside(actor: SurvivorAgent, delta: float) -> void:
 		if distance < best:
 			best = distance
 			_target = npc
-			headline = npc.display_name + " · " + npc.get_state_label()
+			headline = npc.status_title()
 			_danger = npc.is_alert_or_hostile()
 
 
@@ -213,7 +229,10 @@ func _readout() -> void:
 	if _gate >= 0:
 		var bar := RUST if _gate > 2 else RED
 		if not compact:
-			_text("楼门  %d/8" % _gate, Vector2(0, 41), span, 14, bar)
+			var note := "楼门  %d/8" % _gate
+			if _threat_note:
+				note = _threat_note + "   门%d/8" % _gate
+			_text(note, Vector2(0, 41), span, 14, bar)
 		if compact:
 			ChalkIcons.draw_icon(self, &"door_closed", Vector2(14, 36), 8.0, bar)
 		var start := span if not compact else 25.0

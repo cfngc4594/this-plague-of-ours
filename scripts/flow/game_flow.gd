@@ -438,6 +438,9 @@ func _on_warning() -> void:
 
 func _on_passed() -> void:
 	var watch := (_world.area as ShelterArea).watch
+	if not watch.residents.agents.is_empty():
+		voices.announce("街上的走了", "楼里还有 %d 个感染者，别急着出来" % watch.residents.agents.size())
+		return
 	var could_return := watch.may_return(true)
 	voices.announce("街上安静了", "先修门。再闹出大动静，它还会回来" if could_return else "检查一下楼门和伤员")
 

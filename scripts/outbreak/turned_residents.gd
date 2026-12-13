@@ -46,3 +46,23 @@ func alarm() -> bool:
 				agent.mind.lead != InfectedMemory.Lead.NONE:
 			return true
 	return false
+
+
+## A visible pursuit or a new turn takes precedence over a distant sweep.
+func priority() -> InfectedAgent:
+	var choice: InfectedAgent
+	var best := -1
+	for agent: InfectedAgent in agents.values():
+		var rank := 0
+		if agent.activity == InfectedAgent.Activity.HUNT:
+			rank = 4
+		elif agent.rising > 0:
+			rank = 3
+		elif agent.activity == InfectedAgent.Activity.BREAK:
+			rank = 2
+		elif agent.mind.lead != InfectedMemory.Lead.NONE:
+			rank = 1
+		if rank > best:
+			choice = agent
+			best = rank
+	return choice
