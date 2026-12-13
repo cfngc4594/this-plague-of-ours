@@ -61,7 +61,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	_key(KEY_I)
 	_key(KEY_Z)
-	_check(not _hud.inventory_panel.visible and is_equal_approx(camera.get_target_zoom_z(), 28.3),
+	_check(not _hud.inventory_panel.visible and is_equal_approx(camera.get_target_zoom_z(), ShelterConstants.CAMERA_DEFAULT_Z),
 		"Opening blocks inventory and zoom")
 	intro._process(11.0)
 	GameState.advance_daytime_clock(30.0)

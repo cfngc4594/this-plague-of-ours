@@ -43,7 +43,7 @@ func _run() -> void:
 	_key(KEY_Z)
 	_check(is_equal_approx(_camera.get_target_zoom_z(), 14.8), "Z selects the original closeup")
 	_key(KEY_Z)
-	_check(is_equal_approx(_camera.get_target_zoom_z(), 28.3), "Z restores the original overview")
+	_check(is_equal_approx(_camera.get_target_zoom_z(), ShelterConstants.CAMERA_DEFAULT_Z), "Z restores the three-storey overview")
 	await _check_keyboard_zoom()
 	await _check_pan("Day")
 	await _check_zoom("Day")

@@ -17,7 +17,7 @@ uniform float u_emission_energy = 0.0;
 
 // Per-bay coordinates join the four pieces around each real window opening.
 // w selects the finish. 0 = prop, 1 = plaster, 2 = paper, 3 = tiled dado,
-// 4 = boards, 5 = tile floor. xyz = left edge, floor level, bay width.
+// 4 = boards, 5 = tile floor, 6 = outdoor render. xyz = left edge, floor level, bay width.
 uniform vec4 u_bay = vec4(0.0);
 uniform sampler2D u_masonry : source_color, filter_linear_mipmap, repeat_disable;
 uniform float u_window_x = 1000.0;
@@ -64,7 +64,15 @@ void fragment() {
 	vec3 color = u_albedo_color.rgb;
 	float ao = 1.0;
 	float kind = u_bay.w;
-	if (kind > 0.5) {
+	if (kind == 6.0) {
+		vec2 st = (p.xy - u_bay.xy) / vec2(u_bay.z, 3.2);
+		st.x = 0.52 * st.x + 0.48 * u_variation;
+		st.y = 1.0 - st.y;
+		vec3 plaster = texture(u_masonry, st).rgb;
+		float soot = texture(u_grunge_tex, p.xy * vec2(2.7, 0.17)).r;
+		color *= clamp((plaster - 0.54) * 2.2 + 0.80, 0.32, 1.19) * (0.45 + 0.91 * soot);
+		ao = mix(0.53, 1.0, smoothstep(0.0, 0.28, st.y));
+	} else if (kind > 0.5) {
 		vec2 local = p.xy - u_bay.xy;
 		float side = min(local.x, u_bay.z - local.x);
 		float y = local.y;
@@ -77,6 +85,13 @@ void fragment() {
 			color *= clamp((plaster - 0.57) * 1.96 + 0.81, 0.24, 1.26);
 			ao *= mix(0.34, 1.0, smoothstep(0.0, 0.75, y));
 			ao *= mix(1.0, 0.32, smoothstep(2.17, 3.05, y));
+			// The original green oil paint survives in patches below hand height.
+			if (kind == 1.0) {
+				float chip = smoothstep(0.17, 0.43, plaster.r + 0.16 * (wear - 0.5));
+				float stripe = step(1.36, y) * step(y, 1.41);
+				vec3 dado = mix(vec3(0.40, 0.82, 0.68), vec3(0.23, 0.38, 0.32), stripe);
+				color *= mix(vec3(1.0), dado, chip * (1.0 - step(1.41, y)));
+			}
 			if (kind == 2.0) {
 				float band = smoothstep(0.36, 0.44, abs(fract(p.x * 4.5) - 0.5));
 				color *= mix(vec3(0.67, 0.72, 0.69), vec3(1.0), band * 0.62 + wear * 0.38);
@@ -107,7 +122,7 @@ void fragment() {
 	vec3 puddles = vec3(0.0);
 	// Project the window's panes and uprights on the floor, broken up by
 	// gaps in the floorboards. Only daylight rooms have a window coordinate.
-	if (kind > 3.5 && u_window_x < 100.0 && n.y > 0.7) {
+	if (kind > 3.5 && kind < 5.5 && u_window_x < 100.0 && n.y > 0.7) {
 		float z = p.z + 1.65;
 		float dx = (p.x - u_window_x + z * 0.42) / (1.0 + 0.085 * z);
 		float beam = (1.0 - smoothstep(0.69, 0.86, abs(dx))) * smoothstep(0.2, 0.55, z)
@@ -130,7 +145,7 @@ void fragment() {
 	METALLIC = u_metallic;
 	// Soft bounced light on moving bodies keeps the outline distinct when
 	// entering an unlit passage. Static scenery still reaches deep black.
-	EMISSION = puddles + u_emission_color * u_emission_energy + color * u_use_object_space * 0.21;
+	EMISSION = puddles + u_emission_color * u_emission_energy + color * (kind == 6.0 ? 0.44 : u_use_object_space * 0.21);
 }
 
 void light() {

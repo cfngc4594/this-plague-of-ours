@@ -50,12 +50,12 @@ func _build_outer_shell_and_roof(parent: Node3D) -> void:
 	var width := x_max - x_min + t_out * 2.0
 	_add_box(visual, "Parapet", Vector3(width, 0.32, depth_total), Vector3(0.0, roof + 0.15, z_mid), materials.exterior_wall)
 	_add_box(visual, "Coping", Vector3(width + 0.31, 0.10, depth_total + 0.20), Vector3(0, roof + 0.36, z_mid), materials.roof_dark)
-	_add_box(visual, "StairHead", Vector3(2.28, 0.91, 1.95), Vector3(-0.32, roof + 0.65, -0.57), materials.exterior_wall)
-	_add_box(visual, "StairCap", Vector3(2.55, 0.14, 2.28), Vector3(-0.34, roof + 1.13, -0.57), materials.roof_dark)
+	_add_box(visual, "StairHead", Vector3(2.28, 0.91, 1.95), Vector3(-0.32, roof + 0.65, 0.42), materials.exterior_wall)
+	_add_box(visual, "StairCap", Vector3(2.55, 0.14, 2.28), Vector3(-0.34, roof + 1.13, 0.42), materials.roof_dark)
 	for x: float in [-7.36, -4.38, 3.59, 7.78]:
-		_add_box(visual, "Vent", Vector3(0.61, 0.78, 0.69), Vector3(x, roof + 0.66, 0.14), materials.exterior_wall)
-		_add_box(visual, "Hood", Vector3(0.79, 0.09, 0.88), Vector3(x, roof + 1.03, 0.14), materials.roof_dark)
-		_add_box(visual, "VentSlit", Vector3(0.48, 0.125, 0.04), Vector3(x, roof + 0.84, 0.50), materials.cut_black, false)
+		_add_box(visual, "Vent", Vector3(0.61, 0.78, 0.69), Vector3(x, roof + 0.66, 1.02), materials.exterior_wall)
+		_add_box(visual, "Hood", Vector3(0.79, 0.09, 0.88), Vector3(x, roof + 1.03, 1.02), materials.roof_dark)
+		_add_box(visual, "VentSlit", Vector3(0.48, 0.125, 0.04), Vector3(x, roof + 0.84, 1.39), materials.cut_black, false)
 
 
 func _detail_attic(attic: Node3D) -> void:

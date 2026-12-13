@@ -30,7 +30,7 @@ var _scroll_axis := ScrollAxis.UNDECIDED
 var _pending_scroll := Vector2.ZERO
 var _scroll_time_left := 0.0
 var _day_center: Vector3
-var _target_pos := Vector3(0.0, 3.85, ShelterConstants.CAMERA_DEFAULT_Z)
+var _target_pos := Vector3(0.0, 4.62, ShelterConstants.CAMERA_DEFAULT_Z)
 var _is_left_down: bool = false
 var _is_left_dragging: bool = false
 var _left_down_pos := Vector2.ZERO
@@ -113,7 +113,7 @@ func configure_world_bounds(
 	min_y: float,
 	max_y: float,
 	overview_z: float = ShelterConstants.CAMERA_DEFAULT_Z,
-	initial_center: Vector3 = Vector3(0.0, 3.85, ShelterConstants.CAMERA_DEFAULT_Z),
+	initial_center: Vector3 = Vector3(0.0, 4.62, ShelterConstants.CAMERA_DEFAULT_Z),
 	snap_immediately: bool = false
 ) -> void:
 	_world_min_x = min_x

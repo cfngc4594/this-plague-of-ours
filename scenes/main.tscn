@@ -27,7 +27,7 @@ exploration_scene = ExtResource("4_night")
 [node name="Shelter" parent="WorldRoot" instance=ExtResource("3_day")]
 
 [node name="CameraRig" type="Camera3D" parent="."]
-position = Vector3(0, 4.12, 28.3)
+position = Vector3(0, 4.62, 30.8)
 current = true
 fov = 32.0
 near = 0.2
