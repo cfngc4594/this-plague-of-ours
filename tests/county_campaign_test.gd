@@ -6,6 +6,8 @@ const MAIN := preload("res://scenes/main.tscn")
 const RIDER := &"pavle"
 const NEIGHBOR := &"katia"
 const STEP := 0.1
+var campaign := MAIN
+var test_title := "County campaign"
 var game: ShelterMain
 var worker: SurvivorAgent
 var run: RunState
@@ -31,7 +33,7 @@ func check(ok: bool, what: String) -> void:
 func _play() -> void:
 	seed(1959)
 	ShelterMain.skip_autoload_on_boot = true
-	game = MAIN.instantiate()
+	game = campaign.instantiate()
 	var save := "user://county_campaign_%d.json" % OS.get_process_id()
 	game.active_save_path = save
 	add_child(game)
@@ -75,7 +77,7 @@ func _play() -> void:
 	await get_tree().process_frame
 	if FileAccess.file_exists(save):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save))
-	print("=== County campaign: %d passed, %d failed ===" % [passed, failed])
+	print("=== %s: %d passed, %d failed ===" % [test_title, passed, failed])
 	get_tree().quit(1 if failed else 0)
 
 
