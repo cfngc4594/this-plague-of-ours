@@ -57,6 +57,7 @@ func populate() -> void:
 		watch.name = "ShelterWatch"
 		add_child(watch)
 		watch.setup(front_door, nav_graph)
+		_resume_outbreak(rs.outbreak.home)
 
 
 func _exit_tree() -> void:
@@ -101,3 +102,38 @@ func _sync_away_helper_selection() -> void:
 			if s is SurvivorAgent and not GameState.run_state.is_survivor_away_helping((s as SurvivorAgent).survivor_id):
 				GameState.select_survivor((s as SurvivorAgent).survivor_id)
 				return
+
+
+func capture_outbreak() -> void:
+	if not watch:
+		return
+	var data := watch.capture()
+	var hiding := {}
+	for actor in GameState.get_all_survivors():
+		if actor is SurvivorAgent and actor.is_hiding():
+			hiding[String(actor.survivor_id)] = {
+				"alcove": String(actor.get_active_interactable().interactable_id),
+				"hidden": actor.is_hiding_undetected(),
+			}
+	data["hiding"] = hiding
+	data["selected"] = String(GameState.selected_survivor_id)
+	data["response"] = response.snapshot()
+	GameState.run_state.outbreak.home = data
+
+
+func _resume_outbreak(data: Dictionary) -> void:
+	if data.is_empty() or data.get("day", -1) != GameState.run_state.day:
+		return
+	watch.resume(data)
+	if data.get("response") is Dictionary:
+		response.restore(data.response, nav_graph)
+	if data.get("hiding") is Dictionary:
+		for id in data.hiding:
+			var actor := GameState.get_survivor(StringName(id)) as SurvivorAgent
+			if not actor or not actor.visible or not data.hiding[id] is Dictionary:
+				continue
+			var record: Dictionary = data.hiding[id]
+			var place := GameState.get_interactable(StringName(record.get("alcove", ""))) as HidingAlcove
+			if place:
+				actor.resume_hiding(place, record.get("hidden", false))
+	GameState.select_survivor(StringName(data.get("selected", "")))

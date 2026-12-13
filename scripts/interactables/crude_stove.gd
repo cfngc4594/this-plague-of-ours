@@ -241,3 +241,7 @@ func complete_work(_survivor_id: StringName) -> void:
 	AudioManager.play_sfx(&"cook_sizzle", -2.5, 0.04, 0.15)
 	GameState.emit_toast(global_position + Vector3(0.0, 1.65, 0.0), "烹饪完成：%s" % ", ".join(added_parts), true)
 	GameState.interactable_state_changed.emit(interactable_id)
+
+
+func reserved_items() -> Dictionary:
+	return _paid_ingredients

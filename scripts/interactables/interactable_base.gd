@@ -171,6 +171,12 @@ func cancel_work(survivor_id: StringName) -> void:
 	GameState.interactable_state_changed.emit(interactable_id)
 
 
+## A resumed daytime checkpoint has no live work orders. Return the
+## reserved supplies to the checkpoint copy, never to the running world.
+func reserved_items() -> Dictionary:
+	return {}
+
+
 func cancel_pending_reservation(_survivor_id: StringName) -> void:
 	pass
 

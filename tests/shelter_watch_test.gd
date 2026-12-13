@@ -39,6 +39,7 @@ func _run() -> void:
 	_fortified()
 	_cover()
 	_counterplay()
+	_checkpoint()
 	_loud()
 	_losses()
 	game.queue_free()
@@ -251,3 +252,53 @@ func _counterplay() -> void:
 	check(tools.rings == 3 and is_equal_approx(tools.next_ring, 3.0), "Clock continues on the same second")
 	_advance(3.15)
 	check(tools.rings == 2 and tools.clock_cooldown > 0, "Outing clock heard after reload")
+
+
+func _checkpoint() -> void:
+	_new_day()
+	run.add_item(&"wood", 8)
+	var original := run.inventory.duplicate()
+	var site := game.place_facility_on_slot(&"slot_g_left", &"bed", rider)
+	check(site and not site.reserved_items().is_empty(), "Unfinished build holds materials")
+	var spent := run.inventory.duplicate()
+	check(game.game_flow.save_home_progress() and spent != original and run.inventory == spent,
+			"Writing checkpoint does not refund live work")
+	check(game.reload_from_save(), "Reload interrupted work")
+	_refresh()
+	check(run.inventory == original and run.built_facilities.is_empty(), "No lost or duplicated materials")
+	run.day_minutes = 655
+	GameState.select_survivor(&"katia")
+	_advance(0.1)
+	watch.seek_cover()
+	for i in 52:
+		rider.step_simulation(0.1)
+		neighbor.step_simulation(0.1)
+	check(_until(Stage.APPROACH), "Allow physical approach")
+	_advance(1.0)
+	var street_x := watch.hunter.position.x
+	game.game_flow.notification(NOTIFICATION_WM_CLOSE_REQUEST)
+	check(game.reload_from_save(), "Window close during visit")
+	_refresh()
+	check(watch.stage == Stage.APPROACH and watch.hunter.outside and is_equal_approx(street_x, watch.hunter.position.x),
+			"Resume on the pavement outside, not inside")
+	check(GameState.get_selected_survivor() == neighbor and rider.is_hiding_undetected()
+			and neighbor.is_hiding_undetected(), "Selection and both hidden states survive close")
+	check(_until(Stage.BATTER), "Resume reaches front door")
+	_advance(4.1)
+	var hits := watch.hits
+	var seconds := watch.seconds
+	check(game.game_flow.save_home_progress() and game.reload_from_save(), "Reload between impacts")
+	_refresh()
+	check(watch.stage == Stage.BATTER and watch.hits == hits and gate.integrity.remaining == 5 - hits
+			and is_equal_approx(watch.seconds, seconds), "Same gate damage and next impact")
+	check(_until(Stage.SEARCH), "Breach after reload")
+	_advance(2.0)
+	rider.interrupt_current_task()
+	GameState.select_survivor(&"pavle")
+	_key(KEY_R)
+	check(game.game_flow.save_home_progress() and game.reload_from_save(), "Save inside the building")
+	_refresh()
+	check(watch.stage == Stage.SEARCH and not watch.hunter.outside and run.outbreak.intrusions == 1,
+			"Inside, no duplicate entry")
+	check(GameState.get_all_npcs().size() == 1, "One patrol after repeated resumes")
+	check(game.world_root.area.response.rings == 3, "Day clock also persists")

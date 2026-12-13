@@ -229,3 +229,35 @@ func seek_cover() -> int:
 			orders += 1
 			available.erase(spot)
 	return orders
+
+
+func capture() -> Dictionary:
+	var data := {
+		"day": _day, "stage": int(stage), "timer": seconds, "hits": hits,
+		"quiet": quiet, "alarmed": alarmed, "kind": String(_kind),
+	}
+	if hunter:
+		data.actor = hunter.capture_presence()
+	return data
+
+
+func resume(data: Dictionary) -> void:
+	if data.get("day", -1) != _day:
+		return
+	stage = clampi(int(data.get("stage", 0)), Stage.QUIET, Stage.CLEAR) as Stage
+	seconds = maxf(float(data.get("timer", 0)), 0)
+	hits = maxi(0, int(data.get("hits", 0)))
+	quiet = maxf(0, float(data.get("quiet", 0)))
+	alarmed = bool(data.get("alarmed", false))
+	_kind = StringName(data.get("kind", "listener"))
+	if not OutbreakSites.TYPES.has(_kind):
+		_kind = &"listener"
+	if stage in [Stage.APPROACH, Stage.BATTER, Stage.ENTER, Stage.SEARCH, Stage.RETREAT]:
+		_spawn()
+		if data.get("actor") is Dictionary:
+			hunter.restore_presence(data.actor)
+			# The exterior pavement isn't part of the indoor navigation graph.
+			if stage != Stage.SEARCH:
+				hunter.position.x = clampf(float(data.actor.get("x", CURB)), CURB, INSIDE)
+		hunter.outside = stage != Stage.SEARCH
+	_set_flags()

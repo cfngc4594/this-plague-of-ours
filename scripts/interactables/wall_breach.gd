@@ -169,3 +169,7 @@ func complete_work(survivor_id: StringName) -> void:
 		true
 	)
 	GameState.interactable_state_changed.emit(interactable_id)
+
+
+func reserved_items() -> Dictionary:
+	return _paid_cost

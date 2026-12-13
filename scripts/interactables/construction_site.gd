@@ -127,3 +127,7 @@ func complete_work(_survivor_id: StringName) -> void:
 	GameState.unregister_interactable(interactable_id)
 	GameState.facility_built.emit(slot_id, facility_type)
 	queue_free()
+
+
+func reserved_items() -> Dictionary:
+	return _paid_ingredients

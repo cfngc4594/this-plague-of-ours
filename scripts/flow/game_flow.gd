@@ -13,6 +13,7 @@ var _transitioning := false
 const NIGHT_SAVE_INTERVAL := 5.0
 var _night_save_in := 0.0
 var _outbreak_campaign := false
+var _home_save_in := 5.0
 var life := preload("res://scripts/life/shelter_life.gd").new()
 const ActorOverlay := preload("res://scripts/ui/actor_overlay.gd")
 const Moment := preload("res://scripts/ui/story_interlude.gd").Moment
@@ -115,6 +116,10 @@ func _process(delta: float) -> void:
 			var watch := (_world.area as ShelterArea).watch
 			if watch:
 				watch.tick(delta * GameState.time_scale)
+				if GameState.is_clock_running():
+					_home_save_in -= delta
+					if _home_save_in <= 0:
+						save_home_progress()
 				if GameState.run_state.outbreak.active:
 					return
 			life.tick(delta, _world.area)
@@ -123,7 +128,34 @@ func _process(delta: float) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED \
 			or (what == NOTIFICATION_APPLICATION_FOCUS_OUT and OS.has_feature("web")):
-		save_night_progress()
+		if GameState.is_night_scavenge_active():
+			save_night_progress()
+		else:
+			save_home_progress()
+
+
+func save_home_progress() -> bool:
+	if _transitioning or GameState.is_overnight_active or not is_instance_valid(_world):
+		return false
+	var home := _world.area as ShelterArea
+	if not home or not home.watch or GameState.is_night_scavenge_active():
+		return false
+	_home_save_in = 5.0
+	GameState.sync_survivor_positions_to_run_state()
+	home.capture_outbreak()
+	var snapshot := GameState.run_state
+	for obj in GameState.get_all_interactables():
+		if not obj is InteractableBase or obj.reserved_items().is_empty():
+			continue
+		if snapshot == GameState.run_state:
+			snapshot = RunState.new()
+			if not snapshot.from_dict(GameState.run_state.to_dict()):
+				return false
+		snapshot.refund_items(obj.reserved_items())
+	if not SaveManager.save_run(snapshot, active_save_path):
+		return false
+	GameState.save_state_changed.emit(true)
+	return true
 
 
 func save_night_progress() -> bool:
@@ -172,6 +204,7 @@ func _enter_shelter(show_report: bool = false) -> void:
 	GameState.is_overnight_active = show_report
 	_environment.sync_from_state()
 	_world.enter_shelter()
+	_home_save_in = 5.0
 	var watch := (_world.area as ShelterArea).watch
 	if watch:
 		watch.warning.connect(_on_warning)
@@ -209,6 +242,8 @@ func enter_night_scavenge(
 	_transitioning = true
 	_at_dusk = GameState.run_state.get_alive_survivor_ids()
 	GameState.sync_survivor_positions_to_run_state()
+	if _world.area is ShelterArea:
+		_world.area.capture_outbreak()
 	_leave_area()
 	GameState.begin_night_scavenge_session(scavenger_id, location_id, assignments, packed_backpack)
 	_show_exploration(loc)
@@ -321,6 +356,7 @@ func confirm_overnight(assignments: Dictionary) -> void:
 	GameState.settle_overnight_and_advance_day(assignments, true, active_save_path, true)
 	if _world.area is ShelterArea and _world.area.watch:
 		_world.area.watch.begin_day()
+		_world.area.response = OutbreakResponse.new()
 	_environment.sync_from_state()
 	if GameState.run_state != null:
 		for slot_key in GameState.run_state.built_facilities.keys():
@@ -396,6 +432,7 @@ func _on_resident_caught(actor: SurvivorAgent, amount: float) -> void:
 	if not died:
 		GameState.emit_toast(actor.position + Vector3.UP * 2, "%s受伤 · 生命 -%d" % [who, int(amount)], true)
 		return
+	st.history["died_day"] = rs.day
 	st.death_note = "第 %d 天，%s没能躲过闯进家属楼的感染者。" % [rs.day, who]
 	GameState.unregister_survivor(id)
 	actor.hide()
@@ -405,6 +442,7 @@ func _on_resident_caught(actor: SurvivorAgent, amount: float) -> void:
 		return
 	GameState.is_overnight_active = true
 	rs.campaign_outcome = "defeat"
+	rs.outbreak.home.clear()
 	rs.last_morning_report = [st.death_note, "三号楼里再也没有人回应了。"]
 	GameState.campaign_ended.emit("defeat")
 	GameState.save_state_changed.emit(SaveManager.save_run(rs, active_save_path))
