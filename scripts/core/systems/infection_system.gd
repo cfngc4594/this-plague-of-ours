@@ -56,3 +56,37 @@ func advance(before: float) -> void:
 				st.add_journal_entry(run.day, "抬手的时候，已经有点认不出那是自己的手。")
 				_tell(id, "快撑不住了 · 距尸变 " + clock.countdown(now))
 		session.survival_stats_changed.emit(id)
+
+
+## Record the loss before publishing it to the world. The same roster ID
+## cannot turn a second time, even on a fatal hit on the deadline.
+func turn(id: StringName, site: StringName = &"", fatal_bite := false) -> bool:
+	if not run or not run.outbreak or run.outbreak.turned.has(id):
+		return false
+	var st := run.get_survivor_state(id)
+	if not st or (not fatal_bite and not run.outbreak.bites.has(id)):
+		return false
+	var pos := Vector3(st.saved_x, st.saved_floor * ShelterConstants.FLOOR_HEIGHT, 0)
+	var facing := st.saved_facing
+	var actor := session.get_survivor(id) as Node3D
+	if actor and (site != &"" or not session.is_night_scavenge_active()):
+		pos = actor.position
+		facing = actor.facing_x
+	if fatal_bite:
+		st.record_stat("bites")
+	run.outbreak.bites.erase(id)
+	run.outbreak.turned[id] = TurnedResident.new(site, pos, facing)
+	st.is_alive = false
+	st.injury = 100.0
+	st.history["died_day"] = run.day
+	st.history["turned_day"] = run.day
+	var who := ShelterLayoutConfig.get_survivor_display_name(id)
+	var where := "家属楼" if site == &"" else String(ScavengeLocationDatabase.get_location(site).name)
+	st.death_note = "第 %d 天，%s在%s尸变。" % [run.day, who, where]
+	for other in run.get_alive_survivor_ids():
+		var friend := run.get_survivor_state(other)
+		friend.add_journal_entry(run.day, st.death_note + " 再听见熟悉的脚步，我还会下意识地回头。")
+		friend.mood = maxf(friend.mood - 9, 0)
+		session.survival_stats_changed.emit(other)
+	session.survival_stats_changed.emit(id)
+	return true

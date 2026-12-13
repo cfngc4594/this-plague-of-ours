@@ -81,6 +81,10 @@ static func restore(run: RunState, data: Dictionary) -> bool:
 	run.night_resume = data.night_resume.duplicate(true) if data.get("night_resume") is Dictionary else {}
 	_restore_roster(run, data)
 	if run.outbreak:
+		for id in run.outbreak.turned.keys():
+			var st := run.get_survivor_state(id)
+			if not st or st.is_alive or not st.history.has("turned_day"):
+				run.outbreak.turned.erase(id)
 		for id in run.outbreak.bites.keys():
 			if not run.get_alive_survivor_ids().has(id):
 				run.outbreak.bites.erase(id)
