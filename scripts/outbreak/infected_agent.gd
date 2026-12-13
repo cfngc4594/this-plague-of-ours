@@ -66,6 +66,8 @@ func get_state_label() -> String:
 		return "倒下"
 	if leaving:
 		return "离开"
+	if outside and activity != Activity.BREAK:
+		return "靠近" if facing_x > 0 else "离开"
 	match activity:
 		Activity.LISTEN: return "侧耳听"
 		Activity.FOLLOW: return "循声" if mind.lead == LEAD.SOUND else "追查"
@@ -340,7 +342,7 @@ func _batter(door: InteriorDoor, delta: float) -> void:
 		return
 	_strike_time = hit_interval
 	if door.take_impact(facing_x > 0.0):
-		GameState.emit_noise(door.position, 8.0, &"npc", npc_id, 1.0)
+		GameState.emit_noise(door.position, 8.0, &"impact", npc_id, 1.0)
 		impact.emit(door)
 
 

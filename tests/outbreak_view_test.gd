@@ -74,6 +74,13 @@ func _run() -> void:
 	for i in 77:
 		game.game_flow._process(1.0 / 30)
 	await picture("door", Vector3(-8.32, 1.93, 10.5), 11)
+	var bubble: NpcTargetBubble = game.shelter_hud._npc_bubbles[watch.hunter.npc_id]
+	check(bubble.visible and bubble.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+			"Show the battering status without blocking the door")
+	var waves := game.shelter_hud.sound_wave_layer
+	check(waves.total_red_waves_emitted == 1, "Only the first blow made a red pulse")
+	GameState.emit_noise(Vector3.ZERO, 9, &"player", &"pavle", 0.83)
+	check(waves.total_player_waves_emitted == 1, "Player noise shows in the shelter")
 	await picture("arrival", home, 3)
 	until(STAGE.SEARCH)
 	for i in 133:
@@ -93,6 +100,11 @@ func _run() -> void:
 	game.room_fog_manager.recompute_visibility()
 	game.room_fog_manager.snap_fog_visuals()
 	await picture("night", Vector3(-5.5, 4.88, 11), 20)
+	bubble = game.shelter_hud._npc_bubbles[hunter.npc_id]
+	check(bubble.visible and "推开" in bubble.get_action_tooltip(), "Scavenge prompt for an infected")
+	hunter.is_visible_in_fog = false
+	bubble._process(0)
+	check(not bubble.visible, "Never reveal a hidden infected through its tag")
 	if not folder.is_empty():
 		await _profiles()
 	game.queue_free()

@@ -51,6 +51,8 @@ func get_action_tooltip() -> String:
 		return ""
 	var faction_tag: String = "警惕占屋者" if npc.is_cautious_faction() else "敌对掠夺者"
 	if npc.faction == &"infected":
+		if not GameState.is_combat_mode():
+			return "%s · %s · 点按推开，趁它失衡时离开" % [npc.display_name, npc.get_state_label()]
 		faction_tag = "感染者"
 	var hp_txt: String = "%d/%d" % [int(ceil(npc.hp)), int(npc.max_hp)]
 	if not GameState.is_combat_mode():
@@ -73,7 +75,8 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(npc) or npc.is_downed() or not is_instance_valid(_camera):
 		visible = false
 		return
-	if not GameState.is_night_scavenge_active() or not npc.is_visible_in_fog:
+	var night := GameState.is_night_scavenge_active()
+	if (night and not npc.is_visible_in_fog) or (not night and npc.faction != &"infected"):
 		if _is_hovered:
 			_is_hovered = false
 			npc_hover_changed.emit(npc, false, position)
@@ -84,7 +87,15 @@ func _process(delta: float) -> void:
 		return
 	_pulse_phase += delta * 5.2
 	_animate_hover(delta, true)
-	scale = Vector2.ONE * _get_viewport_scale_compensation()
+	if npc is InfectedAgent and not GameState.is_combat_mode():
+		# A distant tag must not steal clicks on the door or the resident behind it.
+		var ready_to_push := (npc as InfectedAgent).in_reach(GameState.get_selected_survivor() as SurvivorAgent)
+		_mark.can_push = ready_to_push
+		mouse_filter = MOUSE_FILTER_STOP if ready_to_push else MOUSE_FILTER_IGNORE
+		scale = Vector2.ONE * minf(1.24, _get_viewport_scale_compensation())
+	else:
+		mouse_filter = MOUSE_FILTER_STOP
+		scale = Vector2.ONE * _get_viewport_scale_compensation()
 	if _is_hovered and not GameState.is_modal_open():
 		npc_hover_changed.emit(npc, true, Vector2(position.x + pivot_offset.x, position.y + 8.0))
 	var in_combat := GameState.is_combat_mode()

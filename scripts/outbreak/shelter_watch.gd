@@ -151,6 +151,7 @@ func _batter(delta: float) -> void:
 		return
 	seconds = hunter.hit_interval
 	front.take_impact()
+	GameState.emit_noise(hunter.position.lerp(front.position, 0.5), 8.0, &"impact", hunter.npc_id, 1.0)
 	hits += 1
 	if front.integrity.remaining <= 0:
 		stage = Stage.ENTER

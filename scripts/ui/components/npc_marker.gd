@@ -7,6 +7,7 @@ var npc: NightNpcAgent
 var _is_hovered := false
 var _hover_anim := 0.0
 var _pulse_phase := 0.0
+var can_push := false
 var in_combat := false
 var can_backstab := false
 var _equipment: StringName
@@ -52,10 +53,23 @@ func _draw() -> void:
 			state_mark = "占屋者" if npc.is_cautious_faction() else "掠夺者"
 			state_col = Color(0.88, 0.78, 0.54) if npc.is_cautious_faction() else Color(0.92, 0.44, 0.34)
 
+	var infected := not preview and npc.faction == &"infected"
+	if infected:
+		var close := can_push and not in_combat
+		state_mark = "推开  X" if close else npc.display_name + " · " + npc.get_state_label()
+		state_col = ChalkIcons.ACCENT if close or npc.ai_state == NightNpcAgent.AiState.SUSPICIOUS else ChalkIcons.DANGER
+		if not in_combat:
+			anchor.y += 22.0
 	var tsz := font.get_string_size(state_mark, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size)
 	var strip := Rect2(Vector2(cx - tsz.x * 0.5 - 9.0, anchor.y - 2.0), Vector2(tsz.x + 18.0, text_size + 8.0))
 	draw_texture_rect(ChalkIcons.paper_texture(Vector2(96, 30), ChalkIcons.Stock.INK), strip, false, Color(0.08, 0.08, 0.09, 0.9))
 	draw_string(font, Vector2(cx - tsz.x * 0.5, anchor.y + text_size + 1.0), state_mark, HORIZONTAL_ALIGNMENT_LEFT, -1, text_size, state_col)
+
+	if infected and not in_combat:
+		var bar := Rect2(strip.position + Vector2(3, 3), Vector2(2, strip.size.y - 6))
+		draw_rect(bar, state_col)
+		draw_line(strip.end - Vector2(strip.size.x / 2, 0), strip.end - Vector2(strip.size.x / 2, -5), state_col, 2.0)
+		return
 
 	# HP bar (always visible in combat or when injured)
 	if not preview and (in_combat or npc.hp < npc.max_hp or npc.is_alert_or_hostile()):

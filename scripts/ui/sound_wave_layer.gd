@@ -1,7 +1,8 @@
 class_name SoundWaveLayer
 extends Control
 
-## Iconic This War of Mine acoustic radar overlay for Night Scavenging:
+## Noise feedback for the cutaway. Day impacts are visible in the open.
+## At night, show the direction of nearby sounds behind the fog.
 ## - Behind-Wall RED / ORANGE-RED expanding sound wave rings whenever an NPC moves, opens a door,
 ##   or shouts inside a Fog-of-War occluded room (UNEXPLORED / EXPLORED_DIM) so the player can
 ##   track unseen threats by ear!
@@ -44,15 +45,18 @@ func get_active_player_waves() -> Array[Dictionary]:
 
 
 func _on_noise_emitted(world_pos: Vector3, radius: float, source_kind: StringName, source_id: StringName, intensity: float) -> void:
-	if not GameState.is_night_scavenge_active():
+	if not GameState.noise_enabled():
 		return
 
-	var is_npc_source: bool = (source_kind == &"npc")
+	var is_npc_source := source_kind in [&"npc", &"call", &"impact"]
 	if source_kind == &"combat" and source_id != GameState.night_scavenger_id:
 		is_npc_source = true
 
 	if is_npc_source:
-		# Iconic TWoM rule: show red sound waves strictly when the NPC is hidden behind Fog of War!
+		# At home every actor is already visible. Reserve red ripples for
+		# impacts and calls so that quiet footsteps do not flood the screen.
+		if not GameState.is_night_scavenge_active() and source_kind == &"npc":
+			return
 		var visible_in_fog: bool = false
 		if is_instance_valid(GameState.active_fog_manager) and GameState.active_fog_manager.has_method("is_world_point_visible"):
 			visible_in_fog = GameState.active_fog_manager.is_world_point_visible(world_pos)
@@ -103,7 +107,7 @@ func step_visuals(delta: float) -> void:
 
 
 func _draw() -> void:
-	if not is_instance_valid(_camera) or not GameState.is_night_scavenge_active():
+	if not is_instance_valid(_camera) or not GameState.noise_enabled():
 		return
 
 	# 1. Restrained grey-white player noise ripples at feet
@@ -124,7 +128,7 @@ func _draw() -> void:
 			var col2 := Color(0.80, 0.82, 0.85, (1.0 - t2) * 0.26)
 			draw_arc(sp, lerpf(4.0, max_r * 0.72, t2), 0.0, TAU, 28, col2, 1.3, true)
 
-	# 2. Iconic This War of Mine crimson/orange-red behind-wall NPC sound waves!
+	# 2. Impacts and off-screen sounds.
 	for rw in _red_waves:
 		var wp: Vector3 = rw["world_pos"]
 		if _camera.is_position_behind(wp):
