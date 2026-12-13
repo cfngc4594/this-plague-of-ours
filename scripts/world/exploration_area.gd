@@ -130,7 +130,7 @@ func _spawn_infected(loc: Dictionary, people: Dictionary) -> void:
 		var hunter := preload("res://scenes/characters/infected.tscn").instantiate() as InfectedAgent
 		_npcs_root.add_child(hunter)
 		hunter.configure(spec, search_graph, loc.room_bays, record)
-		if people.get(String(spec.id)) is Dictionary and not hunter.is_downed():
+		if InfectedAgent.can_resume(people.get(String(spec.id))) and not hunter.is_downed():
 			hunter.restore_presence(people[String(spec.id)])
 
 

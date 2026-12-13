@@ -491,6 +491,34 @@ func capture_presence() -> Dictionary:
 	}
 
 
+## A damaged optional snapshot must not prevent the current room loading.
+## Older checkpoints may omit later timers and the wind-up target.
+static func can_resume(data: Variant) -> bool:
+	if not data is Dictionary or not data.has("x") or not data.has("y"):
+		return false
+	for key in ["x", "y", "facing", "rising", "pause", "activity", "stagger", "call",
+			"strike", "cooldown", "windup"]:
+		if data.has(key) and not _number(data[key]):
+			return false
+	for key in ["inspect", "turned", "leaving", "outside"]:
+		if data.has(key) and not data[key] is bool:
+			return false
+	for key in ["victim", "door"]:
+		if data.has(key) and not data[key] is String:
+			return false
+	if data.get("memory") is Dictionary:
+		for key in ["lead", "x", "y", "age", "strength", "sight_x", "sight_y", "sight_age"]:
+			if data.memory.has(key) and not _number(data.memory[key]):
+				return false
+		if data.memory.has("room") and not data.memory.room is String:
+			return false
+	return true
+
+
+static func _number(value: Variant) -> bool:
+	return (value is float or value is int) and is_finite(float(value))
+
+
 func restore_presence(data: Dictionary) -> void:
 	position = _nav_graph.resume_point(data.get("x", position.x), data.get("y", position.y))
 	facing_x = float(data.get("facing", facing_x))

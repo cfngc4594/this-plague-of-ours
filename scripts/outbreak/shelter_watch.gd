@@ -339,7 +339,7 @@ func resume(data: Dictionary) -> void:
 		_kind = &"listener"
 	if stage in [Stage.APPROACH, Stage.BATTER, Stage.ENTER, Stage.SEARCH, Stage.RETREAT]:
 		_spawn()
-		if data.get("actor") is Dictionary:
+		if InfectedAgent.can_resume(data.get("actor")):
 			hunter.restore_presence(data.actor)
 			# The exterior pavement isn't part of the indoor navigation graph.
 			if stage != Stage.SEARCH:

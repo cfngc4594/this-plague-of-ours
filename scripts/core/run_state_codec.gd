@@ -83,10 +83,10 @@ static func restore(run: RunState, data: Dictionary) -> bool:
 	if run.outbreak:
 		for id in run.outbreak.turned.keys():
 			var st := run.get_survivor_state(id)
-			if not st or st.is_alive or not st.history.has("turned_day"):
+			if not st or st.is_alive or not st.history.has("turned_day") or ShelterLayoutConfig.get_survivor_config(id).is_empty():
 				run.outbreak.turned.erase(id)
 		for id in run.outbreak.bites.keys():
-			if not run.get_alive_survivor_ids().has(id):
+			if not run.get_alive_survivor_ids().has(id) or ShelterLayoutConfig.get_survivor_config(id).is_empty():
 				run.outbreak.bites.erase(id)
 	_restore_shelter(run, data)
 	_restore_locations(run, data)

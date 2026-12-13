@@ -38,9 +38,9 @@ static func restore(data: Variant) -> TurnedResident:
 		if not (data.get(key) is float or data.get(key) is int) or not is_finite(float(data[key])):
 			return null
 	var record := TurnedResident.new(place, Vector3(data.x, data.y, 0), data.facing)
-	if data.get("presence") is Dictionary:
+	if InfectedAgent.can_resume(data.get("presence")):
 		record.presence = data.presence.duplicate(true)
-	record.departed = data.get("departed") == true
+	record.departed = data.get("departed") is bool and data.departed
 	return record
 
 

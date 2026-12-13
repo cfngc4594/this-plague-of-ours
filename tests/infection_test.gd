@@ -154,6 +154,15 @@ func _conversion_record() -> void:
 	data.outbreak.bites[String(RIDER)] = BiteClock.new(0).snapshot()
 	data.outbreak.turned.unknown = record.snapshot()
 	check(copy.from_dict(data) and copy.outbreak.turned.keys() == [RIDER] and copy.outbreak.bites.is_empty(), "Reject conflicting records")
+	data.survivor_roster.append("unknown")
+	data.survivors.unknown = data.survivors.pavle.duplicate(true)
+	data.survivors.unknown.survivor_id = "unknown"
+	for partial in [{"outside": true}, {"x": [], "y": 0}, {"x": 2, "y": 3.2, "windup": "bad"},
+			{"x": 2, "y": 3.2, "memory": {"sight_x": [1]}}, {"x": 1, "y": 0, "door": 1}]:
+		data.outbreak.turned.pavle.presence = partial
+		check(copy.from_dict(data) and copy.outbreak.turned.keys() == [RIDER], "Keep only known former residents")
+		var fallback := copy.outbreak.turned[RIDER]
+		check(fallback.spot.is_equal_approx(actor.position) and fallback.presence.is_empty(), "Recover the original room from a partial checkpoint")
 
 
 func _watch() -> ShelterWatch:
