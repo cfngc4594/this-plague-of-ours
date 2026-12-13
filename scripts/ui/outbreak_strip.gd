@@ -144,6 +144,10 @@ func _outside(actor: SurvivorAgent, delta: float) -> void:
 			_danger = npc.is_alert_or_hostile()
 
 
+func current_response() -> OutbreakResponse:
+	return _world.area.response if is_instance_valid(_world.area) else null
+
+
 func _process(delta: float) -> void:
 	var area := _world.area
 	visible = is_instance_valid(area) and area.response != null and not GameState.is_modal_open() \

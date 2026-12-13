@@ -399,6 +399,8 @@ func _on_npc_registered(npc_node: Node) -> void:
 		return
 	var bubble := preload("res://scenes/ui/npc_target_bubble.tscn").instantiate() as NpcTargetBubble
 	bubble.setup(npc, _camera)
+	if outbreak_strip and npc is InfectedAgent:
+		bubble.response = outbreak_strip.current_response()
 	bubble.npc_clicked.connect(func(clicked_npc: NightNpcAgent) -> void:
 		npc_attack_activated.emit(clicked_npc)
 	)

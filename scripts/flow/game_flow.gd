@@ -418,6 +418,10 @@ func _on_endless_mode_requested() -> void:
 
 
 func _on_warning() -> void:
+	# Slot selection and help are non-modal. Don't leave the countdown
+	# and the only touch controls behind them when a patrol arrives.
+	GameState.cancel_placement_mode()
+	_hud.controls.close_menu()
 	life.reset()
 	voices.clear()
 	_hud.close_action_popup()

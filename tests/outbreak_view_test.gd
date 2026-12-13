@@ -104,11 +104,16 @@ func _run() -> void:
 	check(hud.controls._hint_panel.get_global_rect().end.y <= hud.controls.size.y, "Help fits")
 	hud.controls.close_menu()
 	var strip := game.shelter_hud.outbreak_strip
+	GameState.start_placement_mode(&"bed")
+	hud.toggle_controls_hint()
+	check(GameState.is_placement_mode and hud.controls._hint_panel.visible, "Preparing to build with help open")
 	GameState.run_state.day_minutes = 650
 	until(STAGE.WARNING)
 	await picture("warning", home, 20)
 	check(AudioManager._sfx_last_played_msec.has(&"street_warning"), "Footsteps before entry")
 	check("7秒" in strip.headline, "Visible warning countdown")
+	check(not GameState.is_placement_mode and not hud.controls._hint_panel.visible and strip.is_visible_in_tree(),
+			"Incoming search restores touch commands before entry")
 	_tap(strip.status)
 	check(game.shelter_camera._target_pos.x < 0, "Can pan to the entry")
 	until(STAGE.APPROACH)
@@ -163,10 +168,15 @@ func _run() -> void:
 	hunter.position.x = actor.position.x + 0.75
 	await picture("reach", Vector3.ZERO, 4)
 	check(not strip.buttons[&"evade"].disabled, "Push offered in reach")
+	check(bubble.mouse_filter == Control.MOUSE_FILTER_STOP and bubble._mark.can_push, "Badge ready at arm's length")
 	_tap(strip.buttons[&"evade"])
 	check(hunter.stagger > 0, "Touch order makes it stumble")
 	check(AudioManager._sfx_last_played_msec.has(&"evade") and AudioManager._sfx_last_take.has(&"infected_call"),
 			"Call and push cues")
+	hunter.stagger = 0.0
+	bubble._process(0)
+	check(hunter.in_reach(actor) and not bubble._mark.can_push and bubble.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+			"Cooldown also disables the floating push prompt")
 	hunter.is_visible_in_fog = false
 	bubble._process(0)
 	strip._process(0)

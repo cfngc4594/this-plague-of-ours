@@ -10,6 +10,7 @@ signal npc_hover_changed(npc: NightNpcAgent, hovered: bool, screen_pos: Vector2)
 const Mark = preload("res://scripts/ui/components/npc_marker.gd")
 
 var npc: NightNpcAgent
+var response: OutbreakResponse
 var _pulse_phase: float = 0.0
 
 @onready var _mark: Mark = $Visual
@@ -89,7 +90,10 @@ func _process(delta: float) -> void:
 	_animate_hover(delta, true)
 	if npc is InfectedAgent and not GameState.is_combat_mode():
 		# A distant tag must not steal clicks on the door or the resident behind it.
-		var ready_to_push := (npc as InfectedAgent).in_reach(GameState.get_selected_survivor() as SurvivorAgent)
+		var ready_to_push := response != null and response.escape_cooldown <= 0 and \
+				(npc as InfectedAgent).in_reach(GameState.get_selected_survivor() as SurvivorAgent)
+		if not ready_to_push and _is_hovered:
+			_on_mouse_exited()
 		_mark.can_push = ready_to_push
 		mouse_filter = MOUSE_FILTER_STOP if ready_to_push else MOUSE_FILTER_IGNORE
 		scale = Vector2.ONE * minf(1.24, _get_viewport_scale_compensation())

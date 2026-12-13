@@ -36,6 +36,7 @@ func _run() -> void:
 	game.shelter_hud.story.skip()
 	_refresh()
 	_first_morning()
+	_last_minute_repairs()
 	_fortified()
 	_upper_floors()
 	_circle_back()
@@ -128,6 +129,29 @@ func _first_morning() -> void:
 	game.game_flow.confirm_overnight({&"pavle": &"guard", &"katia": &"sleep"})
 	check(watch.stage == Stage.QUIET and run.day == 2 and gate.integrity.remaining == 0,
 			"Dawn resets the watch but does not fix a broken door")
+
+
+func _last_minute_repairs() -> void:
+	_new_day()
+	rider.position = gate.get_interaction_stand_point(rider.position)
+	check(rider.command_interact_with(gate, false, &"brace"), "Start reinforcement")
+	rider.step_simulation(0.15)
+	run.day_minutes = 650
+	_advance(0.05)
+	check(watch.stage == Stage.WARNING and gate.is_working(), "Early warning does not abort existing repairs")
+	for i in 60:
+		rider.step_simulation(0.05)
+		_advance(0.05)
+	check(gate.integrity.remaining == 8 and watch.stage == Stage.WARNING, "Can finish before contact")
+	_new_day()
+	run.day_minutes = 650
+	check(_until(Stage.APPROACH), "Approach before late repair")
+	rider.position = gate.get_interaction_stand_point(rider.position)
+	rider.command_interact_with(gate, false, &"brace")
+	rider.step_simulation(0.15)
+	var stock := run.inventory.duplicate()
+	check(gate.is_working() and _until(Stage.BATTER) and not gate.is_working() and stock == run.inventory,
+			"Unfinished repairs at first contact are cancelled without charge")
 
 
 func _fortified() -> void:

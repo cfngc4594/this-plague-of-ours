@@ -312,6 +312,7 @@ func outbreak_action(action: StringName) -> bool:
 	var actor := GameState.get_selected_survivor() as SurvivorAgent
 	if not actor or not actor.visible:
 		return false
+	GameState.cancel_placement_mode()
 	shelter_hud.close_action_popup()
 	match action:
 		&"cover":

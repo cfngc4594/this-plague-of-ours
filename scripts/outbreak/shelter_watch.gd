@@ -93,7 +93,10 @@ func _warn() -> void:
 	alarmed = _state.street.level >= StreetNoise.NOTICE
 	_kind = OutbreakSites.street_kind(_day)
 	_set_flags()
-	front.suspend_work()
+	# A visitor ducks away at the warning. Residents already fixing the
+	# gate still have until the searcher actually reaches the doorstep.
+	if not DoorIntegrity.is_upkeep(front.active_action_id):
+		front.suspend_work()
 	_slow_down()
 	AudioManager.play_sfx(&"street_warning", -1.0, 0.04, 0.5, Vector3(CURB, 0, 0))
 	warning.emit()
