@@ -52,9 +52,9 @@
 - `exterior_utility_pole.glb` / `exterior_dead_tree.glb` / `exterior_pine_tree.glb` / `exterior_yard_fence.glb` / `exterior_streetlamp.glb` — 歪斜电线杆、枯树、冬日松柏、残破院墙栅栏、夜街路灯
 
 ### 4. 骨骼角色模型 (`assets/models/characters/`)
-- `survivor_pavle.glb` — 帕夫洛（可操控幸存者）
-- `survivor_katia.glb` — 卡蒂娅（可操控幸存者）
-- `survivor_bruno.glb` — 布鲁诺（可招募第 3 名幸存者）
+- `survivor_pavle.glb` — 周远（可操控幸存者）
+- `survivor_katia.glb` — 林岚（可操控幸存者）
+- `survivor_bruno.glb` — 马师傅（可招募第 3 名幸存者）
 - `npc_squatter.glb` — 夜晚警惕占屋者
 - `npc_raider.glb` — 夜晚武装掠夺者
 - `visitor_trader.glb` — 庇护所前门流浪商人/访客
@@ -92,8 +92,17 @@
 
 ## 五、炭笔肖像纹理 (`assets/textures/portraits/`)
 
-- 规格：`256 × 256` 黑白灰度 PNG（高对比度炭笔素描质感，单张约 `45 KB`）。
-- 对应关系：`portrait_pavle.png`、`portrait_katia.png`、`portrait_bruno.png`、`portrait_franko.png`、`portrait_neighbor_mother.png`、`portrait_neighbor_elder.png`、`portrait_neighbor_craftsman.png`、`portrait_neighbor_father.png`。
+[北岭群像](../textures/portraits/beiling.png) 由内置 imagegen 生成。游戏在 `ModelLibrary.get_portrait_texture` 中把三行三列的原图切成九个 AtlasTexture，四边各留 4 像素。按从左到右、从上到下的顺序分别是周远、林岚、马师傅、老邱、借药的母亲、退休水暖工、老梁、年轻父亲、退休女工。角色和事件 ID 沿用旧档的值。
+
+<details>
+<summary>北岭群像的最终提示词</summary>
+
+Use case: illustration-story. Design one square 3 by 3 sprite atlas for an original narrative survival game set in a declining northern Chinese factory town in winter. The canvas consists of EXACTLY nine EQUAL SQUARE tiles with edges touching, evenly spaced at 1/3 and 2/3 width and height. NO gutters, lines, captions, frames, panels, text, lettering, logos, icons, watermarks. Each tile contains ONE individual centered Chinese adult, separate head-and-shoulders portrait from crown to upper chest on the same dark rough graphite background. Keep all heads completely inside their own square with space above. Faces should fill about 65% of tile height. Hand-drawn realist charcoal and white chalk on black paper, visible crosshatching with smudged grain and striking highlights from upper left, dimensional whites on faces, tired yet dignified expressions, vivid individual character, readable small. No glossy retouching. Monochrome warm silver with one very subtle muted mustard yellow accent on rider helmet ONLY.
+Top row left: main character, lean young Chinese man 26, wary determined dark eyes, wind-chapped cheeks, short black bangs under a battered open-face yellow electric scooter delivery helmet with chin strap, winter courier jacket with reflective tape over shoulders. Top row middle: woman 34, thoughtful and exhausted, black hair tied in a low messy ponytail with loose wisps framing a slightly angular face, quilted jacket, knitted scarf. Top row right: stocky 53 year old factory canteen cook, wire-rim glasses over round face, sparse greying hair and short moustache, dark padded work coat.
+Middle row left: wiry male 45 market peddler in a wool cap and sheepskin collar, sideways knowing gaze, stubble. Middle row middle: young worried mother 31, center-parted straight bob, patterned thick shawl. Middle row right: 76 year old retired male plumber, lined long face, thin white hair, faded work cap, cotton jacket.
+Bottom row left: broad square jawed male 48 maintenance foreman, buzz cut and soot on face, mechanic's coveralls. Bottom row middle: anxious young father 29, round glasses, unruly wavy hair, hooded puffer. Bottom row right: warm but resolute retired woman 61 with silver hair neatly pinned back, buttoned floral padded coat. Make each person a distinct original individual. Match scale and contrast between all nine.
+
+</details>
 
 ## 六、重新批量生成默认资产命令
 

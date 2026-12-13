@@ -9,19 +9,14 @@ extends RefCounted
 ##   special unshaded / glowing / glass material slots (Ember_Glow, Dial_Glow, Bulb_Glow, etc.).
 ## - Safe hot-swap friendly: returns `null` cleanly if an external `.glb` file is absent.
 
-const PORTRAIT_MAP: Dictionary = {
-	&"pavle": "res://assets/textures/portraits/portrait_pavle.png",
-	&"katia": "res://assets/textures/portraits/portrait_katia.png",
-	&"bruno": "res://assets/textures/portraits/portrait_bruno.png",
-	&"trader_franko": "res://assets/textures/portraits/portrait_franko.png",
-	&"recruit_bruno": "res://assets/textures/portraits/portrait_bruno.png",
-	&"neighbor_mother_meds": "res://assets/textures/portraits/portrait_neighbor_mother.png",
-	&"neighbor_elder_food": "res://assets/textures/portraits/portrait_neighbor_elder.png",
-	&"neighbor_haul_help": "res://assets/textures/portraits/portrait_neighbor_craftsman.png",
-	&"neighbor_wood_fuel": "res://assets/textures/portraits/portrait_neighbor_father.png",
-	&"delayed_gift": "res://assets/textures/portraits/portrait_neighbor_mother.png",
+const PORTRAIT_SHEET := "res://assets/textures/portraits/beiling.png"
+const PORTRAIT_MAP := {
+	&"pavle": 0, &"katia": 1, &"bruno": 2, &"recruit_bruno": 2,
+	&"trader_franko": 3, &"neighbor_mother_meds": 4, &"neighbor_elder_food": 5,
+	&"neighbor_haul_help": 6, &"neighbor_wood_fuel": 7, &"delayed_gift": 8,
 }
 
+static var _faces: Dictionary[int, AtlasTexture] = {}
 static var _scene_cache: Dictionary = {} # String -> PackedScene
 static var _portrait_cache: Dictionary = {} # String -> Texture2D
 
@@ -231,10 +226,21 @@ static func count_triangles_in_subtree(root: Node) -> int:
 
 
 static func get_portrait_texture(key: StringName) -> Texture2D:
-	var path: String = String(PORTRAIT_MAP.get(key, ""))
-	if path.is_empty():
+	var cell: int = PORTRAIT_MAP.get(key, -1)
+	if cell < 0:
 		return null
-	return load_texture(path)
+	if not _faces.has(cell):
+		var atlas := load_texture(PORTRAIT_SHEET)
+		if atlas == null:
+			return null
+		var face := AtlasTexture.new()
+		var side := atlas.get_size() / 3.0
+		face.atlas = atlas
+		# Leave the charcoal seams between prints out of the photo crops.
+		face.region = Rect2(Vector2(cell % 3, floori(cell / 3.0)) * side, side).grow(-4.0)
+		face.filter_clip = true
+		_faces[cell] = face
+	return _faces[cell]
 
 
 static func get_portrait_by_style(style_idx: int) -> Texture2D:

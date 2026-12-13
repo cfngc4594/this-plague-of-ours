@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bxlm7yg83gddr"
-path="res://.godot/imported/portrait_katia.png-73098df27afd270067ba0aa40efc4ffb.ctex"
+uid="uid://cyjg2j8hosi2p"
+path="res://.godot/imported/beiling.png-b53077f54516fef6f360392ce6a69a10.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/portraits/portrait_katia.png"
-dest_files=["res://.godot/imported/portrait_katia.png-73098df27afd270067ba0aa40efc4ffb.ctex"]
+source_file="res://assets/textures/portraits/beiling.png"
+dest_files=["res://.godot/imported/beiling.png-b53077f54516fef6f360392ce6a69a10.ctex"]
 
 [params]
 

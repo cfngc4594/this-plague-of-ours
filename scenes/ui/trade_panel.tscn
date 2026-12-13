@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://scripts/ui/components/modal_shell.gd" id="shell"]
 [ext_resource type="Theme" path="res://scenes/ui/chalk_theme.tres" id="1_7ueep"]
 [ext_resource type="Script" path="res://scripts/ui/trade_panel.gd" id="2_6g5g5"]
-[ext_resource type="Texture2D" path="res://assets/textures/portraits/portrait_franko.png" id="3_gnrap"]
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_panel.gd" id="4_n8u8q"]
 [ext_resource type="Script" path="res://scripts/ui/components/barter_scale.gd" id="5_efxj3"]
 [ext_resource type="Script" path="res://scripts/ui/components/chalk_button.gd" id="6_p8p72"]
@@ -80,7 +79,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_eft8j")
 [node name="Portrait" type="TextureRect" parent="Center/ModalShell/Header/PortraitFrame" unique_id=2088207425]
 custom_minimum_size = Vector2(48, 48)
 layout_mode = 2
-texture = ExtResource("3_gnrap")
+unique_name_in_owner = true
 expand_mode = 1
 stretch_mode = 6
 

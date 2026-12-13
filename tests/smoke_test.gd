@@ -1616,10 +1616,10 @@ func _run_all_tests() -> void:
 	main._unhandled_key_input(f2_key)
 	_assert(GameState.charcoal_enabled == was_charcoal and ProceduralMaterials.is_global_charcoal_enabled() == GameState.charcoal_enabled and main.charcoal_overlay.visible == GameState.charcoal_enabled, "Pressing KEY_F2 synchronously restores both 3D surface charcoal and post-process overlay")
 
-	# Q4. Verify all 8 high-contrast B&W charcoal portrait textures & seamless hatching textures load cleanly
+	# Q4. Verify all 9 county portrait atlas regions & seamless hatching textures load cleanly
 	var portrait_keys: Array[StringName] = [
 		&"pavle", &"katia", &"bruno", &"trader_franko",
-		&"neighbor_mother_meds", &"neighbor_elder_food", &"neighbor_haul_help", &"neighbor_wood_fuel",
+		&"neighbor_mother_meds", &"neighbor_elder_food", &"neighbor_haul_help", &"neighbor_wood_fuel", &"delayed_gift",
 	]
 	var portraits_ok: bool = true
 	for pk in portrait_keys:
@@ -1627,7 +1627,7 @@ func _run_all_tests() -> void:
 		if ptex == null or ptex.get_width() < 128 or ptex.get_height() < 128:
 			portraits_ok = false
 			push_error("Missing or invalid charcoal portrait texture for key: %s" % String(pk))
-	_assert(portraits_ok, "All 8 charcoal sketch portrait textures loaded cleanly (256x256)")
+	_assert(portraits_ok, "All 9 town portraits load from the atlas")
 	_assert(FileAccess.file_exists("res://assets/models/ART_PIPELINE.md"), "Art asset replacement guide res://assets/models/ART_PIPELINE.md present")
 
 	# Q5. Verify SurvivorCard layout has ZERO text overflow with 3 warning tags + status and TopRight hint starts clean

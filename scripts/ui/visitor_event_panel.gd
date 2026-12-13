@@ -37,7 +37,7 @@ func _render_event() -> void:
 
 	var gp: Dictionary = GameState.run_state.visitor_state.get("gift_payload", {})
 	var portrait_id := StringName(gp.get("source_event_id", "")) if _event_id == "delayed_gift" else StringName(_event_id)
-	_portrait_rect.texture = ModelLibrary.get_portrait_texture(portrait_id)
+	_portrait_rect.texture = ModelLibrary.get_portrait_texture(portrait_id if portrait_id != &"" else &"delayed_gift")
 	_portrait_frame.visible = _portrait_rect.texture != null
 
 	if _event_id == "delayed_gift":

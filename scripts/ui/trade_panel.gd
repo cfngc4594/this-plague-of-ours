@@ -28,6 +28,7 @@ var _feedback_text: String = ""
 
 func _ready() -> void:
 	hide()
+	%Portrait.texture = ModelLibrary.get_portrait_texture(&"trader_franko")
 	%PauseButton.pressed.connect(close_panel)
 	%LeaveButton.pressed.connect(_on_dismiss_trader_pressed)
 	_clear_btn.pressed.connect(func() -> void:
