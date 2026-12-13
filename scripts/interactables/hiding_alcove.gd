@@ -8,6 +8,7 @@ extends InteractableBase
 ## - Leaving happens seamlessly when clicking the floor, another interactable, or ambushing an NPC.
 ## - Zero extra dynamic lights (GL Compatibility safe); all geometry lives under `Visual`.
 
+const EXPOSED := "已暴露"
 var _shadow_mat: StandardMaterial3D
 var _is_occupied: bool = false
 
@@ -80,8 +81,8 @@ func get_work_status_text() -> String:
 	if GameState.run_state and GameState.run_state.outbreak:
 		var actor := GameState.get_survivor(active_worker_id) as SurvivorAgent
 		if actor and actor.is_hiding() and not actor.is_hiding_undetected():
-			return "藏身处已暴露"
-		return "躲藏中" if GameState.is_night_scavenge_active() else "藏在" + display_label
+			return EXPOSED
+		return "躲藏中" if GameState.is_night_scavenge_active() else display_label
 	return "暗影潜行中"
 
 

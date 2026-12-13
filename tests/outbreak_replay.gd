@@ -77,6 +77,7 @@ func _process(delta: float) -> void:
 			if watch.stage == Stage.ENTER:
 				_check(watch.hits == 5 and watch.front.integrity.remaining == 0, "Entrance breached by repeated impacts")
 				_check(rider.is_hiding_undetected() and neighbor.is_hiding_undetected(), "Both residents took cover")
+				_check_cards()
 				step += 1
 		2:
 			if watch.stage == Stage.SEARCH:
@@ -117,6 +118,14 @@ func _process(delta: float) -> void:
 	if elapsed > 105:
 		_check(false, "Replay timed out at step %d" % step)
 		_finish()
+
+
+func _check_cards() -> void:
+	for card: SurvivorCard in game.shelter_hud._switcher_panel._cards.values():
+		var label := card._status_label
+		var text_width := label.get_theme_font("font").get_string_size(label.text,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+		_check("楼" in label.text and text_width <= label.size.x, "Cover location fits " + card.display_name)
 
 
 func _frame() -> void:

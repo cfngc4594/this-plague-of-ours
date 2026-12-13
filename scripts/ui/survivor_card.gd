@@ -298,7 +298,8 @@ func _refresh_text_colors() -> void:
 		return
 	if is_busy:
 		_status_label.text = "● " + status_text
-		_status_label.add_theme_color_override("font_color", ChalkIcons.PAPER)
+		var exposed := status_text == HidingAlcove.EXPOSED
+		_status_label.add_theme_color_override("font_color", ChalkIcons.DANGER if exposed else ChalkIcons.PAPER)
 	else:
 		_status_label.text = status_text
 		_status_label.add_theme_color_override("font_color", ChalkIcons.MUTED)

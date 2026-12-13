@@ -82,6 +82,6 @@ static func apartment_shadows() -> Array[Dictionary]:
 				"floor": 0, "x": 0.06, "z": -1.62},
 		{"id": "shadow_u", "type": "hiding_alcove", "label": "二楼管井",
 				"floor": 1, "x": -1.82, "z": -1.64},
-		{"id": "shadow_t", "type": "hiding_alcove", "label": "三楼杂物间",
+		{"id": "shadow_t", "type": "hiding_alcove", "label": "三楼库房",
 				"floor": 2, "x": -0.22, "z": -1.62},
 	]
