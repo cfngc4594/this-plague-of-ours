@@ -12,6 +12,9 @@ var lead := Lead.NONE
 var point := Vector3.ZERO
 var age := 0.0
 var strength := 0.0
+# In a short daylight visit, inspect a landing on each floor before
+# revisiting a storey. Night residents have time to cover every room.
+var check_landings := false
 var room := ""
 var checked: Array[String] = []
 var rooms: Dictionary[String, Vector3] = {}
@@ -80,6 +83,13 @@ func finish_room() -> void:
 	room = ""
 
 
+func inspected_storeys(graph: NavGraph) -> Dictionary:
+	var seen := {}
+	for id in checked:
+		seen[graph.snap_y_to_floor(rooms[id].y)] = true
+	return seen
+
+
 ## Choose by actual walking distance, including stairs. Spread a pair
 ## over different rooms, and leave the last room until later on a new lap.
 func choose_room(here: Vector3, graph: NavGraph, claimed: Array[String]) -> bool:
@@ -92,6 +102,7 @@ func choose_room(here: Vector3, graph: NavGraph, claimed: Array[String]) -> bool
 			checked.append(last)
 	room = ""
 	var best := INF
+	var storeys := inspected_storeys(graph) if check_landings else {}
 	for id in rooms:
 		if checked.has(id):
 			continue
@@ -99,6 +110,8 @@ func choose_room(here: Vector3, graph: NavGraph, claimed: Array[String]) -> bool
 		if path.is_empty() and here.distance_to(rooms[id]) > 0.1:
 			continue
 		var score := graph.get_path_length(path) + (12.0 if claimed.has(id) else 0.0)
+		if storeys.has(graph.snap_y_to_floor(rooms[id].y)):
+			score += 15.0
 		if score < best:
 			room = id
 			best = score

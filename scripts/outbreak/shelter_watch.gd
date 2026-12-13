@@ -12,7 +12,8 @@ signal passed
 const CURB := -13.5
 const STOOP := -9.91
 const INSIDE := ShelterLayoutConfig.WALKABLE_X_MIN
-const QUIET_LIMIT := 23.0
+const MIN_SWEEP := 23.0
+const MAX_QUIET := 40.0
 const ENTRY_WARNING := 7.0
 
 var stage := Stage.QUIET
@@ -69,6 +70,7 @@ func _spawn() -> void:
 	hunter.set_process(false)
 	var spec := OutbreakSites.profile(&"street", _kind, 0, CURB)
 	hunter.configure(spec, _floorplan, ShelterLayoutConfig.get_room_bays())
+	hunter.mind.check_landings = true
 	hunter.position.x = CURB
 	hunter.outside = true
 	hunter.caught.connect(resident_caught.emit)
@@ -174,7 +176,12 @@ func _search(delta: float) -> void:
 		quiet = 0.0
 	else:
 		quiet += delta
-	if quiet >= QUIET_LIMIT:
+	if quiet < MIN_SWEEP:
+		return
+	# Give the searcher time to turn around at the last landing. A
+	# changed layout can never trap the household in an endless search.
+	if quiet >= MAX_QUIET or (hunter.activity != InfectedAgent.Activity.LISTEN and
+			hunter.mind.inspected_storeys(_floorplan).size() == _floorplan.floor_levels.size()):
 		hunter.head_out()
 
 

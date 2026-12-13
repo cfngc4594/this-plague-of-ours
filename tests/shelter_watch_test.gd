@@ -37,6 +37,7 @@ func _run() -> void:
 	_refresh()
 	_first_morning()
 	_fortified()
+	_upper_floors()
 	_cover()
 	_counterplay()
 	_checkpoint()
@@ -136,6 +137,29 @@ func _fortified() -> void:
 	check(_until(Stage.CLEAR, 16), "No evidence, gives up at a reinforced door")
 	check(gate.integrity.remaining == 3 and run.outbreak.intrusions == 0, "Held entrance")
 	check(not run.outbreak.active and not run.outbreak.entry_busy, "Safe to repair")
+
+
+func _upper_floors() -> void:
+	# Let the real daylight search run out of leads, without any debug
+	# destinations or sounds. Both residents actually walk to cover.
+	for day in [1, 2, 3]:
+		_new_day()
+		run.day = day
+		run.day_minutes = 840
+		_advance(0.1)
+		check(watch.seek_cover() == 2, "Both residents have cover")
+		var stops := {}
+		for i in 1800:
+			for resident in [rider, neighbor]:
+				resident.step_simulation(0.05)
+			game.game_flow._process(0.05)
+			if watch.stage == Stage.CLEAR:
+				break
+			if watch.stage == Stage.SEARCH and watch.hunter.activity == InfectedAgent.Activity.LISTEN:
+				stops[roundi(watch.hunter.position.y / 3.2)] = true
+		check(stops.size() == 3, "Day %d checked all three storeys before leaving %s" % [day, stops])
+		check(watch.stage == Stage.CLEAR and rider.is_hiding_undetected() and neighbor.is_hiding_undetected(),
+				"Search eventually ends without seeing through cover")
 
 
 func _loud() -> void:
