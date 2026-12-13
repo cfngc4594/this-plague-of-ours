@@ -14,6 +14,8 @@ var _clock: BiteClock
 var _now: float
 var _doses: int
 var _selected: bool
+var _at_home: Array[StringName] = []
+var _waiting_ink: Texture2D
 var _touch := DisplayServer.is_touchscreen_available()
 var _ink: Texture2D
 var _action: Texture2D
@@ -25,6 +27,7 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	size = Vector2(342, 59)
 	_font = ChalkIcons.get_ui_font()
+	_waiting_ink = ChalkIcons.paper_texture(Vector2(342, 38), ChalkIcons.Stock.INK, 2)
 	_ink = ChalkIcons.paper_texture(Vector2(221, 60), ChalkIcons.Stock.INK, 0)
 	_action = ChalkIcons.paper_texture(Vector2(120, 60), ChalkIcons.Stock.INK, 2)
 	for target: BaseButton in [focus, use]:
@@ -66,16 +69,27 @@ func refresh() -> void:
 			if not _clock or outbreak.bites[id].due < _clock.due:
 				patient = id
 				_clock = outbreak.bites[id]
-	visible = _clock != null
+	_at_home.clear()
+	if GameState.is_night_scavenge_active():
+		for id in outbreak.bites:
+			if id != GameState.night_scavenger_id:
+				_at_home.append(id)
+	visible = _clock != null or not _at_home.is_empty()
+	focus.visible = _clock != null
+	use.visible = _clock != null
 	if not visible:
 		return
+	size.y = (59 if _clock else 0) + 39 * _at_home.size()
 	_now = GameState.campaign_minutes()
+	if not _clock:
+		queue_redraw()
+		return
 	_doses = GameState.infection.doses()
 	use.disabled = _selected and (_doses == 0 or _clock.remaining(_now) == 0)
 	if not _selected:
 		use.tooltip_text = "先选中这位伤员"
 	elif _doses == 0:
-		use.tooltip_text = "厂职工医院的一楼药房、三楼药库能找到阻断剂。夜里要放在随身背包里。"
+		use.tooltip_text = "厂职工医院的一楼药房、三楼药库能找到阻断剂。带在身上可立即使用，也可以回家后再用。"
 	else:
 		use.tooltip_text = "用一支阻断剂，解除当前感染。外伤需要另行包扎。"
 	queue_redraw()
@@ -86,6 +100,10 @@ func _line(text: String, x: float, y: float, w: float, px: int, ink: Color) -> v
 
 
 func _draw() -> void:
+	var top := 60 if _clock else 0
+	for id in _at_home:
+		_draw_waiting(id, top)
+		top += 39
 	if not _clock:
 		return
 	var tint := RUST if _clock.stage(_now) == BiteClock.Stage.LATENT else RED
@@ -113,9 +131,30 @@ func _draw() -> void:
 	if not _selected:
 		_line("切换伤员", 247, 35, 85, 16, PAPER)
 	elif _doses == 0:
-		_line("无阻断剂", 245, 25, 92, 16, PAPER)
-		_line("厂医院有药" if GameState.is_night_scavenge_active() else "厂职工医院", 245, 45, 92, 13, RUST)
+		_line("背包没药" if GameState.is_night_scavenge_active() else "无阻断剂", 245, 25, 92, 16, PAPER)
+		var hint := "厂职工医院"
+		if GameState.is_night_scavenge_active():
+			hint = "回家可用药" if GameState.run_state.get_item_count(&"blocker") > 0 else "厂医院有药"
+		_line(hint, 245, 45, 92, 13, RUST)
 	else:
 		ChalkIcons.draw_icon(self, &"blocker", Vector2(241, 30), 14, PAPER)
 		_line("阻断剂 ×%d" % _doses, 258, 25, 80, 15, PAPER)
 		_line("立即使用" if _touch else "使用   [T]", 258, 45, 78, 14, RUST)
+
+
+## This is a reminder, not a remote treatment or selection target.
+func _draw_waiting(id: StringName, top: float) -> void:
+	var clock := GameState.infection.clock_for(id)
+	if not clock:
+		return
+	var who := ShelterLayoutConfig.get_survivor_display_name(id)
+	var expired := clock.remaining(_now) == 0
+	var color := RUST if clock.stage(_now) == BiteClock.Stage.LATENT else RED
+	draw_texture_rect(_waiting_ink, Rect2(0, top, size.x, 38), false, Color("1d1918", 0.96))
+	_line("家中  ·  " + who, 14, top + 25, 111, 16, PAPER)
+	if expired:
+		_line("已尸变    ·    回家时当心", 127, top + 25, 202, 15, RED)
+		return
+	_line("距尸变 " + clock.countdown(_now), 127, top + 25, 110, 16, color)
+	var stock := GameState.infection.doses() + GameState.run_state.get_item_count(&"blocker")
+	_line("赶回去用药" if stock > 0 else "带药回家", 245, top + 25, 87, 15, PAPER)

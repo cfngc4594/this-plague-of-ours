@@ -148,7 +148,15 @@ func _rescue_choices() -> void:
 	_leave_for_station()
 	var panel := game.shelter_hud.return_care
 	var run := GameState.run_state
+	var alert := game.shelter_hud.outbreak_strip.alert
+	await picture("waiting", Vector3.ZERO, 4)
+	check(alert._at_home == [NEIGHBOR] and not alert.use.visible and not alert.focus.visible, "Only a reminder for the person at home")
+	_key(KEY_T)
+	check(GameState.infection.clock_for(NEIGHBOR) != null and GameState.selected_survivor_id == RIDER, "No remote shortcuts")
 	GameState.infection.bite(RIDER)
+	await picture("two_clocks", Vector3.ZERO, 5)
+	check(alert._at_home == [NEIGHBOR] and alert.patient == RIDER and alert.size.y > alert.use.size.y, "Both deadlines while out")
+	check(not alert.get_global_rect().intersects(game.shelter_hud.controls._focus_badge.get_global_rect()), "No collision with follow mode")
 	_reach_exit()
 	await picture("rescue", Vector3.ZERO, 5)
 	check(panel.is_panel_open() and not panel.forced and GameState.is_modal_open(), "Exit pauses for a decision")
