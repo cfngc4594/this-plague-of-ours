@@ -29,15 +29,18 @@ func bite(id: StringName) -> void:
 		st.mood = maxf(st.mood - 7, 0)
 	else:
 		st.add_journal_entry(run.day, "又挨了一口，手背上的时间得改了。")
-	_tell(id, "%s · 距尸变 %s" % [msg, clock.countdown(now)])
+	_tell(id, "%s · 距尸变 %s" % [msg, clock.countdown(now)], &"bite")
 	session.survival_stats_changed.emit(id)
 
 
-func _tell(id: StringName, event: String) -> void:
+func _tell(id: StringName, event: String, cue := &"bite_pulse") -> void:
 	var actor := session.get_survivor(id) as Node3D
 	if actor and actor.visible:
 		var who := ShelterLayoutConfig.get_survivor_display_name(id)
 		session.emit_toast(actor.position + Vector3.UP * 2.0, who + event, true)
+		# Feedback for the player only. A warning pulse cannot reveal a
+		# resident in hiding or draw a hunter across the building.
+		AudioManager.play_sfx(cue, -1.5, 0.035, 0.16, actor.global_position)
 
 
 func due(id: StringName, at: float) -> bool:
@@ -171,5 +174,5 @@ func treat(id: StringName) -> Dictionary:
 	else:
 		session.inventory_changed.emit()
 	session.survival_stats_changed.emit(id)
-	_tell(id, "的感染已阻断")
+	_tell(id, "的感染已阻断", &"blocker_open")
 	return {"ok": true, "summary": "感染已阻断，外伤仍需处理。"}

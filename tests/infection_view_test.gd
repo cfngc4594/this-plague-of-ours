@@ -32,6 +32,7 @@ func _run() -> void:
 	check(not alert.is_visible_in_tree(), "No extra HUD before a bite")
 	system.bite(RIDER)
 	await picture("bitten", Vector3(-1, 2.2, 14.3))
+	check(AudioManager._sfx_last_played_msec.has(&"bite"), "Bite cue")
 	check(alert.is_visible_in_tree() and alert.patient == RIDER, "Another resident can get your attention")
 	check(get_viewport().get_visible_rect().encloses(alert.get_global_rect()), "Alert fits")
 	check(alert.use.size.y >= 48 and alert.use.size.x > 72, "Touch target")
@@ -42,6 +43,7 @@ func _run() -> void:
 	check(not alert.get_global_rect().intersects(game.game_flow.voices._event_bounds()), "Clear of incoming messages")
 	GameState.advance_daytime_clock(247.0 / GameState.daytime_rate())
 	await picture("fever", Vector3.ZERO, 10)
+	check(AudioManager._sfx_last_played_msec.has(&"bite_pulse"), "Fever cue")
 	var card: SurvivorCard = hud._switcher_panel._cards[RIDER]
 	check("发热" in card._last_tags[0].text and "1:53" in card._last_tags[0].text, "First tag shows stage and remaining time")
 	hud.open_inventory_panel()
@@ -53,6 +55,7 @@ func _run() -> void:
 	await picture("before_use", Vector3.ZERO, 3)
 	_tap(alert.use)
 	await picture("treated", Vector3.ZERO, 3)
+	check(AudioManager._sfx_last_played_msec.has(&"blocker_open"), "Blocker cue")
 	check(system.doses() == 0 and not alert.is_visible_in_tree() and not system.clock_for(RIDER), "Tap to stop infection")
 	system.bite(NEIGHBOR)
 	GameState.select_survivor(NEIGHBOR)
@@ -139,6 +142,7 @@ func _indoor_alert() -> void:
 	for i in 25:
 		watch.tick(0.05)
 	await picture("rising", Vector3(5.28, 7.57, 8.4), 15)
+	check(AudioManager._sfx_last_played_msec.has(&"turn_breath"), "A breath in the stairwell")
 	check(strip._target == agent and "周远" in strip.headline and "尸变" in strip.headline, "Status identifies the resident")
 	check("3楼" in strip._threat_note and strip._danger and not strip.alert.visible, "Already inside, no treatment")
 	_tap(strip.status)

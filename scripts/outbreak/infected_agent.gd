@@ -226,6 +226,8 @@ func step_simulation(delta: float) -> void:
 		return
 	_moving = false
 	if rising > 0.0:
+		if rising == TurnedResident.RISE_SECONDS and delta > 0:
+			_sound(&"turn_breath", -0.5, 0.2)
 		rising = maxf(0, rising - delta)
 		_play_turn()
 		if rising > 0:
