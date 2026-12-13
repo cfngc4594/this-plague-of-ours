@@ -49,7 +49,21 @@ func _test_memory() -> void:
 	check(mind.listen(here, above, 12.0, 1.0, 0, true), "Follow another searcher's cry after losing sight")
 	check(mind.lead == InfectedMemory.Lead.CALL, "A call is a location, not shared sight")
 	mind.tick(InfectedMemory.LEAD_LIFETIME)
-	check(mind.lead == InfectedMemory.Lead.NONE, "Old evidence expires")
+	check(mind.lead == InfectedMemory.Lead.NONE and not mind.revisit_sighting(), "Old evidence expires")
+	mind.see(here)
+	mind.tick(2)
+	check(mind.listen(here, above, 14, 1.0, 0), "A decoy diverts a stale sighting")
+	mind.tick(2)
+	check(mind.listen(here, above, 14, 1.0, 0), "Another ring at the same clock")
+	mind.forget_lead(true)
+	var resumed := InfectedMemory.new()
+	resumed.restore(JSON.parse_string(JSON.stringify(mind.snapshot())))
+	check(resumed.revisit_sighting() and resumed.point == here and is_equal_approx(resumed.age, 4),
+			"After reload, revisit the old sighting at its original age")
+	resumed.forget_lead(true)
+	check(not resumed.revisit_sighting(), "No endless cycle between two rooms")
+	mind.tick(InfectedMemory.LEAD_LIFETIME - 4)
+	check(not mind.revisit_sighting(), "A long diversion gives the survivor time to disappear")
 
 
 func _test_rounds(graph: NavGraph, bays: Array, label: String) -> void:
@@ -157,6 +171,27 @@ func _check_live_search() -> void:
 	hunter._process(1.0)
 	GameState.pop_modal_pause()
 	check(hunter.position == before and caught.size() == 1, "Modal pauses the same simulation clock")
+	# A different searcher takes the bait, listens, and goes back to the
+	# place where it actually saw the rider. He has already gone upstairs.
+	var third := _spawn(game, &"third", -6.4, 0)
+	actor.position = Vector3(0, 0, 0)
+	third.step_simulation(0.05)
+	check(third.mind.lead == InfectedMemory.Lead.SIGHT, "Initial line of sight")
+	actor.position = Vector3(5.3, 3.2, 0)
+	for i in 40:
+		third.step_simulation(0.05)
+	var lure := Vector3(-3.75, 0, 0)
+	GameState.emit_noise(lure, 14, &"lure", &"wind_up_clock", 1.0)
+	check(third.mind.lead == InfectedMemory.Lead.SOUND, "Turns back to a clock")
+	var listened := false
+	var retraced := false
+	for i in 120:
+		third.step_simulation(0.05)
+		listened = listened or (third.activity == InfectedAgent.Activity.LISTEN and third.position.distance_to(lure) < 0.1)
+		if third.activity == InfectedAgent.Activity.FOLLOW and third.mind.lead == InfectedMemory.Lead.SIGHT:
+			retraced = third.mind.point == Vector3.ZERO
+			break
+	check(listened and retraced, "Returns to the last sighting, not the current position")
 	SaveManager.delete_save(game.active_save_path)
 	await get_tree().process_frame
 	game.queue_free()

@@ -70,7 +70,10 @@ func get_state_label() -> String:
 		return "靠近" if facing_x > 0 else "离开"
 	match activity:
 		Activity.LISTEN: return "侧耳听"
-		Activity.FOLLOW: return "循声" if mind.lead == LEAD.SOUND else "追查"
+		Activity.FOLLOW:
+			if mind.lead == LEAD.CALL:
+				return "应声"
+			return "循声" if mind.lead == LEAD.SOUND else "回查"
 		Activity.HUNT: return "扑来" if _windup > 0.0 else "追赶"
 		Activity.BREAK: return "撞门"
 		Activity.STAGGER: return "失衡"
@@ -212,6 +215,7 @@ func _think(delta: float) -> void:
 			if _inspect_shadow:
 				_check_shadow()
 		return
+	mind.revisit_sighting()
 	if mind.lead == LEAD.NONE:
 		_set_activity(Activity.SWEEP)
 		if not leaving and mind.room.is_empty() and not mind.choose_room(position, _nav_graph, _other_rooms()):
@@ -268,7 +272,7 @@ func _search_here() -> void:
 	# an ordinary sweep an unseen occupant can safely let it pass.
 	_inspect_shadow = mind.lead == LEAD.SOUND and mind.strength >= 0.40
 	mind.finish_room()
-	mind.forget_lead()
+	mind.forget_lead(true)
 	_path.clear()
 	_pause = 1.65
 	_turned = false

@@ -1,7 +1,7 @@
 class_name InfectedMemory
 extends RefCounted
 
-## The search policy knows room centres and the last observation. It never
+## The search policy knows room centres and recent observations. It never
 ## receives a survivor reference or a list of occupied rooms.
 enum Lead { NONE, SOUND, CALL, SIGHT }
 
@@ -12,6 +12,9 @@ var lead := Lead.NONE
 var point := Vector3.ZERO
 var age := 0.0
 var strength := 0.0
+var _last_sight := Vector3.ZERO
+var _sight_age := LEAD_LIFETIME
+
 # In a short daylight visit, inspect a landing on each floor before
 # revisiting a storey. Night residents have time to cover every room.
 var check_landings := false
@@ -28,6 +31,7 @@ func map_rooms(bays: Array, graph: NavGraph) -> void:
 
 
 func tick(seconds: float) -> void:
+	_sight_age = minf(LEAD_LIFETIME, _sight_age + seconds)
 	if lead == Lead.NONE:
 		return
 	age += seconds
@@ -36,6 +40,7 @@ func tick(seconds: float) -> void:
 
 
 func see(where: Vector3) -> void:
+	_sight_age = LEAD_LIFETIME
 	_observe(Lead.SIGHT, where, 1.1)
 
 
@@ -55,10 +60,15 @@ func listen(here: Vector3, source: Vector3, radius: float, intensity: float,
 	# Repeated footsteps can move an existing lead. A remote scuff cannot
 	# instantly erase a sighting, a cry, or a louder crash in another room.
 	var threshold := strength * maxf(0.0, 1.0 - age / 4.0)
-	if source.distance_squared_to(point) < 1.0:
+	var planar := Vector3(source.x, source.y, ShelterConstants.PLAY_Z)
+	if planar.distance_squared_to(point) < 1.0:
 		threshold *= 0.68
 	if lead != Lead.NONE and weight + 0.02 < threshold:
 		return false
+	# A diversion buys time. Repeated rings cannot refresh an old sighting.
+	if lead == Lead.SIGHT and planar.distance_squared_to(point) > 1.0:
+		_last_sight = point
+		_sight_age = age
 	_observe(Lead.CALL if call else Lead.SOUND, source, weight)
 	return true
 
@@ -71,7 +81,18 @@ func _observe(kind: Lead, where: Vector3, weight: float) -> void:
 	room = ""
 
 
-func forget_lead() -> void:
+func revisit_sighting() -> bool:
+	if lead != Lead.NONE or _sight_age >= LEAD_LIFETIME:
+		return false
+	_observe(Lead.SIGHT, _last_sight, 1.1)
+	age = _sight_age
+	_sight_age = LEAD_LIFETIME
+	return true
+
+
+func forget_lead(after_inspection := false) -> void:
+	if not after_inspection or point.distance_squared_to(_last_sight) < 1.0:
+		_sight_age = LEAD_LIFETIME
 	lead = Lead.NONE
 	age = 0.0
 	strength = 0.0
@@ -125,6 +146,7 @@ func snapshot() -> Dictionary:
 	return {
 		"lead": int(lead), "x": point.x, "y": point.y, "age": age,
 		"strength": strength, "room": room, "checked": checked.duplicate(),
+		"sight_x": _last_sight.x, "sight_y": _last_sight.y, "sight_age": _sight_age,
 	}
 
 
@@ -133,6 +155,8 @@ func restore(data: Dictionary) -> void:
 	point = Vector3(float(data.get("x", 0)), float(data.get("y", 0)), ShelterConstants.PLAY_Z)
 	age = maxf(float(data.get("age", 0)), 0.0)
 	strength = maxf(float(data.get("strength", 0)), 0.0)
+	_last_sight = Vector3(float(data.get("sight_x", 0)), float(data.get("sight_y", 0)), ShelterConstants.PLAY_Z)
+	_sight_age = clampf(float(data.get("sight_age", LEAD_LIFETIME)), 0.0, LEAD_LIFETIME)
 	room = String(data.get("room", ""))
 	if not rooms.has(room):
 		room = ""
