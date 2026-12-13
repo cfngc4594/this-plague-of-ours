@@ -209,7 +209,7 @@ func resume_hiding(alcove: HidingAlcove, undetected: bool) -> void:
 	_set_status(alcove.get_work_status_text())
 
 
-func on_entered_hiding_alcove(alcove: Node) -> void:
+func on_entered_hiding_alcove(alcove: HidingAlcove) -> void:
 	# Check if any alive NPC currently has direct visual line-of-sight on us!
 	var spotted_entering: bool = false
 	for npc in GameState.get_all_npcs():
@@ -219,13 +219,15 @@ func on_entered_hiding_alcove(alcove: Node) -> void:
 				break
 	_set_hiding(alcove, not spotted_entering)
 	AudioManager.play_sfx(&"hide_shadow", -3.0, 0.06, 0.15)
-	if _entered_hiding_undetected:
-		var msg := "已缩入暗影隐蔽（巡逻敌人不会发现）"
-		if GameState.run_state.outbreak:
+	var msg := "糟糕！躲藏时已被敌人目击！" if spotted_entering else "已缩入暗影隐蔽（巡逻敌人不会发现）"
+	if GameState.run_state.outbreak:
+		if spotted_entering:
+			msg = "%s被看见了，快离开！" % display_name
+		elif GameState.is_night_scavenge_active():
 			msg = "已藏好 · 别让响声引它过来"
-		GameState.emit_toast(global_position + Vector3(0.0, 1.95, 0.0), msg, true)
-	else:
-		GameState.emit_toast(global_position + Vector3(0.0, 1.95, 0.0), "糟糕！躲藏时已被敌人目击！", false)
+		else:
+			msg = "%s藏在%s" % [display_name, alcove.display_label]
+	GameState.emit_toast(global_position + Vector3(0.0, 1.95, 0.0), msg, not spotted_entering)
 
 
 func on_exited_hiding_alcove() -> void:

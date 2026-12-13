@@ -77,6 +77,11 @@ func get_work_anim_mode() -> StringName:
 
 
 func get_work_status_text() -> String:
+	if GameState.run_state and GameState.run_state.outbreak:
+		var actor := GameState.get_survivor(active_worker_id) as SurvivorAgent
+		if actor and actor.is_hiding() and not actor.is_hiding_undetected():
+			return "藏身处已暴露"
+		return "躲藏中" if GameState.is_night_scavenge_active() else "藏在" + display_label
 	return "暗影潜行中"
 
 

@@ -277,6 +277,7 @@ func _cover() -> void:
 		neighbor.step_simulation(0.1)
 	check(rider.is_hiding_undetected() and neighbor.is_hiding_undetected(), "Both can hide before entry")
 	check(rider.get_active_interactable() != neighbor.get_active_interactable(), "Separate hiding places")
+	check("一楼梯下" in rider.status_label and "二楼管井" in neighbor.status_label, "Cards identify the two hiding places")
 	check(_until(Stage.SEARCH, 22.0), "Patrol begins search")
 	var hunter := watch.hunter
 	hunter.position = Vector3(-1, 0, 0)
@@ -292,6 +293,7 @@ func _cover() -> void:
 	hunter.facing_x = 1.0
 	rider.command_interact_with(alcove)
 	check(rider.is_hiding() and not rider.is_hiding_undetected(), "No invisibility when watched entering a recess")
+	check("暴露" in rider.status_label, "Do not tell an exposed resident they are safe")
 
 
 func _key(code: Key) -> void:
