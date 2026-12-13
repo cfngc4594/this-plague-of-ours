@@ -364,6 +364,10 @@ func emit_time_update() -> void:
 
 ## A room-by-room search takes nearly a minute of real time. Keep movement,
 ## impacts and orders at normal speed without skipping the whole afternoon.
+func campaign_minutes() -> float:
+	return BiteClock.at(run_state.day, night_minutes if is_night_scavenge_active() else run_state.day_minutes)
+
+
 func daytime_rate() -> float:
 	if run_state and run_state.outbreak and run_state.outbreak.active:
 		return 1.5

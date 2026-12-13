@@ -6,6 +6,7 @@ extends RefCounted
 var street := StreetNoise.new()
 var doors: Dictionary = {}
 var home: Dictionary = {}
+var bites: Dictionary[StringName, BiteClock] = {}
 # Live flags are set when the shelter restores its watch. No visitors
 # or maintenance should interrupt an attack in progress.
 var active := false
@@ -14,8 +15,20 @@ var intrusions := 0
 var escapes := 0
 
 
+func add_bite(id: StringName, now: float) -> BiteClock:
+	if bites.has(id):
+		bites[id].bitten_again(now)
+	else:
+		bites[id] = BiteClock.new(now)
+	return bites[id]
+
+
 func snapshot() -> Dictionary:
+	var clocks := {}
+	for id in bites:
+		clocks[String(id)] = bites[id].snapshot()
 	return {
+		"bites": clocks,
 		"street": street.snapshot(),
 		"doors": doors.duplicate(true), "home": home.duplicate(true),
 		"intrusions": intrusions, "escapes": escapes,
@@ -24,6 +37,12 @@ func snapshot() -> Dictionary:
 
 static func restore(data: Dictionary) -> OutbreakState:
 	var state := OutbreakState.new()
+	if data.get("bites") is Dictionary:
+		for key in data.bites:
+			if key is String and not key.is_empty():
+				var clock := BiteClock.restore(data.bites[key])
+				if clock:
+					state.bites[StringName(key)] = clock
 	if data.get("street") is Dictionary:
 		state.street.restore(data.street)
 	if data.get("doors") is Dictionary:

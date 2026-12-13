@@ -56,6 +56,8 @@ check_godot "对话、翻越和存档迁移" "Field check: [1-9][0-9]* passed, 0
   --fixed-fps 60 --quit-after 300 res://tests/field_check.tscn
 check_godot "夜间关窗和续玩" "Night resume: [1-9][0-9]* passed, 0 failed" \
   --fixed-fps 60 --quit-after 300 res://tests/night_resume_test.tscn
+check_godot "咬伤、潜伏和尸变" "Infection: [1-9][0-9]* passed, 0 failed" \
+  --fixed-fps 60 --quit-after 1200 res://tests/infection_test.tscn
 check_godot "感染者行为" "Infected: [1-9][0-9]* passed, 0 failed" \
   --fixed-fps 60 --quit-after 900 res://tests/infected_test.tscn
 check_godot "白天搜楼与单元门" "Shelter watch: [1-9][0-9]* passed, 0 failed" \
