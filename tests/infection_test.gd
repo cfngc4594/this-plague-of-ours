@@ -24,6 +24,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	_clocks()
+	_import_outbreak()
 	seed(628)
 	AudioManager.settings_path = slot + ".cfg"
 	ShelterMain.skip_autoload_on_boot = true
@@ -575,3 +576,36 @@ func _drill_lifecycle() -> void:
 	check(GameState.run_state == campaign and not GameState.is_overnight_active, "Total loss in practice returns without ending the campaign")
 	check(FileAccess.get_file_as_string(slot) == disk and not disk.is_empty(), "Disk unchanged through cure, restart, conversion and loss")
 	check(flow.save_home_progress() and SaveManager.load_run(slot).inventory == stock, "Normal saving re-enabled")
+
+
+func _import_outbreak() -> void:
+	var old := slot + ".previous"
+	var current := slot + ".current"
+	check(SaveManager.OUTBREAK_SAVE_PATH != SaveManager.PRE_TURNING_SAVE_PATH, "Builds have separate slots")
+	check(not SaveManager.boot_outbreak(current, old) and not SaveManager.has_save(current), "Fresh install starts clean")
+	check(SaveManager.save_run(RunState.create_new_run(), old), "Prepare a classic slot")
+	check(not SaveManager.boot_outbreak(current, old) and not SaveManager.has_save(current), "A classic save is never migrated")
+	var run := RunState.create_new_run(6, true)
+	run.day = 4
+	run.day_minutes = 812
+	run.outbreak.home = {"day": 4, "stage": ShelterWatch.Stage.WARNING, "timer": 4.5}
+	run.remove_item(&"blocker", 1)
+	var data := run.to_dict()
+	data.outbreak.erase("bites")
+	data.outbreak.erase("turned")
+	var original := JSON.stringify(data)
+	var file := FileAccess.open(old, FileAccess.WRITE)
+	file.store_string(original)
+	file.close()
+	var imported := SaveManager.boot_outbreak(current, old)
+	check(imported.day == 4 and imported.day_minutes == 812 and imported.outbreak.home.timer == 4.5, "Migrate the exact patrol and campaign clock")
+	check(imported.get_item_count(&"blocker") == 1 and SaveManager.has_save(current), "Upgrade once on first boot")
+	imported.remove_item(&"blocker", 1)
+	imported.outbreak.add_bite(RIDER, BiteClock.at(4, 812))
+	check(SaveManager.save_run(imported, current), "Save the new bite to a separate slot")
+	check(FileAccess.get_file_as_string(old) == original, "Source unmodified byte for byte")
+	check(SaveManager.save_run(run, old), "The old campaign can progress independently")
+	var later := SaveManager.boot_outbreak(current, old)
+	check(later.get_item_count(&"blocker") == 0 and later.outbreak.bites.has(RIDER), "The new slot wins on later launches")
+	SaveManager.delete_save(old)
+	SaveManager.delete_save(current)

@@ -34,7 +34,10 @@ func start(
 	_hud = hud
 	var loaded: RunState
 	if not skip_autoload:
-		loaded = SaveManager.load_run(active_save_path)
+		if _outbreak_campaign and active_save_path == SaveManager.OUTBREAK_SAVE_PATH:
+			loaded = SaveManager.boot_outbreak()
+		else:
+			loaded = SaveManager.load_run(active_save_path)
 	if loaded and (loaded.outbreak != null) != _outbreak_campaign:
 		loaded = null
 	GameState.load_run_state(loaded if loaded else RunState.create_new_run(
