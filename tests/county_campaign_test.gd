@@ -1,6 +1,6 @@
 extends Node
 
-## One possible winter. Play all six days on actual supplies and elapsed game
+## One possible winter. Play 6 or 12 days on actual supplies and elapsed game
 ## time, using the same move, work, loot, decision and return paths as the HUD.
 const MAIN := preload("res://scenes/main.tscn")
 const RIDER := &"pavle"
@@ -11,9 +11,12 @@ var worker: SurvivorAgent
 var run: RunState
 var passed := 0
 var failed := 0
+var nights := ShelterConstants.QUICK_CEASEFIRE_DAYS
 
 
 func _ready() -> void:
+	if "--standard" in OS.get_cmdline_user_args():
+		nights = ShelterConstants.DEFAULT_CEASEFIRE_DAYS
 	_play.call_deferred()
 
 
@@ -33,10 +36,10 @@ func _play() -> void:
 	game.active_save_path = save
 	add_child(game)
 	game.game_flow.set_process(false)
-	game.start_new_run(ShelterConstants.QUICK_CEASEFIRE_DAYS)
+	game.start_new_run(nights)
 	game.shelter_hud.story.skip()
 	run = GameState.run_state
-	for day in range(1, 7):
+	for day in range(1, nights + 1):
 		if failed:
 			break
 		check(run.day == day and GameState.is_clock_running(), "Begin morning")
@@ -54,10 +57,17 @@ func _play() -> void:
 			4: _trip(&"workers_hall", [&"wh_tickets", &"wh_books"], "film")
 			5: _trip(&"riverside_market", [&"rm_stall"], "")
 			6: _trip(&"abandoned_house", [&"ah_dock_locker"], "roster")
+			7: _trip(&"ruined_grocery", [&"rg_cab_f0_shop"], "credit")
+			8: _trip(&"occupied_clinic", [&"oc_cab_f0_lobby"], "nurse")
+			9: _trip(&"textile_depot", [&"td_clerk"], "sample")
+			10: _trip(&"abandoned_house", [&"ah_cab_hall"], "")
+			11: _trip(&"bus_station", [&"bs_cases"], "")
+			12: _trip(&"boiler_house", [&"bh_crew"], "")
 		await get_tree().process_frame
-	check(run.day == 7 and run.is_victory_reached(), "Bridge reopens")
+	check(run.day == nights + 1 and run.is_victory_reached(), "Bridge reopens")
 	check(run.get_alive_survivor_ids().size() == 2, "Both residents made it")
-	check(run.visited_locations.size() == 6, "Six distinct trips")
+	check(run.visited_locations.size() == mini(nights, 9), "Distinct destinations")
+	check(run.get_survivor_state(RIDER).get_stat("night_scavenges") == nights, "Every return counted once")
 	check(CountyErrands.result(run, &"canteen") == "deliver", "Order still delivered")
 	check(game.shelter_hud.epilogue_panel.is_victory_shown(), "Epilogue open")
 	game.queue_free()
@@ -153,9 +163,11 @@ func _day(day: int) -> void:
 			_build(&"planter", &"slot_u_left")
 			_use(&"planter_slot_u_left", &"start")
 			_eat(&"bread")
-			_use(&"heater_slot_g_east", &"add_fuel_2")
+			if run.is_cold_wave_day(day + 1):
+				_use(&"heater_slot_g_east", &"add_fuel_2")
 		3:
-			_use(&"heater_slot_g_east", &"add_fuel_2")
+			if run.is_cold_wave_day():
+				_use(&"heater_slot_g_east", &"add_fuel_2")
 			var planter := GameState.get_interactable(&"planter_slot_u_left") as CommunityFacility
 			check(planter != null and CommunityProjects.progress(run, planter.slot_id) >= 0, "Seed survived the night")
 			if not planter:
@@ -183,11 +195,32 @@ func _day(day: int) -> void:
 				_use(&"heater_slot_g_east", &"add_wood_fuel")
 			_eat(&"tin")
 		6:
+			if run.is_cold_wave_day():
+				_use(&"heater_slot_g_east", &"add_fuel_2")
 			game._on_craft_confirmed(ShelterLayoutConfig.WORKSHOP_ID, &"chop_fuel")
 			_wait_for_work()
 			_cook(&"fold_dumplings")
 			_eat(&"bread")
 			_eat(&"dumplings")
+		_:
+			_second_week(day)
+
+
+func _second_week(day: int) -> void:
+	if day == 7:
+		_loot(&"rubble_u_east")
+		_loot(&"rubble_u_left")
+		game._on_craft_confirmed(ShelterLayoutConfig.WORKSHOP_ID, &"press_paper", 3)
+		_wait_for_work()
+	if day == 9:
+		game._on_craft_confirmed(ShelterLayoutConfig.WORKSHOP_ID, &"chop_fuel", 3)
+		_wait_for_work()
+	if run.is_cold_wave_day():
+		_use(&"heater_slot_g_east", &"add_fuel_2")
+	if day == 10:
+		check(run.get_backpack_capacity(RIDER) == 14, "Take the mill satchel on a return trip")
+	_cook(&"cook_hearty_meal")
+	_eat(&"cooked_food")
 
 
 func _to_dusk() -> void:
@@ -238,7 +271,7 @@ func _trip(site: StringName, cabinets: Array, choice: String) -> void:
 	var today := run.day
 	game.complete_night_evacuation(false, true, game.active_save_path, false)
 	check(run.day == today + 1 and run.last_morning_report.size() > 0, "One settlement")
-	if today < 6:
+	if today < nights:
 		check(game.reload_from_save(), "Continue from dawn save")
 		run = GameState.run_state
-		check(run.day == today + 1 and run.visited_locations.size() == today, "Progress after reload")
+		check(run.day == today + 1 and run.visited_locations.size() == mini(today, 9), "Progress after reload")

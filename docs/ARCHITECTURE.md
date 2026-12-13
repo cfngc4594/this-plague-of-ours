@@ -189,7 +189,7 @@ Godot 4.7 在 macOS 上将捏合和滚动分别作为 `InputEventMagnifyGesture`
 
 ## 运行验证
 
-在仓库根目录运行 `./tools/check_godot.sh` 可以一次完成资源导入、编辑器预览、冒烟测试、镜头输入测试、含 100 轮换区的生命周期测试，以及动作、居民日常、县城玩法、六日生存、存档恢复与三种横屏布局检查。脚本同时检查退出状态、错误日志和汇总，防止脚本异常被成功退出码掩盖。可用环境变量 `GODOT` 指定可执行文件。
+在仓库根目录运行 `./tools/check_godot.sh` 可以一次完成资源导入、编辑器预览、冒烟测试、镜头输入测试、含 100 轮换区的生命周期测试，以及动作、居民日常、县城玩法、六日和十二日生存、存档恢复与三种横屏布局检查。脚本同时检查退出状态、错误日志和汇总，防止脚本异常被成功退出码掩盖。可用环境变量 `GODOT` 指定可执行文件。
 
 也可逐项运行。下例是 macOS 安装路径，其他环境可将 `GODOT` 指向对应的 Godot 4.7 可执行文件。干净检出先导入资源。
 
@@ -200,6 +200,7 @@ GODOT=/Applications/Godot.app/Contents/MacOS/Godot
 for test in county_life_test county_routes_test county_letters_test county_campaign_test; do
   "$GODOT" --headless --path . --fixed-fps 60 "res://tests/$test.tscn"
 done
+"$GODOT" --headless --path . --fixed-fps 60 res://tests/county_campaign_test.tscn -- --standard
 "$GODOT" --headless --path . --fixed-fps 60 res://tests/camera_input_test.tscn
 "$GODOT" --headless --path . --fixed-fps 30 res://tests/visual_check.tscn -- 844 390
 "$GODOT" --headless --path . --fixed-fps 60 res://tests/night_resume_test.tscn
@@ -215,7 +216,7 @@ done
 
 - [人物动作测试](../tests/traversal_pose_test.gd) 检查承重脚的滑动、步频、暂停与转身，并逐帧检查竖梯出口、上下台阶、翻越和落地时的关节与重心变化。
 - [物资与设施](../tests/county_life_test.gd) 检查配方、取消退款、保温、收成与可领取时刻。[夜路](../tests/county_routes_test.gd) 在九个地点逐一验证双向路径、搜刮、存档、回家、重访与信封交互。原生渲染时可在 `--` 后传入空目录的绝对路径保存地点截图。
-- [留言测试](../tests/county_letters_test.gd) 覆盖背包空间不足、消耗、次日回礼和重复读取。[六日短局](../tests/county_campaign_test.gd) 从初始库存出发，逐步推进昼夜，走六条夜路，逐日读档，验证两人度过寒潮后进入通车结局。
+- [留言测试](../tests/county_letters_test.gd) 覆盖背包空间不足、消耗、次日回礼和重复读取。[完整战役测试](../tests/county_campaign_test.gd) 从初始库存出发，逐步推进昼夜并逐日读档，验证两人度过寒潮后进入通车结局。默认走六日短局，传入 `--standard` 改走十二日标准局，覆盖全部九个地点和三次回访。
 - [居民日常测试](../tests/life_test.gd) 覆盖自主活动、交谈和安慰次数、打断、进食、手记与读档。
 - [过场测试](../tests/story_interlude_test.gd) 检查新局、跳过、暂停归还、连续事件、旧进度恢复和无尽模式。[个人故事测试](../tests/personal_story_test.gd) 检查选择归属、换人收礼、旧档、手记滚动和结局。测试也可以调用 `main.shelter_hud.story.skip()` 跳过一段演出。
 - [场景联动检查](../tests/field_check.gd) 验证点击人物、跨楼层交谈、床与炉灶反馈、改道和柜子迁移。在有图形环境时执行 `"$GODOT" --fixed-fps 30 res://tests/field_check.tscn -- "$(mktemp -d)"` 可同时生成近景截图。
