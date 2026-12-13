@@ -422,7 +422,7 @@ func request_end_day(forced_by_clock: bool = false) -> void:
 	if is_overnight_active or is_night_scavenge_active():
 		return
 	if not forced_by_clock and run_state and run_state.outbreak and run_state.outbreak.active:
-		var actor := get_selected_survivor() as SurvivorAgent
+		var actor := get_selected_survivor() as Node3D
 		var pos := actor.position if actor else get_front_door_position()
 		emit_toast(pos + Vector3.UP * 2, "附近还有感染者，暂时不能提前过夜。", true)
 		return

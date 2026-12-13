@@ -113,7 +113,9 @@ func use_item_on_survivor(item_id: StringName, survivor_id: StringName) -> Dicti
 		var agent: Node = session.get_survivor(survivor_id)
 		if is_instance_valid(agent) and agent is Node3D:
 			# A modal may still be open. The actor consumes this cue once play resumes.
-			if not session.is_night_scavenge_active() and agent is SurvivorAgent and not agent.is_busy():
+			# Keep the autoload independent of the 3D actor class. Its door
+			# and material scripts would otherwise load the autoload in turn.
+			if not session.is_night_scavenge_active() and agent.has_method("is_busy") and not agent.is_busy():
 				agent.set_meta(CONSUMPTION_POSE, item_id)
 			session.emit_toast((agent as Node3D).global_position + Vector3(0.0, 2.0, 0.0), "%s%s" % [agent.display_name, res["summary"]], true)
 	return res
