@@ -541,11 +541,17 @@ func get_unpatched_breach_count() -> int:
 
 ## Returns a readable 0..100 defense rating reflecting sealed breaches and night guard presence.
 func get_defense_score(has_guard: bool) -> int:
+	if outbreak:
+		return mini(100, entrance().remaining * 5 + get_patched_breach_count() * 12 + (36 if has_guard else 0))
 	var base: int = 25
 	base += get_patched_breach_count() * 22
 	if has_guard:
 		base += 31
 	return clampi(base, 0, 100)
+
+
+func entrance() -> DoorIntegrity:
+	return DoorIntegrity.new(outbreak, &"", ShelterLayoutConfig.FRONT_DOOR_ID, DoorIntegrity.ENTRY)
 
 
 # ---- Weather & Indoor Temperature ----

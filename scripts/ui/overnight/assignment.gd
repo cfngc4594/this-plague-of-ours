@@ -40,6 +40,9 @@ func refresh(assignments: Dictionary, beds_full: bool, guarded: bool) -> void:
 	$Conditions/House.set_icon(&"wall_breach")
 	%Score.text = "防卫评分  %d / 100    ·    已补墙洞  %d / %d" % [def_score, patched_n, total_b]
 	%Guard.text = "今晚有人守夜" if guarded else "无人守夜，仓库有遭窃风险"
+	if run and run.outbreak:
+		%Score.text = "单元门 %d 格   ·   守楼 %d / 100" % [run.entrance().remaining, def_score]
+		%Guard.text = "有人守夜，能提前避开" if guarded else "无人守夜，破门后容易受伤"
 	%Guard.add_theme_color_override("font_color", ChalkIcons.GOOD if guarded else ChalkIcons.ACCENT)
 
 	$Conditions/Thermometer.set_icon(&"thermometer")

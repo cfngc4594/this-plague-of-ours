@@ -352,6 +352,8 @@ func confirm_overnight(assignments: Dictionary) -> void:
 	_at_dusk = GameState.run_state.get_alive_survivor_ids()
 	life.reset()
 	voices.clear()
+	if _world.area is ShelterArea:
+		_world.area.capture_outbreak()
 	_interrupt_survivors()
 	GameState.settle_overnight_and_advance_day(assignments, true, active_save_path, true)
 	if _world.area is ShelterArea and _world.area.watch:

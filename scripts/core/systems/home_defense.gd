@@ -32,6 +32,9 @@ static func resolve(
 	var breach_reduction: float = float(patched_n) * 0.18
 	var roll: float = session.night_raid_roll_override if session.night_raid_roll_override >= 0.0 else randf()
 
+	if run_state.outbreak:
+		return _night_watch(session, stay_ids, guard_names, roll)
+
 	if not guard_names.is_empty():
 		var repel_chance: float = clampf(0.25 - breach_reduction * 0.45 + crime_bonus * 0.3, 0.08, 0.35)
 		if roll < repel_chance:
@@ -80,3 +83,38 @@ static func resolve(
 	if patched_n > 0:
 		return "【庇护所防卫】昨晚虽然无人守夜，但封堵好的外墙木板挡住了不怀好意的目光，一夜平安。"
 	return "【庇护所防卫】昨晚虽然无人守夜，但侥幸没有遭到窃贼侵扰。"
+
+
+## Skipping a morning or being caught in the house at dusk leaves the
+## search unresolved. A resident on watch can wake the others in time.
+static func _night_watch(session: GameSession, present: Array[StringName],
+		guards: Array[String], roll: float) -> String:
+	var run := session.run_state
+	var day := run.outbreak.home
+	var door := run.entrance()
+	var guarded := not guards.is_empty()
+	var risk := 0.64 - run.get_defense_score(guarded) * 0.005
+	if run.outbreak.street.peak >= StreetNoise.ALARM:
+		risk += 0.15
+	if day.get("cleared", false) and roll >= risk:
+		return "【守楼】门外一夜没有动静。单元门还剩 %d 格。" % door.remaining
+	var inside := bool(day.get("in_house", false))
+	var wear := 1 if guarded else 2
+	if run.outbreak.street.peak >= StreetNoise.ALARM:
+		wear += 1
+	if not inside and door.remaining > 0:
+		door.remaining -= wear
+		if door.remaining > 0:
+			return "【守楼】楼道传来几声闷响。门撑住了，还剩 %d 格。" % door.remaining
+	var scene := "天黑时它还在楼里。" if inside else "感染者从破损的单元门进了楼。"
+	if present.is_empty():
+		return "【守楼】%s屋里没人。回来后得修门了。" % scene
+	if guarded:
+		return "【守楼】%s%s听见脚步，带着大家躲开了。" % [scene, "、".join(guards)]
+	var id := present[0]
+	var st := run.get_survivor_state(id)
+	var who := ShelterLayoutConfig.get_survivor_display_name(id)
+	st.injury = minf(99.0, st.injury + 12.0)
+	st.mood = maxf(0, st.mood - 5.0)
+	session.survival_stats_changed.emit(id)
+	return "【守楼】%s没人放哨，%s逃离时受了伤。" % [scene, who]

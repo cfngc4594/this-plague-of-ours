@@ -38,6 +38,7 @@ func setup(gate: FrontDoorVisitor, graph: NavGraph) -> void:
 func begin_day() -> void:
 	_remove_hunter()
 	_day = GameState.run_state.day
+	front.refresh_integrity()
 	stage = Stage.QUIET
 	hits = 0
 	seconds = 0
@@ -233,6 +234,7 @@ func seek_cover() -> int:
 
 func capture() -> Dictionary:
 	var data := {
+		"cleared": stage == Stage.CLEAR, "in_house": stage == Stage.SEARCH,
 		"day": _day, "stage": int(stage), "timer": seconds, "hits": hits,
 		"quiet": quiet, "alarmed": alarmed, "kind": String(_kind),
 	}

@@ -36,7 +36,7 @@ func build_front_door(mats: ProceduralMaterials, floor_idx: int = ShelterLayoutC
 		_add_box(_visual_root, "FrontDoorKnob", Vector3(0.08, 0.08, 0.14), Vector3(-0.12, 1.02, 0.36), mats.metal_ladder)
 
 	if GameState.run_state and GameState.run_state.outbreak:
-		integrity = DoorIntegrity.new(GameState.run_state.outbreak, &"", interactable_id, DoorIntegrity.ENTRY)
+		integrity = GameState.run_state.entrance()
 		_leaf = $Visual/ModelMount
 		_closed_pose = _leaf.transform
 		_brace = Node3D.new()
@@ -255,6 +255,11 @@ func _update_leaf(delta: float) -> void:
 		_leaf.rotate_y(1.27)
 		_leaf.rotate_z(-0.36)
 		_leaf.position.y -= 0.12
+
+
+func refresh_integrity() -> void:
+	_update_leaf(0)
+	GameState.interactable_state_changed.emit(interactable_id)
 
 
 func take_impact() -> bool:

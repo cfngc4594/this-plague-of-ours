@@ -41,6 +41,7 @@ func _run() -> void:
 	_counterplay()
 	_checkpoint()
 	_loud()
+	_settle_watch()
 	_losses()
 	game.queue_free()
 	await get_tree().process_frame
@@ -302,3 +303,34 @@ func _checkpoint() -> void:
 			"Inside, no duplicate entry")
 	check(GameState.get_all_npcs().size() == 1, "One patrol after repeated resumes")
 	check(game.world_root.area.response.rings == 3, "Day clock also persists")
+
+
+func _settle_watch() -> void:
+	_new_day()
+	GameState.night_raid_roll_override = 1.0
+	var no_guard := {&"pavle": &"sleep_floor", &"katia": &"sleep_floor"}
+	var guarded := {&"pavle": &"guard", &"katia": &"sleep_floor"}
+	GameState.request_end_day()
+	game.game_flow.confirm_overnight(no_guard)
+	check(run.day == 2 and gate.integrity.remaining == 3, "Skipping the morning costs an unattended door")
+	check("守楼" in "".join(run.last_morning_report), "Morning includes the gate report")
+	check(SaveManager.load_run(slot).entrance().remaining == 3, "Watch results reach the dawn save")
+	_new_day()
+	watch.stage = Stage.CLEAR
+	GameState.request_end_day()
+	game.game_flow.confirm_overnight(no_guard)
+	check(gate.integrity.remaining == 5, "Resolved day can have a quiet night")
+	_new_day()
+	gate.integrity.remaining = 0
+	var before := rider.get_survival_state().injury
+	var note := HomeDefense.resolve(GameState, guarded)
+	check("躲开" in note and rider.get_survival_state().injury == before, "Guard protects a broken entrance")
+	note = HomeDefense.resolve(GameState, no_guard)
+	check("受了伤" in note and rider.get_survival_state().injury > before, "An open, unguarded home has consequences")
+	check(run.get_defense_score(true) > run.get_defense_score(false), "Watch shown on planning screen")
+	_new_day()
+	var roles := {&"katia": &"scavenge", &"pavle": &"guard"}
+	game.enter_night_scavenge(&"katia", &"ruined_grocery", roles, BackpackInventory.new(10))
+	game.complete_night_evacuation(false, false, slot, false)
+	check(GameState.run_state.entrance().remaining == 4 and "守楼" in "".join(GameState.run_state.last_morning_report),
+			"The same watch resolves when a scavenger returns")
