@@ -24,13 +24,12 @@ func bite(id: StringName) -> void:
 		return
 	var now := session.campaign_minutes()
 	var clock := run.outbreak.add_bite(id, now)
-	st.record_stat("bites")
+	st.record_stat("bites", 1, run.day if clock.count == 1 else 0)
 	var msg := "被咬伤了" if clock.count == 1 else "再次被咬"
 	if clock.count == 1:
-		st.add_journal_entry(run.day, "袖口湿了一圈。我把被咬的时间写在手背上，还剩六小时。")
 		st.mood = maxf(st.mood - 7, 0)
 	else:
-		st.add_journal_entry(run.day, "又挨了一口，手背上的时间得改了。")
+		st.add_journal_entry(run.day, SurvivorSurvivalState.Voice.event_note(st.survivor_id, "bitten_again"))
 	_tell(id, "%s · 距尸变 %s" % [msg, clock.countdown(now)], &"bite")
 	session.survival_stats_changed.emit(id)
 	exposure_changed.emit()
@@ -209,6 +208,5 @@ func treat(id: StringName) -> Dictionary:
 func _stop_infection(id: StringName) -> void:
 	run.outbreak.bites.erase(id)
 	var st := run.get_survivor_state(id)
-	st.record_stat("infections_stopped")
-	st.add_journal_entry(run.day, "我把手背上的时间擦掉了。阻断剂管用了，咬伤还在疼。")
+	st.record_stat("infections_stopped", 1, run.day)
 	session.survival_stats_changed.emit(id)

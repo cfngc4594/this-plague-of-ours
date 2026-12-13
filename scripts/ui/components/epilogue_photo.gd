@@ -13,7 +13,9 @@ func _ready() -> void:
 		_portrait_tex = ModelLibrary.get_portrait_by_style(_style)
 
 
-func configure(id: StringName, character_name: String, status: String, style: int, alive: bool) -> void:
+func configure(
+	id: StringName, character_name: String, status: String, style: int, alive: bool, infected := false
+) -> void:
 	_alive = alive
 	_style = style
 	_portrait_tex = ModelLibrary.get_portrait_texture(id)
@@ -23,6 +25,8 @@ func configure(id: StringName, character_name: String, status: String, style: in
 	$Status.text = status
 	if not alive:
 		$Status.add_theme_color_override("font_color", Color(0.62, 0.18, 0.16))
+	elif infected:
+		$Status.add_theme_color_override("font_color", Color("994716"))
 	queue_redraw()
 
 

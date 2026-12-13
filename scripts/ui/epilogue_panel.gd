@@ -88,6 +88,7 @@ func show_epilogue(is_victory: bool, run_state: RunState, extra_report: Array[St
 		var st := run_state.get_survivor_state(sid)
 		var dname := String(cfg.get("display_name", String(sid)))
 		var status := "已失联"
+		var remaining := ""
 		if st != null and not st.is_alive:
 			var day := st.get_stat("died_day")
 			status = "阵亡于第 %d 天" % (day if day > 0 else days_survived)
@@ -95,11 +96,16 @@ func show_epilogue(is_victory: bool, run_state: RunState, extra_report: Array[St
 				status = "第 %d 天尸变" % st.get_stat("turned_day")
 		elif st != null and is_victory:
 			status = "等到了通车"
+			if run_state.outbreak and run_state.outbreak.bites.has(sid):
+				var now := BiteClock.at(run_state.day, run_state.day_minutes)
+				remaining = run_state.outbreak.bites[sid].countdown(now)
+				status = "带着咬伤等到通车"
 		var polaroid := PHOTO.instantiate()
-		polaroid.configure(sid, dname, status, int(cfg.get("portrait_style", 0)), st != null and st.is_alive)
+		polaroid.configure(sid, dname, status, int(cfg.get("portrait_style", 0)),
+				st != null and st.is_alive, not remaining.is_empty())
 		_polaroid_row.add_child(polaroid)
 		if st != null:
-			_add_story(st, dname, days_survived, CountyErrands.result(run_state, &"canteen"))
+			_add_story(st, dname, days_survived, CountyErrands.result(run_state, &"canteen"), remaining)
 	_add_letters(run_state)
 
 	if not extra_report.is_empty():
@@ -152,19 +158,20 @@ func _add_letters(run: RunState) -> void:
 	_story_box.add_child(log_text)
 
 
-func _add_story(st: SurvivorSurvivalState, dname: String, days_survived: int, order: String) -> void:
+func _add_story(st: SurvivorSurvivalState, dname: String, days_survived: int, order: String, remaining: String) -> void:
 	var entry := ENTRY.instantiate() as PanelContainer
 	if not st.is_alive:
 		var style := entry.get_theme_stylebox("panel") as StyleBoxFlat
 		style.bg_color = Color(0.31, 0.12, 0.10, 0.2)
 		style.border_color = ShelterConstants.COLOR_DANGER_RED
-	entry.get_node("%Fate").text = st.build_epilogue_fate_text(dname, days_survived, _is_victory, order)
+	entry.get_node("%Fate").text = st.build_epilogue_fate_text(dname, days_survived, _is_victory, order, remaining)
 	var deeds := PackedStringArray()
 	for pair in [
 		["night_scavenges", "拾荒 %d 次"], ["items_looted", "带回物资 %d 件"],
 		["rubble_cleared", "清理废墟 %d 处"], ["facilities_built", "建造设施 %d 座"],
 		["breaches_patched", "修补墙洞 %d 处"], ["neighbors_helped", "助邻 %d 次"],
-		["trades_done", "交易 %d 次"],
+		["trades_done", "交易 %d 次"], ["bites", "被咬 %d 次"],
+		["infections_stopped", "阻断感染 %d 次"],
 	]:
 		var count := st.get_stat(pair[0])
 		if count > 0:

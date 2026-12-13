@@ -146,7 +146,9 @@ func _remembered_visit(final_day: int) -> String:
 	return "第 %d 天 · %s" % [get_stat(chosen), Voice.visit_note(survivor_id, chosen)]
 
 
-func build_epilogue_fate_text(display_name: String, final_day: int, is_victory: bool, order := "") -> String:
+func build_epilogue_fate_text(
+	display_name: String, final_day: int, is_victory: bool, order := "", remaining := ""
+) -> String:
 	var memory := _remembered_visit(final_day)
 	if not is_alive:
 		var cause := death_note if not death_note.is_empty() else "没能活着离开这座城。"
@@ -158,6 +160,8 @@ func build_epilogue_fate_text(display_name: String, final_day: int, is_victory: 
 	if not is_victory:
 		return "%s的下落无人知晓。" % display_name
 
+	if not remaining.is_empty():
+		return "%s%s感染还在，距尸变 %s。" % [display_name, Voice.event_note(survivor_id, "still_infected"), remaining]
 	return display_name + _after_ceasefire(order) + _excerpt(memory)
 
 

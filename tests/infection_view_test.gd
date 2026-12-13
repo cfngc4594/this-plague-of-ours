@@ -86,6 +86,7 @@ func _run() -> void:
 	await _rescue_choices()
 	await _indoor_alert()
 	await _practice_controls()
+	await _last_morning()
 	await _stair_encounter()
 	await _former_neighbors()
 	game.queue_free()
@@ -348,3 +349,33 @@ func _practice_controls() -> void:
 	await get_tree().process_frame
 	check(GameState.run_state == campaign and not hud.overnight_panel.is_panel_open(), "Practice ends at dusk")
 	check(FileAccess.get_file_as_string(slot) == disk, "No practice writes to disk")
+
+
+func _last_morning() -> void:
+	game.start_new_run(6)
+	game.shelter_hud.story.skip()
+	var run := GameState.run_state
+	run.day = run.ceasefire_target_day
+	var system := GameState.infection
+	system.bite(NEIGHBOR)
+	check("账本" in run.get_survivor_state(NEIGHBOR).journal.back(), "Lin Lan writes in her ledger")
+	system.treat(NEIGHBOR)
+	game.enter_night_scavenge(RIDER, &"bus_station", {RIDER: &"scavenge", NEIGHBOR: &"guard"}, BackpackInventory.new(12))
+	GameState.advance_night_clock(285.0 / ShelterConstants.NIGHT_MINUTES_PER_REAL_SEC)
+	system.bite(RIDER)
+	check("手背" in run.get_survivor_state(RIDER).journal.back(), "Zhou Yuan records the time")
+	game.complete_night_evacuation(false, false, slot, false)
+	check(run.is_victory_reached() and system.clock_for(RIDER).remaining(GameState.campaign_minutes()) == 105, "An unresolved bite on the last night")
+	var panel := game.shelter_hud.epilogue_panel
+	check(GameState.is_overnight_active and panel.visible, "The final return opens the epilogue")
+	panel.skip_reveal()
+	await picture("late_bite", Vector3.ZERO, 6)
+	var story: VBoxContainer = panel.get_node("%StoryBox")
+	check("距尸变 1:45" in story.get_child(1).get_node("%Fate").text, "No promise of a healthy future")
+	check("被咬 1 次" in story.get_child(1).get_node("%Deeds").text and "阻断感染 1 次" in story.get_child(2).get_node("%Deeds").text, "Epilogue bite and treatment counts")
+	check("咬伤" in panel.get_node("%PolaroidRow").get_child(0).get_node("Status").text, "Photo notes unresolved infection")
+	_tap(panel.get_node("%EndlessButton"))
+	await get_tree().process_frame
+	check(run.endless_mode and system.clock_for(RIDER) != null and not panel.visible, "The bite carries into endless play")
+	GameState.advance_daytime_clock(106.0 / GameState.daytime_rate())
+	check(GameState.get_npc(&"turned_pavle") != null, "The deadline still matters after the bridge reopens")
