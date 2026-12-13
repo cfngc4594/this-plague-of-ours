@@ -81,6 +81,13 @@ func _geometry(loc: Dictionary) -> void:
 		if edge.edge_type in [NavGraph.EdgeType.STAIR, NavGraph.EdgeType.LADDER]:
 			n += 1
 	check(n == loc.stairs.size() + loc.ladders.size(), "All connections " + loc.id)
+	if loc.has("fixtures"):
+		for i in loc.stairs + loc.ladders:
+			var cut := "ladder_cutout" if i.has("x") else "stair_cutout"
+			var landing: float = i.get("x", i.get("x_top", 0.0))
+			check(loc.room_bays.any(func(b):
+				return b.floor == i.to_floor and b.has(cut) and b[cut].x - 0.01 <= landing and b[cut].y + 0.01 >= landing
+			), "Floor opening above each flight " + loc.id)
 	for i in loc.floor_levels.size():
 		var previous := float(loc.house_x_min)
 		for room in loc.room_bays:
@@ -117,12 +124,20 @@ func _landmark(loc: Dictionary) -> void:
 		&"boiler_house": [Vector3(-2.1, 0, 0), Vector3(-1.05, 2.47, 14.2)],
 		&"canteen": [Vector3(-3.45, 0, 0), Vector3(-2.56, 2.28, 14.5)],
 		&"textile_depot": [Vector3(6.32, 6.4, 0), Vector3(4.12, 6.52, 16.5)],
+		&"workers_hall": [Vector3(-6.67, 6.4, 0), Vector3(-3.55, 6.65, 16.6)],
+		&"riverside_market": [Vector3(-19.52, 1.05, 0), Vector3(-15.1, 2.55, 15.94)],
 		&"bus_station": [Vector3(-13.74, 0, 0), Vector3(-13.48, 2.32, 14.5)],
 	}
 	if not landmarks.has(loc.id):
 		return
 	var goal: Vector3 = landmarks[loc.id][0]
 	var path := game.nav_graph.find_path(actor.position, goal)
+	if loc.id == &"workers_hall":
+		check(path.filter(func(s): return s.edge_type == NavGraph.EdgeType.STAIR).size() == 2,
+				"Two flights through the auditorium to the reading room")
+	if loc.id == &"riverside_market":
+		check(path.filter(func(s): return s.edge_type == NavGraph.EdgeType.JUMP).size() == 2,
+				"Cross both gaps beyond the market exit")
 	if loc.id == &"boiler_house":
 		check(path.any(func(s): return s.edge_type == NavGraph.EdgeType.LADDER)
 				and path.any(func(s): return s.edge_type == NavGraph.EdgeType.STAIR), "Detour behind locked boiler door")

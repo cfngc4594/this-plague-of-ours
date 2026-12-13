@@ -194,6 +194,71 @@ def station():
     save(m, "ticket")
 
 
+def cinema():
+    m, p = begin("Screen")
+    m.add_box((3.25, .22, .34), (0, 0, .17), mat=p["wood_warm"])
+    m.add_box((3.26, .12, 2.23), (0, .04, 1.51), mat=p["metal_dark"])
+    m.add_box((2.74, .073, 1.554), (0, -.042, 1.486), mat=p["render"])
+    for side in [-1, 1]:
+        for i in range(4):
+            x = side * (1.18 + i*.116)
+            m.add_cylinder(.099, .133, 2.317, 6, (x, -.14 - i%2*.038, 1.53), mat=p["red"])
+    for i in range(6):
+        m.add_ico(.34, 1, ((i-2.5)*.524, -.153, 2.565), scale=(1.28, .4, .829), mat=p["red"])
+    save(m, "screen")
+
+    m, p = begin("CinemaSeats")
+    for x in [-.948, -.316, .316, .948]:
+        m.add_box((.316, .274, .42), (x, 0, .219), mat=p["wood_warm"])
+        m.add_box((.571, .531, .12), (x, 0, .462), mat=p["red"])
+        m.add_box((.58, .114, .806), (x, .178, .792), rot=(-.152, 0, 0), mat=p["red"])
+        m.add_box((.52, .123, .084), (x, .212, 1.14), mat=p["wood_warm"])
+    for x in [-1.264, -.632, 0, .632, 1.264]:
+        m.add_box((.061, .478, .073), (x, -.079, .655), mat=p["wood_warm"])
+        m.add_box((.045, .065, .667), (x, -.204, .341), mat=p["metal_iron"])
+    save(m, "cinema_seats")
+
+    m, p = begin("Projection")
+    m.add_box((.74, .54, .785), (0, 0, .398), mat=p["green"])
+    m.add_box((.751, .565, .111), (0, 0, .794), mat=p["metal_dark"])
+    m.add_box((.462, .488, .525), (0, 0, 1.091), mat=p["metal_iron"])
+    m.add_cylinder(.123, .177, .247, 9, (-.344, 0, 1.14), (0, math.pi/2, 0), mat=p["metal_dark"])
+    for x in [-.274, .274]:
+        m.add_cylinder(.264, .264, .162, 12, (x, -.041, 1.592), FACE, mat=p["metal_steel"])
+        for i in range(5):
+            a = i*math.tau/5
+            m.add_cylinder(.071, .071, .034, 5,
+                           (x + .14*math.cos(a), -.134, 1.592 + .14*math.sin(a)), FACE, mat=p["metal_dark"])
+    save(m, "projector")
+
+
+def market():
+    m, p = begin("ProduceStall")
+    for side in [-1, 1]:
+        m.add_box((.078, .609, .847), (side * .79, 0, .42), mat=p["wood_warm"])
+    for i in range(4):
+        m.add_box((1.95, .087, .134), (0, -.32, .13+i*.187), mat=p["wood_warm"])
+    m.add_box((2.07, .826, .114), (0, 0, .837), mat=p["wood_warm"])
+    for x in [-.94, -.31, .31, .94]:
+        m.add_box((.024, .643, .183), (x, 0, .971), mat=p["wood_warm"])
+    for i, c in enumerate(["green", "ochre", "red"]):
+        for j in range(8):
+            m.add_ico(.122, 1, ((i-1)*.623 + (j%3-1)*.173, -.219+j//3*.207, 1.016+j//3*.053),
+                      scale=(.866, .876, 1.16), rot=(0, j*.34, 0), mat=p[c])
+    m.add_box((1.926, .04, .109), (0, -.363, .956), mat=p["wood_warm"])
+    save(m, "produce")
+
+    m, p = begin("MarketScales")
+    m.add_box((.945, .602, .925), (0, 0, .464), mat=p["wood_warm"])
+    m.add_box((1.06, .684, .074), (0, 0, .94), mat=p["green"])
+    m.add_box((.646, .471, .113), (0, 0, 1.049), mat=p["blue"])
+    m.add_cylinder(.254, .254, .371, 14, (0, 0, 1.316), FACE, mat=p["blue"])
+    m.add_cylinder(.224, .224, .072, 14, (0, -.179, 1.316), FACE, mat=p["med_white"])
+    m.add_box((.029, .028, .194), (.042, -.232, 1.406), rot=(0, .402, 0), mat=p["red"])
+    m.add_cylinder(.229, .431, .132, 10, (0, 0, 1.611), mat=p["metal_steel"])
+    save(m, "scales")
+
+
 if __name__ == "__main__":
     boiler()
     meter_case()
@@ -201,3 +266,5 @@ if __name__ == "__main__":
     canteen()
     cloth()
     station()
+    cinema()
+    market()

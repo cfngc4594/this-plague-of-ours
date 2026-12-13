@@ -780,7 +780,7 @@ func _run_all_tests() -> void:
 
 	# J1. Three-tier danger maps & Knife workshop crafting verification
 	var all_locs: Array[Dictionary] = ScavengeLocationDatabase.get_all_locations()
-	_assert(all_locs.size() == 7 and all_locs.size() == ScavengeLocationDatabase.LOCATION_ORDER.size(),
+	_assert(all_locs.size() == 9 and all_locs.size() == ScavengeLocationDatabase.LOCATION_ORDER.size(),
 		"Every destination is registered in the county map")
 	var loc_ah: Dictionary = ScavengeLocationDatabase.get_location(&"abandoned_house")
 	var loc_rg: Dictionary = ScavengeLocationDatabase.get_location(&"ruined_grocery")

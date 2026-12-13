@@ -227,7 +227,7 @@ func _show_exploration(loc: Dictionary, resume: Dictionary = {}) -> void:
 	var title := "第 %d 夜   ·   %s" % [GameState.run_state.day, loc["name"]]
 	voices.announce(title, "天亮前撤离    05:00" if resume.is_empty() else "继续上次的拾荒")
 	if resume.is_empty() and loc.has("walkway"):
-		voices.speak(scavenger, "左边断台上好像有个柜子。我应该能跳过去。", &"thought")
+		voices.speak(scavenger, loc.get("arrival_hint", "左边断台上好像有个柜子。我应该能跳过去。"), &"thought")
 
 
 func finish_exploration(

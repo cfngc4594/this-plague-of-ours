@@ -15,7 +15,7 @@ func build(loc: Dictionary) -> void:
 	var style := StringName(loc.roof_style)
 	var from_east: bool = loc.spawn_facing < 0
 	var entry := (half + 0.62) * (1.0 if from_east else -1.0)
-	var tint: Color = loc.get("sign_color", RED if style in [&"industrial", &"canteen"] else BLUE)
+	var tint: Color = loc.get("sign_color", RED if style in [&"industrial", &"canteen", &"cinema"] else BLUE)
 	var plaque_width := String(loc.name).length() * 0.38 + 0.4
 	_add_box(self, "Cantilever", Vector3(2.35, 0.083, 0.116), Vector3(entry, 3.19, 1.36), materials.metal_ladder)
 	for side in [-1, 1]:
@@ -39,6 +39,24 @@ func build(loc: Dictionary) -> void:
 				_add_box(self, "Slit", Vector3(1.45, 0.32, 0.06), Vector3(x, top + 0.86, 0.395), _paint(BLUE))
 				_add_box(self, "SnowCap", Vector3(2.34, 0.11, 1.92), Vector3(x, top + 1.17, -0.45), _paint(SNOW))
 			_plate("纺  织  二  厂", Vector3(-4.9, top + 1.04, 1.64), 4.58, 1.16, tint)
+		&"cinema":
+			for i in 3:
+				var w := 11.2 - i * 3.06
+				var y := top + 0.56 + i * 0.39
+				_add_box(self, "Pediment", Vector3(w, 0.42, 1.43), Vector3(0, y, 1.35), materials.exterior_wall)
+				_add_box(self, "Cornice", Vector3(w + 0.28, 0.087, 1.5), Vector3(0, y + 0.22, 1.35), _paint(SNOW))
+			_plate("北 岭 工 人 文 化 宫", Vector3(0, top + 0.89, 2.125), 6.83, 1.04, tint)
+		&"market":
+			var stripes := 31
+			var colors := [_paint(Color("27604b")), _paint(Color("aa9a72"))]
+			for i in stripes:
+				var x := span * ((i + 0.5) / stripes - 0.5)
+				var roof := _add_box(self, "Canvas", Vector3(span / stripes + 0.01, 0.09, 2.14),
+					Vector3(x, top + 0.17, 1.74), colors[i % 2], false)
+				roof.rotation.x = 0.26
+				_add_box(self, "Valance", Vector3(span / stripes + 0.01, 0.26, 0.08),
+					Vector3(x, top - 0.185, 2.75), colors[i % 2], false)
+			_plate("河 滩 农 贸 市 场", Vector3(0, top + 0.79, 1.75), 6.06, 1.16, Color("205143"))
 		&"terminal":
 			_add_box(self, "Awning", Vector3(span + 1.62, 0.275, 5.1), Vector3(0, top + 0.36, 0.3), _paint(BLUE))
 			_add_box(self, "AwningSnow", Vector3(span + 1.65, 0.087, 5.18), Vector3(0, top + 0.54, 0.3), _paint(SNOW))
