@@ -1,6 +1,8 @@
 extends PanelContainer
 
 signal chosen(location_id: StringName)
+var _pressed_inside := false
+var _origin := Vector2.ZERO
 
 
 func configure(loc: Dictionary, summary: Dictionary, selected: bool) -> void:
@@ -37,7 +39,7 @@ func configure(loc: Dictionary, summary: Dictionary, selected: bool) -> void:
 	%Description.text = String(loc["description"])
 
 	var alive_npcs := int(summary.get("alive_npcs", 0))
-	var threat_note := "  ·  存活人员 %d 名" % alive_npcs if alive_npcs > 0 else ("  ·  威胁已肃清" if danger_tier > 0 else "")
+	var threat_note := "  ·  还有 %d 人" % alive_npcs if alive_npcs > 0 else ("  ·  现已无人" if visited and danger_tier > 0 else "")
 	var remaining := int(summary.get("remaining_items", 0))
 	var locked := int(summary.get("remaining_locked", 0))
 	var status: String
@@ -54,6 +56,13 @@ func configure(loc: Dictionary, summary: Dictionary, selected: bool) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if %Select.disabled:
 		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		accept_event()
-		%Select.pressed.emit()
+	if event is InputEventMouseMotion and _origin.distance_to(event.position) > 10.0:
+		_pressed_inside = false
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_pressed_inside = true
+			_origin = event.position
+		elif _pressed_inside and Rect2(Vector2.ZERO, size).has_point(event.position):
+			_pressed_inside = false
+			accept_event()
+			%Select.pressed.emit()

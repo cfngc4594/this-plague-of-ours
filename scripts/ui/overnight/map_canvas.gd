@@ -3,9 +3,8 @@ extends Control
 
 signal location_picked(location_id: StringName)
 
-const HOME := Vector2(0.48, 0.62)
+const HOME := Vector2(0.373, 0.539)
 const PAPER_SIZE := Vector2(440, 440)
-const RISK_LABELS := ["低危", "中危", "高危"]
 const RISK_COLORS := [ChalkIcons.GOOD, ChalkIcons.ACCENT, ChalkIcons.DANGER]
 
 var _selected_id: StringName = &""
@@ -23,6 +22,8 @@ func _ready() -> void:
 		_pins.append({
 			"id": loc["id"],
 			"name": loc["name"],
+			"short": loc.get("map_label", loc.name),
+			"icon": loc.get("map_icon", &"scavenge"),
 			"norm_pos": loc["map_pos"],
 			"danger_tier": int(loc.get("danger_tier", 0)),
 		})
@@ -38,9 +39,14 @@ func _highlight(location_id: StringName) -> void:
 
 
 func _location_at(point: Vector2) -> StringName:
+	# A label and its marker are one target. Resolve labels first so even
+	# the smallest map never hands a touch to the row above it.
+	for pin in _pins:
+		if _tag_rect(pin).has_point(point):
+			return pin.id
 	for pin in _pins:
 		var center: Vector2 = pin.norm_pos * size
-		if point.distance_to(center) <= 36.0 or _tag_rect(center).has_point(point):
+		if point.distance_to(center) <= 25.0:
 			return pin.id
 	return &""
 
@@ -64,8 +70,6 @@ func _draw() -> void:
 		var point: Vector2 = pin.norm_pos * size
 		if pin.id == _selected_id:
 			_draw_route(home, point)
-		else:
-			draw_dashed_line(home, point, Color(ChalkIcons.PAPER, 0.4), 1.4, 5.0)
 	for pin in _pins:
 		_draw_pin(pin)
 	_draw_home(home)
@@ -118,7 +122,7 @@ func _draw_district() -> void:
 		var x: float = size.x * ratio
 		draw_line(Vector2(x, 6), Vector2(x, size.y - 6), Color(ChalkIcons.INK, 0.24), 4)
 		draw_line(Vector2(x + 2, 6), Vector2(x + 2, size.y - 6), Color(ChalkIcons.PAPER, 0.22), 1)
-	var north := Vector2(37, 49)
+	var north := Vector2(25, 47)
 	draw_arc(north, 13.5, 0.0, TAU, 28, Color(ChalkIcons.PAPER, 0.62), 1.0, true)
 	draw_line(north - Vector2(17, 0), north + Vector2(17, 0), ChalkIcons.MUTED, 1.0, true)
 	draw_colored_polygon(PackedVector2Array([north + Vector2(0, -18), north + Vector2(5, 2), north + Vector2(-5, 2)]), ChalkIcons.PAPER)
@@ -144,9 +148,16 @@ func _draw_route(start: Vector2, end: Vector2) -> void:
 	draw_polyline(PackedVector2Array([start, elbow + Vector2(3, 2), end]), Color(ChalkIcons.ACCENT, 0.65), 1.0, true)
 
 
-func _tag_rect(center: Vector2) -> Rect2:
-	var x := clampf(center.x - 67.0, 8.0, size.x - 142.0)
-	return Rect2(x, maxf(7, center.y - 54), 134, 28)
+func _caption(pin: Dictionary) -> String:
+	var chars := String(pin.name).length()
+	var full_width := chars * get_theme_font_size("font_size", "Caption") + 12.0
+	return pin.name if full_width <= size.x * 0.233 else pin.short
+
+
+func _tag_rect(pin: Dictionary) -> Rect2:
+	var center: Vector2 = pin.norm_pos * size
+	var width := _caption(pin).length() * get_theme_font_size("font_size", "Caption") + 12.0
+	return Rect2(roundf(center.x - width * 0.5), maxf(5, roundf(center.y - 48)), width, 25)
 
 
 func _draw_pin(pin: Dictionary) -> void:
@@ -157,15 +168,14 @@ func _draw_pin(pin: Dictionary) -> void:
 	var risk: Color = RISK_COLORS[tier]
 	draw_circle(center, 16, ChalkIcons.INK)
 	draw_arc(center, 15, 0, TAU, 32, risk, 1.7, true)
-	ChalkIcons.draw_icon(self, &"scavenge", center, 9.5, ChalkIcons.PAPER)
+	ChalkIcons.draw_icon(self, pin.icon, center, 10.5, ChalkIcons.PAPER)
 	if highlighted:
 		draw_arc(center + Vector2(0.5, -1), 19, -0.6, TAU, 32, ChalkIcons.ACCENT, 2.0, true)
 		draw_arc(center + Vector2(-1.5, 0.5), 20, 0.5, 5.0, 32, Color(ChalkIcons.ACCENT, 0.75), 1.0, true)
-	var tag := _tag_rect(center)
-	draw_texture(ChalkIcons.paper_texture(tag.size, ChalkIcons.Stock.INK), tag.position, ChalkIcons.INK)
-	var baseline := tag.position + Vector2(3, 19)
-	_write(pin.name, baseline, 86, ChalkIcons.ACCENT if highlighted else ChalkIcons.PAPER)
-	_write(RISK_LABELS[tier], baseline + Vector2(86, 0), 37, risk)
+	var tag := _tag_rect(pin)
+	var paper := ChalkIcons.ACCENT if highlighted else ChalkIcons.INK
+	draw_texture(ChalkIcons.paper_texture(tag.size, ChalkIcons.Stock.INK), tag.position, paper)
+	_write(_caption(pin), tag.position + Vector2(0, 18), tag.size.x, ChalkIcons.INK if highlighted else ChalkIcons.PAPER)
 
 
 func _draw_home(center: Vector2) -> void:
@@ -176,7 +186,7 @@ func _draw_home(center: Vector2) -> void:
 	draw_rect(Rect2(center + Vector2(-1, 2), Vector2(3, 5)), ChalkIcons.PAPER)
 	var tag := center + Vector2(-36, 19)
 	draw_texture(ChalkIcons.paper_texture(Vector2(72, 27), ChalkIcons.Stock.HEADER), tag, ChalkIcons.PAPER)
-	_write("庇护所", tag + Vector2(0, 18), 70, ChalkIcons.INK)
+	_write("家属院", tag + Vector2(0, 18), 70, ChalkIcons.INK)
 
 
 func _write(text: String, position_on_map: Vector2, width: float, ink: Color) -> void:

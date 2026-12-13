@@ -135,12 +135,21 @@ func _run() -> void:
 	confirm.pressed.emit()
 	await _snap("map", ov)
 	var map := ov.get_node("%CityMap/MapCanvas") as Control
+	for pin in map._pins:
+		var tag: Rect2 = map._tag_rect(pin)
+		_check(Rect2(Vector2.ZERO, map.size).encloses(tag), "Map label clipped " + pin.name)
+		_check(map._location_at(pin.norm_pos * map.size) == pin.id and map._location_at(tag.get_center()) == pin.id, "Map tap targets " + pin.name)
+		for other in map._pins:
+			if other.id != pin.id:
+				_check(not tag.intersects(map._tag_rect(other)) and not tag.grow(18).has_point(other.norm_pos * map.size), "Pin overlap " + pin.name + other.name)
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
 	click.position = map.size * ScavengeLocationDatabase.get_location(&"ruined_grocery").map_pos
 	map._gui_input(click)
 	_check(ov._selected_location_id == &"ruined_grocery", "Map pin selects the correct location")
+	var cards := ov.get_node("%CityMap").get_node("%Locations")
+	_check(cards.get_child_count() == ScavengeLocationDatabase.LOCATION_ORDER.size() and cards.get_child(0).get_node("%Select").disabled, "Current card visible first")
 	confirm.pressed.emit()
 	await _snap("packing", ov)
 	confirm.pressed.emit()
@@ -179,7 +188,10 @@ func _run() -> void:
 	roster.get_child(0).get_node("%Guard").pressed.emit()
 	roster.get_child(1).get_node("%Scavenge").pressed.emit()
 	confirm.pressed.emit()
-	ov.get_node("%CityMap").get_node("%Locations").get_child(0).get_node("%Select").pressed.emit()
+	for card in cards.get_children():
+		if card.get_node("%Title").text == ScavengeLocationDatabase.get_location(&"abandoned_house").name:
+			card.get_node("%Select").pressed.emit()
+			break
 	confirm.pressed.emit()
 	var stock := ov.get_node("%Packing").get_node("%Items")
 	stock.get_child(0).get_node("%Add").pressed.emit()

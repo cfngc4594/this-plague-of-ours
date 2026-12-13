@@ -242,8 +242,8 @@ func _render_city_map_stage() -> void:
 	var scav_id: StringName = get_selected_scavenger_id()
 	var scav_name: String = _get_survivor_name(scav_id)
 
-	_title_lbl.text = "选择拾荒地点"
-	_sub_lbl.text = "%s  ·  背包 %d 格　　点选地图标记或地点卡片，查看物资和探索记录。" % [scav_name, _get_survivor_backpack_capacity(scav_id)]
+	_title_lbl.text = "北岭县  ·  夜行图"
+	_sub_lbl.text = "%s  ·  背包 %d 格　　点选地点查看物资与记录。绿圈低危，橙圈中危，红圈高危。" % [scav_name, _get_survivor_backpack_capacity(scav_id)]
 	_back_btn.visible = true
 	_back_btn.text = "← 返回安排"
 	_confirm_btn.text = "整备背包 →"
