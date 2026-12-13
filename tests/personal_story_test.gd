@@ -16,6 +16,7 @@ func _ready() -> void:
 	_county()
 	_street_callers()
 	_missed_visit()
+	_street_radio()
 	print("=== Personal stories: %d passed, %d failed ===" % [_passed, _failed])
 	get_tree().quit(1 if _failed else 0)
 
@@ -273,3 +274,30 @@ func _missed_visit() -> void:
 	GameState.visitors.advance_daytime()
 	_check(not GameState.has_active_front_door_visitor() and CountyCallers.next_caller(run) == "visit_seed",
 			"No third caller today, preserve queue")
+
+
+func _street_radio() -> void:
+	var run := RunState.create_new_run()
+	var stories := {}
+	for day in range(1, 10):
+		run.day = day
+		var data := WeatherSystem.generate_radio_broadcast(run)
+		stories[data.community_title] = true
+	_check(stories.size() == 9 and run.visited_locations.is_empty(), "Nine leads without discovering a room")
+	run.day = 1
+	run.get_or_init_location_state(&"boiler_house")
+	var pack := BackpackInventory.new(4)
+	pack.add_item(&"wire", 1)
+	_check(CountyErrands.choose(run, &"boiler_house", &"pavle", pack, "heating"), "Reconnect heating")
+	run.day += 1
+	run.prepare_for_new_day()
+	var bulletin := WeatherSystem.generate_radio_broadcast(run)
+	_check(bulletin.weather_body.contains("接回暖气") and not bulletin.war_body.contains("停暖"),
+			"Heating and traffic announcements agree")
+	_check(bulletin.community_body.contains("老梁") and bulletin.community_body.contains("零件"), "Caller's supply tip")
+	run.completed_event_ids.append("visit_heat")
+	_check(not WeatherSystem.generate_radio_broadcast(run).community_body.contains("老梁"), "Pending calls only")
+	for site in CountyStories.LETTERS:
+		var choices: Dictionary = CountyStories.LETTERS[site].choices
+		run.get_or_init_location_state(site).letter = {"choice": choices.keys()[0], "day": run.day, "reported": true}
+	_check(WeatherSystem.generate_radio_broadcast(run).community_title.contains("回音"), "Last broadcast after all nine choices")

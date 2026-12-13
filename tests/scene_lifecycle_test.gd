@@ -218,6 +218,8 @@ func _check_radio_and_visitors() -> void:
 	_check(weather.get_node("%Frequency").text == "FM 88.4" and
 		weather.get_node("%Channel").text + " · " + subject.text == data.weather_title and
 		weather.get_node("%Body").text == data.weather_body, "Two-column radio keeps the complete bulletin")
+	_check(panel.get_node("%Community").get_node("%Body").text == data.community_body,
+			"The local radio channel includes a destination and address")
 	var alert := data.duplicate()
 	alert.weather_alert = true
 	alert.day = 12

@@ -13,6 +13,11 @@ func open_with_broadcast(broadcast: Dictionary) -> void:
 	%DateStamp.text = "第 %d 天" % int(broadcast.get("day", 1))
 	%Scroll.scroll_vertical = 0
 	_set_channel(%Weather, "FM 88.4", broadcast, "weather")
+	%Community.visible = broadcast.has("community_title")
+	%CommunityDivider.visible = %Community.visible
+	if %Community.visible:
+		_set_channel(%Community, "FM 96.6", broadcast, "community")
+		%Community.get_node("%Subject").add_theme_color_override("font_color", ChalkIcons.ACCENT)
 	_set_channel(%Market, "AM 640", broadcast, "market")
 	_set_channel(%News, "SW 11.8", broadcast, "war")
 	var subject: Label = %Weather.get_node("%Subject")

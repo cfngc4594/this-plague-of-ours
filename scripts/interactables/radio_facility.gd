@@ -92,8 +92,8 @@ func get_work_status_text() -> String:
 
 func get_action_tooltip() -> String:
 	if has_listened_today():
-		return "重听今日县台广播（气象 / 物价 / 抢修进展）"
-	return "派人收听今日广播（获取寒潮/物价/通车消息 · 提振全队心情）"
+		return "重听今日县台广播（气象 / 街坊 / 物价 / 交通）"
+	return "派人收听今日广播（街坊热线和县城消息 · 全员心情 +5）"
 
 
 func get_icon_variant() -> StringName:

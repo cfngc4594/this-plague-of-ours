@@ -1253,7 +1253,7 @@ func _run_all_tests() -> void:
 	_step_world(2.2)
 	var bcast: Dictionary = GameState.run_state.last_radio_broadcast
 	_assert(main.shelter_hud.radio_panel.is_panel_open(), "Tuning Radio opens RadioPanel modal")
-	_assert(not String(bcast.get("weather_body", "")).is_empty() and not String(bcast.get("market_body", "")).is_empty() and not String(bcast.get("war_body", "")).is_empty(), "Radio broadcast populates all 3 channels (Weather / Market / Ceasefire)")
+	_assert(not String(bcast.get("weather_body", "")).is_empty() and not String(bcast.get("market_body", "")).is_empty() and not String(bcast.get("war_body", "")).is_empty() and not String(bcast.get("community_body", "")).is_empty(), "All four county stations broadcast")
 	_assert(GameState.run_state.get_survivor_state(&"bruno").mood > mood_pre_radio + 3.0, "First daily radio listen boosts team mood")
 	_assert(radio.opens_modal_directly(), "Already-tuned radio opens broadcast modal directly for re-reading")
 	main.shelter_hud.radio_panel.close_panel()

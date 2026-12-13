@@ -31,7 +31,7 @@ const MARKET_EVENTS: Dictionary = {
 	"medical_crisis": {
 		"id": "medical_crisis",
 		"title": "疫病蔓延 · 药品紧俏",
-		"summary": "避难区流感肆虐，药片与绷带的换物估值飙升 50%，商人手中药品尤为抢手。",
+		"summary": "厂医院排起了长队。药片涨了五成，绷带涨了四成半。",
 		"multipliers": {
 			"meds": 1.50,
 			"bandage": 1.45,
@@ -41,7 +41,7 @@ const MARKET_EVENTS: Dictionary = {
 	"cold_fuel_surge": {
 		"id": "cold_fuel_surge",
 		"title": "寒潮燃料紧缺",
-		"summary": "气温骤降令全城争抢柴火，木材燃料、木头与滤网的交易估值上涨 45%。",
+		"summary": "木材燃料涨四成半，木头、厚棉被和门帘涨三成半，滤网涨三成。",
 		"multipliers": {
 			"fuel": 1.45,
 			"wood": 1.35,
@@ -155,7 +155,36 @@ static func get_market_price_multiplier(event_id: String, item_id: StringName) -
 	return float(mults.get(String(item_id), 1.0))
 
 
-## Generates the 3-channel county radio broadcast for the active RunState day.
+## An unanswered address rotates daily. Listening must never initialise loot,
+## reveal a room, promise a second caller for today or replay a resolved event.
+static func _neighborhood(run: RunState) -> Dictionary:
+	var waiting := CountyCallers.next_caller(run)
+	var current := String(run.visitor_state.get("event_id", ""))
+	if not waiting.is_empty() and (not CountyCallers.EVENTS.has(current) or current == waiting):
+		var event: Dictionary = CountyCallers.EVENTS[waiting]
+		var here: bool = current == waiting and run.visitor_state.get("status", "") in ["waiting", "answered"]
+		var when := "就在门外" if here else "打算下午两点半后上门，有客就等一等"
+		return {"title": event.visitor_name + "捎话",
+			"body": "机修厂三号楼请留意，%s%s。要是愿意搭把手，先备好%s。" % [
+				event.visitor_name, when, CountyStories.quantities(event.cost)]}
+	var sites := CountyStories.LETTERS.keys()
+	for i in sites.size():
+		var site := StringName(sites[(run.day - 1 + i) % sites.size()])
+		if CountyErrands.result(run, site) != "":
+			continue
+		var letter := CountyStories.get_letter(site)
+		var tip := CountyStories.supplies(site, "")
+		var name := String(ScavengeLocationDatabase.get_location(site).name)
+		var body := "去%s的街坊，记得到%s看看橙色信封。" % [name, letter.where]
+		if not tip.is_empty():
+			body += "捎上%s或许用得着。" % CountyStories.quantities(tip)
+		else:
+			body += "没拿定主意也能下次再去。"
+		return {"title": letter.title, "body": body}
+	return {"title": "九处留言都有了回音", "body": "今天没收到新条子。谁要找先前的消息，翻翻夜行图，上面记着每一站办过的事。"}
+
+
+## Weather, street messages, market prices and the bridge crew.
 static func generate_radio_broadcast(run_state: RunState) -> Dictionary:
 	var day: int = run_state.day
 	var start_d: int = run_state.cold_wave_start_day
@@ -188,7 +217,7 @@ static func generate_radio_broadcast(run_state: RunState) -> Dictionary:
 	elif cold_tomorrow or (not endless and day == start_d - 2):
 		weather_alert = true
 		weather_title = "气象频道 · 寒潮红色预警！"
-		weather_body = "气象站截获锋面急报：强寒潮预计在 %s 抵达本城，届时室外将骤降至零下！请趁气温尚可（今日室外 %+d°C），尽早建造「简易暖炉」、储备「木材燃料」并修补外墙破洞。" % [
+		weather_body = "强寒潮预计%s到北岭。今天室外 %+d°C，趁早修补墙洞，备好简易暖炉和燃料。" % [
 			"明天" if cold_tomorrow else "2 天后",
 			int(round(out_today)),
 		]
@@ -234,13 +263,18 @@ static func generate_radio_broadcast(run_state: RunState) -> Dictionary:
 			war_body = "两岸工人已经能隔着河面喊话了。抢修队说，再等 %d 夜，第一辆车就能过来。" % days_left
 		elif ratio >= 0.28:
 			war_title = "北岭交通台 · 起重机到了"
-			war_body = "机修厂的老吊车开到了北岸。架桥用的钢梁还在路上，家属院暂时无法恢复供暖。"
+			war_body = "机修厂的老吊车开到了北岸。架桥用的钢梁还在路上，沿河便道暂时封闭。"
 		else:
 			war_title = "北岭交通台 · 北桥中断"
-			war_body = "河冰撞塌了北桥。老厂区断水停暖，手机时通时断。县里的抢修队正在南岸搭便桥。"
+			war_body = "河冰撞塌了北桥。老厂区供水吃紧，手机时通时断。抢修队正在南岸搭便桥。"
 
+	if CountyErrands.district_heat(run_state) > 0:
+		weather_body += " 三号楼已接回暖气，室温最多提高 2°C。"
+	var local := _neighborhood(run_state)
 	return {
 		"day": day,
+		"community_title": "街坊热线 · " + String(local.title),
+		"community_body": local.body,
 		"weather_title": weather_title,
 		"weather_body": weather_body,
 		"weather_alert": weather_alert,
