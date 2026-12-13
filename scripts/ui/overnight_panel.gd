@@ -41,6 +41,7 @@ func _ready() -> void:
 	_back_btn.pressed.connect(_on_back_pressed)
 	_confirm_btn.pressed.connect(_on_confirm_pressed)
 	%Assignment.role_picked.connect(_on_role_picked)
+	%Assignment.treat_requested.connect(_treat_before_dusk)
 	%CityMap.location_picked.connect(_on_location_picked)
 	%Packing.pack_requested.connect(_pack_item)
 	%Packing.unpack_requested.connect(_unpack_item)
@@ -167,7 +168,7 @@ func _count_assigned_beds() -> int:
 
 func _has_any_guard() -> bool:
 	for sid in _assignments.keys():
-		if _assignments[sid] == &"guard":
+		if _assignments[sid] == &"guard" and not GameState.infection.due_by_dawn(sid):
 			return true
 	return false
 
@@ -190,6 +191,13 @@ func _show_page(page: Control = null) -> void:
 		if child.visible:
 			child.clear_rows()
 		child.visible = child == page
+
+
+func _treat_before_dusk(sid: StringName) -> void:
+	if not _is_open or _stage != Stage.ASSIGN or not _assignments.has(sid):
+		return
+	GameState.infection.treat(sid)
+	_render_assignment_stage()
 
 
 func _on_role_picked(sid: StringName, role: StringName) -> void:
@@ -227,6 +235,9 @@ func _render_assignment_stage() -> void:
 	%DateStamp.text = "第 %d 夜" % cur_day
 	_title_lbl.text = "过夜安排"
 	_sub_lbl.text = "今晚最多派 1 人外出拾荒。    已分配床位  %d / %d" % [used_beds, bed_cap]
+	var outbreak := GameState.run_state.outbreak
+	if outbreak and not outbreak.bites.is_empty():
+		_sub_lbl.text = "咬伤会在天亮前发作。仓库里还剩 %d 支阻断剂。" % GameState.infection.doses()
 	_back_btn.visible = not _forced_by_clock
 	_back_btn.text = "返回白天"
 	_confirm_btn.disabled = false

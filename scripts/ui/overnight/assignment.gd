@@ -1,6 +1,7 @@
 extends VBoxContainer
 
 signal role_picked(survivor_id: StringName, role: StringName)
+signal treat_requested(survivor_id: StringName)
 
 const ROW: PackedScene = preload("res://scenes/ui/overnight/assignment_row.tscn")
 
@@ -20,6 +21,7 @@ func refresh(assignments: Dictionary, beds_full: bool, guarded: bool) -> void:
 		%Roster.add_child(row)
 		row.configure(agent, run.get_survivor_state(sid), assignments.get(sid, &"sleep_floor"), beds_full)
 		row.role_picked.connect(role_picked.emit)
+		row.treat_requested.connect(treat_requested.emit)
 
 	if run != null:
 		for dsid in run.get_roster_ids():
@@ -45,6 +47,8 @@ func refresh(assignments: Dictionary, beds_full: bool, guarded: bool) -> void:
 	if run and run.outbreak:
 		%Score.text = "单元门 %d 格   ·   守楼 %d / 100" % [run.entrance().remaining, def_score]
 		%Guard.text = "有人守夜，能提前避开" if guarded else "无人守夜，破门后容易受伤"
+		if not guarded and assignments.values().has(&"guard"):
+			%Guard.text = "守夜的人撑不到天亮，先用药或换人"
 	%Guard.add_theme_color_override("font_color", ChalkIcons.GOOD if guarded else ChalkIcons.ACCENT)
 
 	$Conditions/Thermometer.set_icon(&"thermometer")

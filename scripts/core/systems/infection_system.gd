@@ -116,6 +116,10 @@ func turn(id: StringName, site: StringName = &"", fatal_bite := false) -> bool:
 	return true
 
 
+func due_by_dawn(id: StringName) -> bool:
+	return run != null and due(id, BiteClock.at(run.day + 1, ShelterConstants.DAY_START_MINUTES))
+
+
 func can_depart(id: StringName) -> bool:
 	if not run or not run.get_alive_survivor_ids().has(id):
 		return false
@@ -131,7 +135,7 @@ func settle_home(report: Array[String]) -> void:
 	for id: StringName in run.outbreak.bites.keys():
 		var who := ShelterLayoutConfig.get_survivor_display_name(id)
 		var clock := run.outbreak.bites[id]
-		if not due(id, dawn):
+		if not due_by_dawn(id):
 			report.append("【咬伤】%s仍在感染中，距尸变还剩 %s。" % [who, clock.countdown(dawn)])
 			continue
 		if turn(id):

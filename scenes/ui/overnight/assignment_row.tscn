@@ -58,6 +58,18 @@ size_flags_horizontal = 3
 theme_type_variation = &"Body"
 autowrap_mode = 3
 
+[node name="Treat" type="Button" parent="Row/Profile"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(123, 48)
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"DarkButton"
+text = "用阻断剂"
+script = ExtResource("button")
+
 [node name="Roles" type="HBoxContainer" parent="Row"]
 layout_mode = 2
 size_flags_horizontal = 3

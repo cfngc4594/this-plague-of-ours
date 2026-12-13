@@ -1,6 +1,7 @@
 extends PanelContainer
 
 signal role_picked(survivor_id: StringName, role: StringName)
+signal treat_requested(survivor_id: StringName)
 
 
 func configure(agent: SurvivorAgent, state: SurvivorSurvivalState, choice: StringName, beds_full: bool) -> void:
@@ -20,6 +21,9 @@ func configure(agent: SurvivorAgent, state: SurvivorSurvivalState, choice: Strin
 		%Status.text = "距尸变 %s  ·  %s" % [clock.countdown(GameState.campaign_minutes()), warning]
 		%Status.add_theme_color_override("font_color", ChalkIcons.DANGER)
 		%Scavenge.disabled = not can_leave
+		%Treat.visible = GameState.infection.doses() > 0
+		%Treat.tooltip_text = "现在给%s用一支阻断剂" % agent.display_name
+		%Treat.pressed.connect(treat_requested.emit.bind(agent.survivor_id))
 	%SleepBed.disabled = beds_full and choice != &"sleep_bed"
 	var roles := {&"sleep_bed": %SleepBed, &"sleep_floor": %SleepFloor, &"guard": %Guard, &"scavenge": %Scavenge}
 	for role in roles:

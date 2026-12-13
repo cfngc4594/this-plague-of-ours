@@ -70,6 +70,7 @@ func _run() -> void:
 	run.add_item(&"blocker", 1)
 	_key(KEY_T)
 	check(system.doses() == 0 and run.outbreak.bites.is_empty(), "Shortcut uses the selected resident")
+	await _dusk_choice()
 	var pack := BackpackInventory.new(12)
 	pack.add_item(&"blocker", 1)
 	game.enter_night_scavenge(RIDER, &"bus_station", {RIDER: &"scavenge", NEIGHBOR: &"guard"}, pack)
@@ -92,6 +93,34 @@ func _run() -> void:
 	AudioManager.delete_settings(AudioManager.settings_path)
 	print("=== Infection views: %d passed, %d failed ===" % [passed, failed])
 	get_tree().quit(1 if failed else 0)
+
+
+func _dusk_choice() -> void:
+	var panel := game.shelter_hud.overnight_panel
+	var run := GameState.run_state
+	run.add_item(&"blocker", 1)
+	run.day_minutes = ShelterConstants.DAY_END_MINUTES - 1.0
+	GameState.infection.bite(RIDER)
+	GameState.infection.bite(NEIGHBOR)
+	GameState.advance_daytime_clock(2.0)
+	panel._on_role_picked(RIDER, &"guard")
+	await picture("dusk", Vector3.ZERO, 6)
+	check(not panel._back_btn.visible and not panel._has_any_guard(), "Ill guard and forced dusk")
+	var roster := panel.get_node("%Assignment").get_node("%Roster")
+	var button: Button
+	for row in roster.get_children():
+		if "周远" in row.get_node("%Survivor").text:
+			button = row.get_node("%Treat")
+	check(button and button.is_visible_in_tree() and button.size.y >= 44, "Dusk treatment is reachable")
+	_tap(button)
+	await picture("dusk_treated", Vector3.ZERO, 5)
+	check(GameState.infection.doses() == 0 and not GameState.infection.clock_for(RIDER), "Treat the named guard at dusk")
+	check(GameState.infection.clock_for(NEIGHBOR) != null and panel._has_any_guard(), "Choice and assignment retained")
+	for row in roster.get_children():
+		check(not row.get_node("%Treat").visible, "Cannot promise the same dose to another resident")
+	game.start_new_run()
+	game.shelter_hud.story.skip()
+	game.shelter_camera.set_process(false)
 
 
 func _former_neighbors() -> void:
