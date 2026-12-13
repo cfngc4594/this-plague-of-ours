@@ -49,6 +49,11 @@ func _run() -> void:
 		await _stress_transitions()
 	await _shutdown()
 	_check(_listeners() == initial, "No main, UI or world listeners survive unloading main")
+	if "--stress" in OS.get_cmdline_user_args():
+		_boot(false, preload("res://scenes/outbreak.tscn"))
+		await _stress_transitions()
+		await _shutdown()
+		_check(_listeners() == initial, "Noise, HUD and watch connections released on outbreak teardown")
 	ShelterMain.skip_autoload_on_boot = false
 	var expected := SaveManager.load_run(_save)
 	_boot(true)
@@ -77,8 +82,8 @@ func _check_session_without_world() -> void:
 	session.free()
 
 
-func _boot(move_authored_nodes := false) -> void:
-	_main = MAIN.instantiate() as ShelterMain
+func _boot(move_authored_nodes := false, campaign := MAIN) -> void:
+	_main = campaign.instantiate() as ShelterMain
 	_main.active_save_path = _save
 	if move_authored_nodes:
 		var shelter := _main.get_node("WorldRoot/Shelter")
@@ -427,8 +432,12 @@ func _check_night_items() -> void:
 
 func _remember() -> void:
 	_previous.append(weakref(_main.world_root.area))
+	if _main.world_root.area.response:
+		_previous.append(weakref(_main.world_root.area.response))
 	for actor in GameState.get_all_survivors() + GameState.get_all_npcs():
 		_previous.append(weakref(actor))
+		if actor is InfectedAgent:
+			_previous.append(weakref(actor.mind))
 	for obj in GameState.get_all_interactables():
 		_previous.append(weakref(obj))
 
@@ -569,6 +578,8 @@ func _stress_transitions() -> void:
 	var order := ScavengeLocationDatabase.LOCATION_ORDER
 	for i in range(100):
 		var location := order[i % order.size()]
+		if _main.outbreak_campaign:
+			_interrupt_search(i)
 		_remember()
 		_check(_main.enter_night_scavenge(&"katia", location, ROLES, BackpackInventory.new(8)), "Enter " + location)
 		await get_tree().process_frame
@@ -598,7 +609,32 @@ func _stress_transitions() -> void:
 	_check(SaveManager.has_save(stress_slot), "Live night checkpoints use the selected stress slot")
 	_main.active_save_path = _save
 	SaveManager.delete_save(stress_slot)
-	print("100 round trips completed, nodes at fresh-day checkpoints: ", node_count)
+	var label := "outbreak " if _main.outbreak_campaign else ""
+	print("100 %sround trips completed, nodes at fresh-day checkpoints: " % label, node_count)
+
+
+func _interrupt_search(cycle: int) -> void:
+	# Replace the home while it still has live timers, projected NPC
+	# badges and possibly flying debris. Do not wait for normal cleanup.
+	_hud.story.skip()
+	GameState.run_state.day_minutes = 865
+	var area := _main.world_root.area as ShelterArea
+	var watch := area.watch
+	watch.tick(0.05)
+	watch.tick(ShelterWatch.ENTRY_WARNING + 0.1)
+	_check(watch.hunter != null and GameState.get_all_npcs().size() == 1, "Day searcher in cycle %d" % cycle)
+	if not watch.hunter:
+		return
+	_previous.append(weakref(watch))
+	var stage := ShelterWatch.Stage.BATTER if cycle % 2 else ShelterWatch.Stage.SEARCH
+	for i in 200:
+		if watch.stage == stage or watch.stage == ShelterWatch.Stage.SEARCH:
+			break
+		watch.tick(0.1)
+	if watch.stage == ShelterWatch.Stage.BATTER:
+		watch.tick(watch.seconds + 0.01)
+	area.response.set_clock(GameState.get_selected_survivor() as SurvivorAgent)
+	_check(watch.hunter and area.response.rings > 0, "Retire active sound sources in cycle %d" % cycle)
 
 
 func _check_cleanup() -> void:

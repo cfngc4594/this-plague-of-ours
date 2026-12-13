@@ -16,12 +16,12 @@ check_godot() {
   if ! "$GODOT" --headless --path "$root" "$@" >"$log" 2>&1 ||
      grep -Eq 'ERROR:|\[FAIL\]|instances leaked|resources still in use' "$log" ||
      ! grep -Eq "$expected" "$log" ||
-     { [[ " $* " == *" --stress "* ]] && ! grep -q '^100 round trips completed' "$log"; }; then
+     { [[ " $* " == *" --stress "* ]] && [[ "$(grep -cE '^100 (outbreak )?round trips completed' "$log")" != 2 ]]; }; then
     cat "$log" >&2
     echo "${label}未通过，日志保存在 $log" >&2
     return 1
   fi
-  grep -E 'WARNING:|^=== .*0 (failed|failures) ===|^Checked [0-9]+ retired|^100 round trips' "$log" || true
+  grep -E 'WARNING:|^=== .*0 (failed|failures) ===|^Checked [0-9]+ retired|^100 (outbreak )?round trips' "$log" || true
   rm "$log"
 }
 
