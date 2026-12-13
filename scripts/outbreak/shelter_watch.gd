@@ -61,7 +61,9 @@ func _remove_hunter() -> void:
 
 
 func _spawn() -> void:
-	hunter = preload("res://scenes/characters/infected.tscn").instantiate() as InfectedAgent
+	# Don't preload the full NPC scene in every classic shelter (including
+	# editor previews). The scene itself references the character registry.
+	hunter = load("res://scenes/characters/infected.tscn").instantiate() as InfectedAgent
 	add_child(hunter)
 	hunter.set_process(false)
 	var spec := OutbreakSites.profile(&"street", _kind, 0, CURB)
