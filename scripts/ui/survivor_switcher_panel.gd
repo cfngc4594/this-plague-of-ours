@@ -10,6 +10,7 @@ var _card_order: Array[StringName] = []
 func setup() -> void:
 	get_viewport().size_changed.connect(_layout_cards, CONNECT_DEFERRED)
 	GameState.survivor_registered.connect(_on_survivor_registered)
+	GameState.survivor_removed.connect(rebuild_from_state)
 	GameState.selected_survivor_changed.connect(_on_selected_changed)
 	GameState.survivor_state_changed.connect(_on_survivor_state_changed)
 	GameState.survival_stats_changed.connect(_on_survival_stats_changed)

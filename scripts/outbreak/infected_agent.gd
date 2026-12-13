@@ -21,6 +21,8 @@ var walking_speed := 1.38
 var hunting_speed := 2.96
 var hit_interval := 1.32
 var stagger := 0.0
+var outside := false
+var leaving := false
 var _doors: Array[InteriorDoor] = []
 var _pause := 0.0
 var _turned := false
@@ -57,6 +59,8 @@ func configure(config: Dictionary, graph: NavGraph, rooms: Array, saved: Diction
 func get_state_label() -> String:
 	if is_downed():
 		return "倒下"
+	if leaving:
+		return "离开"
 	match activity:
 		Activity.LISTEN: return "侧耳听"
 		Activity.FOLLOW: return "循声" if mind.lead == LEAD.SOUND else "追查"
@@ -90,7 +94,7 @@ func _door_between(a: Vector3, b: Vector3) -> InteriorDoor:
 
 
 func can_see_target_unhidden(target: Node3D) -> bool:
-	return stagger <= 0.0 and super.can_see_target_unhidden(target) \
+	return not outside and stagger <= 0.0 and super.can_see_target_unhidden(target) \
 			and not _door_between(position, target.global_position)
 
 
@@ -122,6 +126,28 @@ func _on_noise_emitted(where: Vector3, radius: float, kind: StringName, id: Stri
 			walls += 1
 	if mind.listen(position, where, radius * hearing, level, walls, kind == &"call"):
 		_pause = 0.0
+		leaving = false
+
+
+func head_out() -> void:
+	leaving = true
+	_pause = 0.0
+	mind.forget_lead()
+	mind.room = ""
+	mind.point = Vector3(ShelterLayoutConfig.WALKABLE_X_MIN, 0, 0)
+	_reroute = 0.0
+
+
+func street_step(delta: float, destination_x: float, battering: bool) -> void:
+	outside = true
+	mind.tick(delta)
+	_set_activity(Activity.BREAK if battering else Activity.SWEEP)
+	if not is_equal_approx(position.x, destination_x):
+		facing_x = signf(destination_x - position.x)
+	position.x = move_toward(position.x, destination_x, delta * walking_speed)
+	_visual.update_animation(delta, &"alert" if battering else &"walk", facing_x, false)
+	if not battering:
+		_emit_npc_footstep(delta, false)
 
 
 func _process(delta: float) -> void:
@@ -153,6 +179,7 @@ func _think(delta: float) -> void:
 		return
 	var target := _spot()
 	if target:
+		leaving = false
 		_pause = 0.0
 		if _last_seen == &"" and _call_timer <= 0.0:
 			_call_timer = 9.0
@@ -177,7 +204,7 @@ func _think(delta: float) -> void:
 		return
 	if mind.lead == LEAD.NONE:
 		_set_activity(Activity.SWEEP)
-		if mind.room.is_empty() and not mind.choose_room(position, _nav_graph, _other_rooms()):
+		if not leaving and mind.room.is_empty() and not mind.choose_room(position, _nav_graph, _other_rooms()):
 			return
 	elif not target:
 		_set_activity(Activity.FOLLOW)
@@ -307,7 +334,7 @@ func capture_presence() -> Dictionary:
 	return {
 		"x": position.x, "y": position.y, "facing": facing_x,
 		"memory": mind.snapshot(), "pause": _pause, "turned": _turned,
-		"activity": activity, "stagger": stagger, "call": _call_timer,
+		"leaving": leaving, "activity": activity, "stagger": stagger, "call": _call_timer,
 		"door": String(_last_door.interactable_id) if _last_door else "",
 		"strike": _strike_time, "cooldown": _attack_cooldown,
 		"victim": String(_victim), "windup": _windup,
@@ -320,6 +347,7 @@ func restore_presence(data: Dictionary) -> void:
 	_visual.snap_facing(facing_x)
 	if data.get("memory") is Dictionary:
 		mind.restore(data.memory)
+	leaving = bool(data.get("leaving", false))
 	_pause = float(data.get("pause", 0))
 	_turned = bool(data.get("turned", false))
 	_set_activity(clampi(int(data.get("activity", 0)), Activity.SWEEP, Activity.STAGGER) as Activity)

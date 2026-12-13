@@ -109,7 +109,12 @@ func _process(delta: float) -> void:
 			save_night_progress()
 	else:
 		GameState.advance_daytime_clock(delta)
-		if _world and _world.area:
+		if _world and _world.area is ShelterArea:
+			var watch := (_world.area as ShelterArea).watch
+			if watch:
+				watch.tick(delta * GameState.time_scale)
+				if GameState.run_state.outbreak.active:
+					return
 			life.tick(delta, _world.area)
 
 
@@ -165,6 +170,11 @@ func _enter_shelter(show_report: bool = false) -> void:
 	GameState.is_overnight_active = show_report
 	_environment.sync_from_state()
 	_world.enter_shelter()
+	var watch := (_world.area as ShelterArea).watch
+	if watch:
+		watch.warning.connect(_on_warning)
+		watch.passed.connect(_on_passed)
+		watch.resident_caught.connect(_on_resident_caught)
 	_camera.frame_shelter()
 	GameState.game_mode_changed.emit(GameState.GameMode.DAY_SHELTER, &"")
 	_hud.sync_after_world_rebuild(_world.build_slots)
@@ -307,6 +317,8 @@ func confirm_overnight(assignments: Dictionary) -> void:
 	voices.clear()
 	_interrupt_survivors()
 	GameState.settle_overnight_and_advance_day(assignments, true, active_save_path, true)
+	if _world.area is ShelterArea and _world.area.watch:
+		_world.area.watch.begin_day()
 	_environment.sync_from_state()
 	if GameState.run_state != null:
 		for slot_key in GameState.run_state.built_facilities.keys():
@@ -355,3 +367,44 @@ func _on_endless_mode_requested() -> void:
 	if rs.is_cold_wave_day() and not rs.is_cold_wave_day(rs.day - 1):
 		_hud.story.play_dawn(_camera, [])
 	voices.announce("无尽生存模式", "北桥通车后的第一个清晨")
+
+
+func _on_warning() -> void:
+	life.reset()
+	voices.clear()
+	_hud.close_action_popup()
+	voices.announce("单元门外有脚步", "停下手里的活，离开门边")
+
+
+func _on_passed() -> void:
+	voices.announce("街上安静了", "检查一下楼门和伤员")
+
+
+func _on_resident_caught(actor: SurvivorAgent, amount: float) -> void:
+	var rs := GameState.run_state
+	var st := actor.get_survival_state()
+	if not st or not st.is_alive:
+		return
+	var id := actor.survivor_id
+	actor.interrupt_current_task()
+	var died := st.apply_combat_damage(amount)
+	GameState.survival_stats_changed.emit(id)
+	AudioManager.play_sfx(&"player_hurt", -0.5, 0.05, 0.12)
+	var who := ShelterLayoutConfig.get_survivor_display_name(id)
+	if not died:
+		GameState.emit_toast(actor.position + Vector3.UP * 2, "%s受伤 · 生命 -%d" % [who, int(amount)], true)
+		return
+	st.death_note = "第 %d 天，%s没能躲过闯进家属楼的感染者。" % [rs.day, who]
+	GameState.unregister_survivor(id)
+	actor.hide()
+	actor.queue_free()
+	if rs.has_any_alive_survivor():
+		voices.announce(who + "没能逃出来", "楼里还有危险")
+		return
+	GameState.is_overnight_active = true
+	rs.campaign_outcome = "defeat"
+	rs.last_morning_report = [st.death_note, "三号楼里再也没有人回应了。"]
+	GameState.campaign_ended.emit("defeat")
+	GameState.save_state_changed.emit(SaveManager.save_run(rs, active_save_path))
+	_hud.close_non_overnight_modals()
+	_hud.story.play_dawn(_camera, [id])

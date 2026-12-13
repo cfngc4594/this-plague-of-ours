@@ -1,0 +1,167 @@
+extends Node
+
+const CAMPAIGN: PackedScene = preload("res://scenes/outbreak.tscn")
+const Stage := ShelterWatch.Stage
+var game: ShelterMain
+var run: RunState
+var watch: ShelterWatch
+var gate: FrontDoorVisitor
+var rider: SurvivorAgent
+var neighbor: SurvivorAgent
+var slot := "user://watch_%d_%d.json" % [OS.get_process_id(), Time.get_ticks_usec()]
+var passed := 0
+var failed := 0
+
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func check(ok: bool, label: String) -> void:
+	if ok:
+		passed += 1
+	else:
+		failed += 1
+		push_error("[FAIL] " + label)
+
+
+func _run() -> void:
+	seed(88)
+	ShelterMain.skip_autoload_on_boot = true
+	AudioManager.settings_path = slot + ".cfg"
+	game = CAMPAIGN.instantiate()
+	game.active_save_path = slot
+	add_child(game)
+	game.game_flow.set_process(false)
+	game.shelter_hud.story.skip()
+	_refresh()
+	_first_morning()
+	_fortified()
+	_loud()
+	_losses()
+	game.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	GameState.reset_runtime(true)
+	SaveManager.delete_save(slot)
+	AudioManager.delete_settings(AudioManager.settings_path)
+	print("=== Shelter watch: %d passed, %d failed ===" % [passed, failed])
+	get_tree().quit(1 if failed else 0)
+
+
+func _new_day() -> void:
+	game.start_new_run()
+	game.shelter_hud.story.skip()
+	_refresh()
+
+
+func _refresh() -> void:
+	run = GameState.run_state
+	watch = (game.world_root.area as ShelterArea).watch
+	gate = watch.front
+	rider = GameState.get_survivor(&"pavle")
+	neighbor = GameState.get_survivor(&"katia")
+
+
+func _advance(time: float) -> void:
+	for i in roundi(time * 20.0):
+		game.game_flow._process(0.05)
+
+
+func _until(stage: int, limit: float = 15.0) -> bool:
+	for i in roundi(limit * 20.0):
+		if watch.stage == stage:
+			return true
+		game.game_flow._process(0.05)
+	return watch.stage == stage
+
+
+func _first_morning() -> void:
+	_advance(15)
+	check(watch.stage == Stage.QUIET and gate.integrity.remaining == 5, "Grace period")
+	GameState.set_time_scale(2.0)
+	check(_until(Stage.WARNING, 15), "Quiet building gets a morning visit")
+	check(GameState.time_scale == 1.0 and watch.hunter == null, "Warning precedes the visitor, slows fast time")
+	GameState.push_modal_pause()
+	var remaining := watch.seconds
+	_advance(12.0)
+	check(watch.seconds == remaining and watch.stage == Stage.WARNING, "Pause freezes warning")
+	GameState.pop_modal_pause()
+	GameState.request_end_day()
+	check(not GameState.is_overnight_active, "Cannot skip an active search")
+	check(_until(Stage.APPROACH), "Arrive from street")
+	check(watch.hunter.position.x < -12.0 and watch.hunter.outside, "Visible origin outside the block")
+	rider.position = Vector3(-8.1, 0, 0)
+	neighbor.position = Vector3(5, 6.4, 0)
+	var before := rider.get_survival_state().injury
+	check(_until(Stage.BATTER), "Reach entrance on foot")
+	check(not watch.hunter.can_see_target_unhidden(rider), "No sight through front door")
+	_advance(6.1)
+	check(gate.integrity.remaining == 1 and watch.hunter.position.x < -8.6, "Four independent gate impacts")
+	check(rider.get_survival_state().injury == before, "No hits before entry")
+	check(_until(Stage.SEARCH), "Unreinforced gate yields")
+	check(run.outbreak.intrusions == 1 and not watch.hunter.outside, "One entry recorded")
+	_advance(1.05)
+	check(rider.get_survival_state().injury > before, "Visible resident can be injured at home in daylight")
+	check(neighbor.get_survival_state().injury == 0, "Another storey is not hit")
+	rider.visible = false
+	neighbor.visible = false
+	check(_until(Stage.CLEAR, 58.0), "An empty search physically walks back outside")
+	check(GameState.get_all_npcs().is_empty() and not run.outbreak.active and gate.can_interact(),
+			"Registry and visitor entrance reopen after the patrol")
+	GameState.request_end_day()
+	check(GameState.is_overnight_active, "Early dusk is available again")
+	GameState.night_raid_roll_override = 1.0
+	game.game_flow.confirm_overnight({&"pavle": &"guard", &"katia": &"sleep"})
+	check(watch.stage == Stage.QUIET and run.day == 2 and gate.integrity.remaining == 0,
+			"Dawn resets the watch but does not fix a broken door")
+
+
+func _fortified() -> void:
+	_new_day()
+	gate.integrity.remaining = DoorIntegrity.REINFORCED
+	run.day_minutes = 655
+	check(_until(Stage.BATTER, 14), "Fortified house also visited")
+	check(_until(Stage.CLEAR, 16), "No evidence, gives up at a reinforced door")
+	check(gate.integrity.remaining == 3 and run.outbreak.intrusions == 0, "Held entrance")
+	check(not run.outbreak.active and not run.outbreak.entry_busy, "Safe to repair")
+
+
+func _loud() -> void:
+	_new_day()
+	gate.integrity.remaining = DoorIntegrity.REINFORCED
+	run.day_minutes = 496
+	for i in 8:
+		GameState.emit_noise(Vector3.ZERO, 10, &"player", &"pavle", 0.94)
+	check(_until(Stage.WARNING, 0.1) and watch.alarmed, "Loud early visit")
+	check(_until(Stage.BATTER, 14), "Loud building gets an earlier search")
+	GameState.emit_noise(Vector3(-4, 3.2, 0), 11, &"player", &"katia", 0.94)
+	check(watch.hunter.mind.lead == InfectedMemory.Lead.SOUND, "Hunter outside hears a real source")
+	check(_until(Stage.SEARCH, 15) and watch.hits == 8, "Keeps trying because of the noise")
+	run.day_minutes = ShelterConstants.DAY_END_MINUTES - 0.1
+	_advance(0.1)
+	check(GameState.is_overnight_active, "Forced dusk cannot be softlocked by an attack")
+
+
+func _losses() -> void:
+	_new_day()
+	gate.integrity.remaining = 0
+	GameState.select_survivor(&"pavle")
+	run.day_minutes = 655
+	rider.get_survival_state().injury = 96
+	neighbor.get_survival_state().injury = 96
+	rider.position = Vector3(-8.1, 0, 0)
+	neighbor.position = Vector3(-6.2, 0, 0)
+	check(_until(Stage.SEARCH, 16.0) and watch.hits == 0, "An old breach gives direct access")
+	_advance(1.3)
+	check(not run.get_survivor_state(&"pavle").is_alive and GameState.get_survivor(&"pavle") == null,
+			"Death persists and removes a resident from command")
+	check(GameState.get_selected_survivor() == neighbor and GameState.get_all_survivors().size() == 1,
+			"Control passes to a living resident")
+	_advance(4.5)
+	check(not run.has_any_alive_survivor() and GameState.is_overnight_active and run.campaign_outcome == "defeat",
+			"Last resident can die before night")
+	check(SaveManager.load_run(slot).campaign_outcome == "defeat", "Loss checkpoint")
+	game.shelter_hud.story.skip()
+	check(game.shelter_hud.epilogue_panel.visible and not game.shelter_hud.epilogue_panel.is_victory_shown(),
+			"Defeat memorial accessible")

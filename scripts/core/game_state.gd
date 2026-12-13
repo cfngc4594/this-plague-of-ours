@@ -17,6 +17,7 @@ enum NightActionMode {
 
 signal selected_survivor_changed(survivor_id: StringName)
 signal survivor_registered(survivor: Node)
+signal survivor_removed
 signal survivor_state_changed(survivor_id: StringName, state_label: String, is_busy: bool)
 signal survival_stats_changed(survivor_id: StringName)
 
@@ -410,6 +411,11 @@ func advance_night_clock(real_delta: float) -> void:
 
 func request_end_day(forced_by_clock: bool = false) -> void:
 	if is_overnight_active or is_night_scavenge_active():
+		return
+	if not forced_by_clock and run_state and run_state.outbreak and run_state.outbreak.active:
+		var actor := get_selected_survivor() as SurvivorAgent
+		var pos := actor.position if actor else get_front_door_position()
+		emit_toast(pos + Vector3.UP * 2, "附近还有感染者，暂时不能提前过夜。", true)
 		return
 	is_overnight_active = true
 	cancel_placement_mode()
@@ -875,6 +881,20 @@ func register_survivor(survivor: Node) -> void:
 	survivor_registered.emit(survivor)
 	if selected_survivor_id == &"":
 		select_survivor(sid)
+
+
+func unregister_survivor(id: StringName) -> void:
+	if not _survivors.erase(id):
+		return
+	_survivor_order.erase(id)
+	if selected_survivor_id == id:
+		selected_survivor_id = &""
+		clear_focus_requested.emit()
+		for other in _survivor_order:
+			if not run_state.is_survivor_away_helping(other):
+				select_survivor(other)
+				break
+	survivor_removed.emit()
 
 
 func get_survivor(survivor_id: StringName) -> Node:

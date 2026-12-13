@@ -2,6 +2,7 @@ class_name ShelterArea
 extends GameplayArea
 
 ## Only the shelter has construction slots, a front door and a persistent team.
+var watch: ShelterWatch
 @onready var build_slots: BuildSlotManager = $BuildSlotManager
 
 
@@ -49,6 +50,11 @@ func populate() -> void:
 		if rs.is_survivor_away_helping(sid):
 			agent.visible = false
 	_sync_away_helper_selection()
+	if rs.outbreak:
+		watch = ShelterWatch.new()
+		watch.name = "ShelterWatch"
+		add_child(watch)
+		watch.setup(front_door, nav_graph)
 
 
 func _exit_tree() -> void:
@@ -88,7 +94,7 @@ func _on_away_helper_changed(away_dict: Dictionary) -> void:
 func _sync_away_helper_selection() -> void:
 	if GameState.run_state == null:
 		return
-	if GameState.selected_survivor_id != &"" and GameState.run_state.is_survivor_away_helping(GameState.selected_survivor_id):
+	if GameState.selected_survivor_id == &"" or GameState.run_state.is_survivor_away_helping(GameState.selected_survivor_id):
 		for s in GameState.get_all_survivors():
 			if s is SurvivorAgent and not GameState.run_state.is_survivor_away_helping((s as SurvivorAgent).survivor_id):
 				GameState.select_survivor((s as SurvivorAgent).survivor_id)

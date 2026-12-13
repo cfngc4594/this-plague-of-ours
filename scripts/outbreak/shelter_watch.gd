@@ -1,0 +1,180 @@
+class_name ShelterWatch
+extends Node3D
+
+## GameFlow advances the watch with the same clock as the residents.
+## The approach, gate and retreat are in world space, outside NavGraph.
+enum Stage { QUIET, WARNING, APPROACH, BATTER, ENTER, SEARCH, RETREAT, CLEAR }
+
+signal resident_caught(actor: SurvivorAgent, amount: float)
+signal warning
+signal passed
+
+const CURB := -13.5
+const STOOP := -9.02
+const INSIDE := ShelterLayoutConfig.WALKABLE_X_MIN
+const QUIET_LIMIT := 23.0
+const ENTRY_WARNING := 7.0
+
+var stage := Stage.QUIET
+var hunter: InfectedAgent
+var front: FrontDoorVisitor
+var seconds := 0.0
+var hits := 0
+var quiet := 0.0
+var alarmed := false
+var _floorplan: NavGraph
+var _day: int
+var _state: OutbreakState
+var _kind := &"listener"
+
+
+func setup(gate: FrontDoorVisitor, graph: NavGraph) -> void:
+	front = gate
+	_floorplan = graph
+	_state = GameState.run_state.outbreak
+	begin_day()
+
+
+func begin_day() -> void:
+	_remove_hunter()
+	_day = GameState.run_state.day
+	stage = Stage.QUIET
+	hits = 0
+	seconds = 0
+	quiet = 0
+	alarmed = false
+	_set_flags()
+
+
+func _set_flags() -> void:
+	_state.active = stage != Stage.QUIET and stage != Stage.CLEAR
+	_state.entry_busy = stage >= Stage.BATTER and stage <= Stage.RETREAT
+	GameState.visitor_state_changed.emit(GameState.run_state.visitor_state)
+
+
+func _remove_hunter() -> void:
+	if is_instance_valid(hunter):
+		GameState.unregister_npc(hunter.npc_id)
+		remove_child(hunter)
+		hunter.queue_free()
+	hunter = null
+
+
+func _spawn() -> void:
+	hunter = preload("res://scenes/characters/infected.tscn").instantiate() as InfectedAgent
+	add_child(hunter)
+	hunter.set_process(false)
+	var spec := OutbreakSites.profile(&"street", _kind, 0, CURB)
+	hunter.configure(spec, _floorplan, ShelterLayoutConfig.get_room_bays())
+	hunter.position.x = CURB
+	hunter.outside = true
+	hunter.caught.connect(resident_caught.emit)
+
+
+func _warn() -> void:
+	stage = Stage.WARNING
+	seconds = ENTRY_WARNING
+	alarmed = _state.street.level >= StreetNoise.NOTICE
+	_kind = [&"listener", &"runner", &"heavy"][(_day - 1) % 3]
+	_set_flags()
+	front.suspend_work()
+	_slow_down()
+	warning.emit()
+	GameState.emit_toast(front.get_bubble_world_pos(), "街口有人往这栋楼来了！", true)
+
+
+func _slow_down() -> void:
+	if GameState.time_scale > 1.0:
+		GameState.set_time_scale(1.0)
+
+
+func tick(delta: float) -> void:
+	var rs := GameState.run_state
+	if not rs or not GameState.is_clock_running() or GameState.is_night_scavenge_active():
+		return
+	if _day != rs.day:
+		begin_day()
+	if stage == Stage.CLEAR or not rs.has_any_alive_survivor():
+		return
+	if stage == Stage.QUIET:
+		if _state.street.patrol_due(rs.day, rs.day_minutes):
+			_warn()
+		return
+	# Keep a caller's chance to trade if they had to take cover.
+	if rs.visitor_state.has("leave_minutes"):
+		rs.visitor_state.leave_minutes = minf(ShelterConstants.DAY_END_MINUTES,
+				float(rs.visitor_state.leave_minutes) + delta * ShelterConstants.GAME_MINUTES_PER_REAL_SEC)
+	alarmed = alarmed or _state.street.level >= StreetNoise.NOTICE
+	match stage:
+		Stage.WARNING:
+			seconds -= delta
+			if seconds <= 0.0:
+				stage = Stage.APPROACH
+				_spawn()
+		Stage.APPROACH:
+			hunter.street_step(delta, STOOP, false)
+			if is_equal_approx(hunter.position.x, STOOP):
+				stage = Stage.BATTER if front.integrity.remaining > 0 else Stage.ENTER
+				seconds = hunter.hit_interval
+				_set_flags()
+				front.suspend_work()
+				_slow_down()
+		Stage.BATTER:
+			_batter(delta)
+		Stage.ENTER:
+			hunter.street_step(delta, INSIDE, false)
+			if is_equal_approx(hunter.position.x, INSIDE):
+				stage = Stage.SEARCH
+				hunter.outside = false
+				_state.intrusions += 1
+				_slow_down()
+				GameState.emit_toast(front.get_bubble_world_pos(), "它进楼了！", true)
+		Stage.SEARCH:
+			_search(delta)
+		Stage.RETREAT:
+			hunter.street_step(delta, CURB, false)
+			if is_equal_approx(hunter.position.x, CURB):
+				_finish()
+
+
+func _batter(delta: float) -> void:
+	hunter.street_step(delta, STOOP, true)
+	if hunter.mind.lead != InfectedMemory.Lead.NONE and hunter.mind.strength > 0.36:
+		alarmed = true
+	seconds -= delta
+	if seconds > 0:
+		return
+	seconds = hunter.hit_interval
+	hunter.get_visual_node().trigger_attack_swing()
+	front.take_impact()
+	hits += 1
+	if front.integrity.remaining <= 0:
+		stage = Stage.ENTER
+	elif hits >= DoorIntegrity.ENTRY and not alarmed:
+		stage = Stage.RETREAT
+		GameState.emit_toast(front.get_bubble_world_pos(), "门撑住了，它走了。", true)
+	else:
+		GameState.emit_toast(front.get_bubble_world_pos(), "楼门还剩 %d 格" % front.integrity.remaining, true)
+
+
+func _search(delta: float) -> void:
+	hunter.step_simulation(delta)
+	if hunter.leaving:
+		if hunter.position.distance_to(Vector3(INSIDE, 0, 0)) <= 0.1:
+			stage = Stage.RETREAT
+			hunter.outside = true
+		return
+	if hunter.mind.lead != InfectedMemory.Lead.NONE:
+		quiet = 0.0
+	else:
+		quiet += delta
+	if quiet >= QUIET_LIMIT:
+		hunter.head_out()
+
+
+func _finish() -> void:
+	stage = Stage.CLEAR
+	_remove_hunter()
+	_set_flags()
+	passed.emit()
+	GameState.emit_toast(front.get_bubble_world_pos(), "脚步声远了。", false)
